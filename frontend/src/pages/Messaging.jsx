@@ -1,12 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import {
-    fetchDashboardLink,
-    fetchDashboard,
-    fetchEmployees,
-    fecthTasks, 
-    loadTaskTags,
-    generateTaskCards,
-  } from "../utils/api";
+
 
 // --- Utility: Dummy Data Generation ---
 const generateDummyData = () => {
