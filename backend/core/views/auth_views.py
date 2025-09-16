@@ -153,12 +153,11 @@ class LoginLogoutView(APIView):
     def post(self, request):
         email = request.data.get("email")
         password = request.data.get("password")
-        company_id = None
-        employee_id = None
 
         if not email or not password:
             return Response({"error": "Email and password required"}, status=status.HTTP_400_BAD_REQUEST)
 
+        # 🔹 Validate user existence
         try:
             user = User.objects.get(email=email)
             if not user.is_active:
@@ -166,6 +165,7 @@ class LoginLogoutView(APIView):
         except User.DoesNotExist:
             return Response({"error": "Invalid email or user does not exist"}, status=status.HTTP_404_NOT_FOUND)
 
+        # 🔹 Authenticate
         user = authenticate(request, email=email, password=password)
         if not user:
             return Response({"error": "Invalid password"}, status=status.HTTP_401_UNAUTHORIZED)
@@ -175,35 +175,43 @@ class LoginLogoutView(APIView):
 
         today = now().date()
 
+        company_id = None
+        employee_id = None
+        employee = None
+        company = None
+
+        # 🔹 Company login
         if user.is_company:
-            try:
-                company = Company.objects.get(user_id=user.id, active=True)
-                company_id = company.id
-            except Company.DoesNotExist:
+            company = Company.objects.filter(user_id=user.id, active=True).first()
+            if not company:
                 return Response({'error': 'Company not found or inactive.'}, status=404)
+            company_id = company.id
+
+        # 🔹 Employee login
         elif user.is_employee:
-            try:
-                employee = Employee.objects.get(user_id=user.id, active=True)
-                company_id = employee.company_id
-                employee_id = employee.id
-            except Employee.DoesNotExist:
+            employee = Employee.objects.filter(user_id=user.id, active=True).first()
+            if not employee:
                 return Response({'error': 'Employee not found or inactive.'}, status=404)
 
-        if not user.is_company:
-            employee = Employee.objects.get(user_id=user.id, active=True)
-            company = Company.objects.get(id=employee.company_id, active=True)
+            company = Company.objects.filter(id=employee.company_id, active=True).first()
+            if not company:
+                return Response({'error': 'Company not found or inactive.'}, status=404)
 
+            company_id = employee.company_id
+            employee_id = employee.id
+
+            # 🔹 Attendance tracking
             attendance, created = Attendance.objects.get_or_create(
                 employee=employee,
                 company=company,
                 date=today
             )
-
             logs = attendance.time_logs or []
             logs.append({"check_in": now().isoformat()})
             attendance.time_logs = logs
             attendance.save()
 
+        # 🔹 Role info
         role_data = Employee.objects.filter(company_email=email).values('role_id').first()
         role_id = role_data['role_id'] if role_data else None
 
@@ -220,6 +228,7 @@ class LoginLogoutView(APIView):
             "session": "User session created successfully"
         }, status=status.HTTP_200_OK)
 
+
     def delete(self, request):
         user = request.user if request.user.is_authenticated else None
 
@@ -228,28 +237,31 @@ class LoginLogoutView(APIView):
 
         today = now().date()
 
-        if not user.is_company:
+        # 🔹 Attendance only for employees (not companies/superusers)
+        if user.is_employee and not user.is_superuser and not user.is_company:
             try:
                 emp_data = Employee.objects.get(user_id=user.id, active=True)
                 attendance = Attendance.objects.get(employee=emp_data, date=today)
 
                 logs = attendance.time_logs or []
-                # Find last log with no check_out
+
+                # 🔹 Find last check_in without check_out
                 for entry in reversed(logs):
                     if "check_in" in entry and "check_out" not in entry:
                         entry["check_out"] = now().isoformat()
                         break
                 else:
+                    # no check_in found, still log checkout
                     logs.append({"check_out": now().isoformat()})
 
                 attendance.time_logs = logs
 
-                # Calculate total_duration from all complete sessions
+                # 🔹 Recalculate total duration
                 total = timedelta()
                 for entry in logs:
                     if "check_in" in entry and "check_out" in entry:
-                        check_in = now().fromisoformat(entry["check_in"])
-                        check_out = now().fromisoformat(entry["check_out"])
+                        check_in = datetime.fromisoformat(entry["check_in"])
+                        check_out = datetime.fromisoformat(entry["check_out"])
                         total += check_out - check_in
 
                 attendance.total_duration = total
@@ -258,6 +270,8 @@ class LoginLogoutView(APIView):
             except (Employee.DoesNotExist, Attendance.DoesNotExist):
                 return Response({"message": "No attendance record found for today."}, status=status.HTTP_404_NOT_FOUND)
 
+        # 🔹 Always logout user
         logout(request)
         return Response({"message": "Logout successful!"}, status=status.HTTP_200_OK)
+
 

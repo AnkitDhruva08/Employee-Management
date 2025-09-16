@@ -203,6 +203,8 @@ class ProjectManagement(APIView):
         is_company = False
         is_employee = False
 
+        print('Ankit Mishra for project update ==<<>>', request.data)
+
         try:
             user_data = User.objects.get(email=user.email)
             is_company = user_data.is_company
@@ -235,8 +237,11 @@ class ProjectManagement(APIView):
 
         data_to_update = request.data.copy()
 
+        print('data_to_update ==<<>>', data_to_update)
+
         # Role-based field filtering for role_id 3
         if is_employee and role_id == 3:
+            print('role id 3')
             allowed_fields = ['description', 'resolution_comments', 'endDate', 'status', 'phase']
             data_to_update = {k: v for k, v in data_to_update.items() if k in allowed_fields}
 

@@ -20,8 +20,6 @@ class ProjectDropDownView(APIView):
     def get(self, request):
         user = request.user
         user_data = User.objects.get(email=user.email)
-        print('emial:', user_data)
-        print('ankit mishra for dropdwon')
 
         try:
             if user_data.is_employee:

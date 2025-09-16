@@ -85,6 +85,19 @@ WSGI_APPLICATION = 'backend.wsgi.application'
 
 
 # Database
+# DATABASES = {
+#     'default': {
+#         'ENGINE': 'django.db.backends.postgresql',
+#         'NAME': config('DB_NAME'),
+#         'USER': config('DB_USER'),
+#         'PASSWORD': config('DB_PASSWORD'),
+#         'HOST': config('DB_HOST'),
+#         'PORT': config('DB_PORT'),
+#     }
+# }
+
+from decouple import config
+
 DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.postgresql',
@@ -95,6 +108,7 @@ DATABASES = {
         'PORT': config('DB_PORT'),
     }
 }
+
 
 
 AUTHENTICATION_BACKENDS = [
@@ -230,9 +244,22 @@ STATICFILES_DIRS = [
 ]
 
 
-CELERY_BROKER_URL = 'redis://localhost:6379/0' # Example for Redis
-CELERY_RESULT_BACKEND = 'redis://localhost:6379/0' # Store results if needed
+# Celery Configuration
+
+# Celery
+CELERY_BROKER_URL = config('CELERY_BROKER_URL')
+CELERY_RESULT_BACKEND = config('CELERY_RESULT_BACKEND')
 CELERY_ACCEPT_CONTENT = ['json']
 CELERY_TASK_SERIALIZER = 'json'
 CELERY_RESULT_SERIALIZER = 'json'
-CELERY_TIMEZONE = 'UTC' 
+CELERY_TIMEZONE = 'UTC'
+
+
+
+# Kafka configuration
+
+# # Kafka configuration
+# KAFKA_BOOTSTRAP_SERVERS = config("KAFKA_BOOTSTRAP_SERVERS", default="kafka:9092")
+# KAFKA_BOOTSTRAP_SERVERS = os.getenv("KAFKA_BOOTSTRAP_SERVERS", "kafka:9092")
+# Kafka Config
+KAFKA_BROKER_URL = os.getenv("KAFKA_BROKER_URL", "kafka:9092")
