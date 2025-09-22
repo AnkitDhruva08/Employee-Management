@@ -1,0 +1,13 @@
+10,Salary Status,/hr/salaries,yellow,FaMoneyCheckAlt,t
+12,Resignations,/hr/resignations,indigo,FaUserMinus,t
+7,Leave Balances,/hr/leave-balances,green,FaBalanceScale,f
+9,Performance Ratings,/hr/performance,blue,FaStar,f
+13,LogOut,/logout,red,FaSignOutAlt,f
+3,Employees by Department,/hr/employees-department,indigo,FaBuilding,f
+1,Home,/dashboard,blue,FaHome,t
+2,Employees,/employee-details,green,FaUserTag,t
+4,Attendance Overview,/attendance-module,red,FaCalendarCheck,t
+6,Holidays,/holidays,red,FaCalendarAlt,t
+5,Leave Requests,/leave-table,gray,FaClipboardList,t
+11,Apply Leave,/leave-details,red,FaCalendarAlt,t
+8,Create Tasks,/create-task,blue,FaTasks,f

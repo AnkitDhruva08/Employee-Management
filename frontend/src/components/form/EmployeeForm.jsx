@@ -46,11 +46,12 @@ export default function EmployeeForm() {
 
   const stepProps = {
     onNext: () => {
-      if (canOnlyEditPersonalInfo && currentStep === 0) {
-        navigate("/employee-table");
-      } else {
-        setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
-      }
+      // if (canOnlyEditPersonalInfo && currentStep === 0) {
+      //   navigate("/employee-table");
+      // } else {
+      //   setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
+      // }
+      setCurrentStep((prev) => Math.min(prev + 1, steps.length - 1));
     },
     onPrev: () => setCurrentStep((prev) => Math.max(prev - 1, 0)),
     employeeId: id,

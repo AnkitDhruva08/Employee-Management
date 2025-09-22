@@ -1,0 +1,10 @@
+18,Attendance Overview,/attendance-module,green,FaCalendarCheck,t
+15,Leave,/leave-details,red,FaCalendarAlt,t
+9,Home,/dashboard,indigo,FaHome,t
+16,Holiday Calendar,/holidays,gray,FaCalendarAlt,t
+10,Bank Details,/bank-details,red,FaMoneyBill,f
+11,Nominee Details,/nominees-details,blue,FaUser,f
+12,Documents,/employee-documents,yellow,FaFileAlt,f
+14,Projects,/projects,indigo,FaProjectDiagram,f
+13,Create Tasks,/create-task,green,FaTasks,f
+17,Payslips,/payslips,blue,FaMoneyBill,f

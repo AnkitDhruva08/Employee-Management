@@ -256,7 +256,7 @@ const EmployeeTable = () => {
   return (
     <div className="flex h-screen bg-gray-100">
       {/* Sidebar */}
-      <aside className="bg-gray-800 text-white w-64 p-6 flex flex-col">
+      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
         <div className="flex justify-center mt-6">
           <Sidebar quickLinks={quickLinks} />

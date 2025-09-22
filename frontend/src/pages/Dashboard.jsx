@@ -133,7 +133,7 @@ const Dashboard = () => {
     if (!quickLinks.is_complete) {
       return (
         <div className="flex h-screen bg-gray-100">
-          <div className="bg-gray-800 text-white w-64 p-6 flex flex-col shadow-lg">
+          <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
             {dashboardData && (
               <CompanyLogo logoPath={dashboardData.company_logo} />
             )}
@@ -170,7 +170,7 @@ const Dashboard = () => {
     else {
       return (
         <div className="flex h-screen bg-gray-100">
-          <div className="bg-gray-800 text-white w-64 p-6 flex flex-col shadow-lg">
+          <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
             {dashboardData && (
               <CompanyLogo logoPath={dashboardData.company_logo} />
             )}
@@ -294,7 +294,7 @@ const Dashboard = () => {
   return (
     <div className="flex h-screen bg-gray-100">
       {!isSuperUser && (
-        <div className="bg-gray-800 text-white w-64 p-6 flex flex-col shadow-lg">
+        <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
           {dashboardData && (
             <CompanyLogo logoPath={dashboardData.company_logo} />
           )}

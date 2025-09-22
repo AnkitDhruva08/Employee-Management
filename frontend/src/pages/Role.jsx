@@ -157,7 +157,7 @@ const Role = () => {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      <aside className="bg-gray-800 text-white w-64 p-6 flex flex-col">
+      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         {dashboardData && (
           <CompanyLogo
             companyName={dashboardData.company}

@@ -1,0 +1,168 @@
+📘 Employee Management System – Project Documentation
+1. Introduction
+
+The Employee Management System (EMS) is a centralized platform designed for companies to manage employees, projects, roles, and day-to-day activities efficiently.
+It provides role-based access control for Admins, HR, and Employees to streamline company operations including:
+
+Employee registration & onboarding
+
+Role assignment & permissions
+
+Project creation & assignment
+
+Task & bug tracking
+
+Attendance, leave, and holiday management
+
+2. Key Features
+
+Company Registration
+
+Companies can register on the platform.
+
+Each company has a separate workspace for employees, projects, and tasks.
+
+User Roles & Permissions
+
+Admin: Full control of employee management, projects, tasks, holidays, and leaves.
+
+HR: Manages employee records, onboarding, and documentation.
+
+Employee: Assigned to projects and tasks, updates progress, and applies for leave.
+
+Employee Management
+
+Add, edit, and manage employee details.
+
+Assign employees to roles (HR, Employee, Team Lead, Project Lead).
+
+Employee onboarding through email invite.
+
+Project & Task Management
+
+Create projects and assign to teams.
+
+Define roles like Team Lead or Project Lead within projects.
+
+Task assignment & daily updates.
+
+Bug reporting & tracking.
+
+Leave & Holiday Management
+
+Admin manages holiday calendar.
+
+Employees can apply for leave.
+
+Admin approves/rejects leave requests.
+
+Activity Tracking
+
+Track employees’ daily activities.
+
+Monitor which tasks employees are working on.
+
+Generate reports on productivity and project progress.
+
+Notification & Email System
+
+Email invite for onboarding.
+
+Notifications for task assignment, project updates, and leave approval.
+
+3. User Roles & Responsibilities
+3.1 Admin
+
+Full system access.
+
+Add/remove employees.
+
+Assign roles (HR, Employee, Team Lead, Project Lead).
+
+Create & assign projects.
+
+Approve/reject leave requests.
+
+Maintain holiday calendar.
+
+Monitor employee activities and reports.
+
+3.2 HR
+
+Manage employee data & onboarding process.
+
+Verify and update employee information.
+
+Support Admin in employee lifecycle management.
+
+3.3 Employee
+
+Accept invitation via email & register.
+
+Update personal details.
+
+Access assigned projects & tasks.
+
+Provide daily/weekly task updates.
+
+Report bugs/issues in projects.
+
+Apply for leave requests.
+
+4. Workflow
+
+Company Registration → Admin creates company account.
+
+Admin Onboarding → Admin invites employees via email.
+
+Employee Registration → Employee accepts email invite and logs in.
+
+Role Assignment → Admin assigns HR or Employee roles.
+
+Project Creation → Admin creates a project and assigns team members.
+
+Task Management → Team Lead/Project Lead assigns tasks to employees.
+
+Daily Updates → Employees update task progress and report issues.
+
+Leave & Holiday → Employee applies for leave → Admin approves/rejects → Holiday calendar maintained.
+
+
+
+5. Modules
+
+Authentication & Authorization
+
+Secure login system with email invite.
+
+Role-based access control.
+
+Employee Management Module
+
+CRUD operations for employees.
+
+Role assignment.
+
+Onboarding flow.
+
+Project Management Module
+
+Project creation & assignment.
+
+Task management (assign, update, close).
+
+Bug tracking system.
+
+Attendance & Leave Module
+
+Leave application & approval.
+
+Holiday calendar management.
+
+Reporting Module
+
+Employee activity tracking.
+
+Project progress reports.
+
+Task status reports.

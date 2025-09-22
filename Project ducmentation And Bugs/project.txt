@@ -594,7 +594,7 @@ docker compose logs -f celery_worker
 docker compose ps
 
 
----------------------------------------------------------------------------------------
+-------------------------------------------------------------------------CHECK ARE THEY WORKING OR NOT -------------------------------
 docker compose down -v
 docker compose up -d --build
 docker compose ps
@@ -640,3 +640,14 @@ Follow prompts to set username, email, and password.
 Exit container:
 
 exit
+
+
+
+
+
+---------------------------------------------------------------------RUN THE PROJECT -----------------------------------------
+ docker compose up --build -d
+ docker compose logs -f django_app
+ docker compose down 
+ pip freeze > requirements.txt
+

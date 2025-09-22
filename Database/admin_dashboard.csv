@@ -1,0 +1,10 @@
+1,Home,/dashboard,red,FaHome,t
+2,Employees,/employee-details,blue,FaUserAlt,t
+3,Leave Requests,/leave-table,yellow,FaBell,t
+4,Roles,/role,green,FaCog,t
+5,Events,/events,indigo,FaCalendarAlt,t
+6,Holidays,/holidays,green,FaUmbrellaBeach,t
+7,Attendance Overview,/attendance-module,red,FaUserPlus,t
+10,Apply Leave,/leave-details,red,FaCalendarAlt,t
+8,Projects,/projects,indigo,FaProjectDiagram,f
+9,Create Tasks,/create-task,blue,FaTasks,f

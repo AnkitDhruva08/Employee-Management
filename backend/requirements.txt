@@ -12,6 +12,7 @@ click-plugins==1.1.1
 click-repl==0.3.0
 confluent-kafka==2.10.1
 cssselect2==0.8.0
+dj-database-url==3.0.1
 Django==5.2
 django-cors-headers==4.3.1
 django-filter==25.1
@@ -32,6 +33,7 @@ PyJWT==2.10.1
 pyphen==0.17.2
 python-dateutil==2.9.0.post0
 python-decouple==3.8
+python-dotenv==1.1.1
 redis==6.2.0
 six==1.17.0
 soupsieve==2.6
@@ -45,4 +47,3 @@ wcwidth==0.2.13
 weasyprint==65.1
 webencodings==0.5.1
 zopfli==0.2.3.post1
-python-dotenv==1.0.0

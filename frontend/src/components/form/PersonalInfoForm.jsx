@@ -7,7 +7,6 @@ import {fetchRoles} from '../../utils/api'
 export default function PersonalInfoForm({ onNext, onPrev }) {
 
   const { id } = useParams();
-  console.log('id ==<<<>>', id)
   const Navigate = useNavigate();
   const [formData, setFormData] = useState({
     first_name: "",
@@ -41,7 +40,7 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
 
   const fetchLinks = async() => {
     const roleData = await fetchRoles(token);
-    console.log('roleData ==<<<>>', roleData);
+    console.log('roleData  Ankit==<<<>>', roleData);
     setRoles(roleData);
   }
 
@@ -125,7 +124,7 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
       setError("Unauthorized. Please login again.");
       return;
     }
-  
+    console.log('Id in submit ==<>>', id)
     const method = id ? "PUT" : "POST";
     const url = id
       ? `http://localhost:8000/api/employees/${id}/`
@@ -143,6 +142,7 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
   
       if (response.ok) {
         const result = await response.json();
+        console.log('Success:', result);
         if (isCompany) {
           Swal.fire({
             title: "Success!",

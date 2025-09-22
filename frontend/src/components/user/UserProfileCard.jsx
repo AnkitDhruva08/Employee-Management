@@ -136,7 +136,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans">
-      <div className="bg-gray-800 text-white w-64 p-6 flex flex-col shadow-lg">
+      <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
       {dashboardData && (
           <CompanyLogo
             logoPath={dashboardData.company_logo}

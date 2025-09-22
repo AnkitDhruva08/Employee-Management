@@ -24,6 +24,7 @@ import ProjectCreationModal from './components/modal/ProjectCreationModal';
 import Notification from './pages/Notification';
 import CreateTask from './pages/Create-Task';
 import Messaging from './pages/Messaging';
+import KanbanBoard from './pages/KanbanBoard';
 function App() {
   return (
     <Router>
@@ -60,6 +61,7 @@ function App() {
         <Route path="/notifications" element={<Notification />} />
         <Route path="/notification/:id" element={<Notification />} />
         <Route path="/messaging" element={<Messaging />} />
+        <Route path="/kanban" element={<KanbanBoard />} />
 
       </Routes>
     </Router>

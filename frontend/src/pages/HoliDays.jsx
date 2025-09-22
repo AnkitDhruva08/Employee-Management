@@ -351,7 +351,7 @@ const HoliDays = () => {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      <div className="bg-gray-800 text-white w-64 p-6 flex flex-col">
+      <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         <div className="flex items-center space-x-3 mb-6">
           {dashboardData && (
             <CompanyLogo

@@ -294,7 +294,7 @@ export default function TaskDashboard() {
 
   return (
     <div className="flex flex-col lg:flex-row min-h-screen">
-      <aside className="bg-gray-800 text-white w-64 p-6 flex flex-col">
+      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
         <Sidebar quickLinks={quickLinks} />
       </aside>

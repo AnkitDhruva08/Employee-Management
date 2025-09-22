@@ -223,7 +223,7 @@ const Attendance = () => {
 
   return (
     <div className="flex h-screen bg-gray-100 overflow-hidden">
-      <aside className="bg-gray-800 text-white w-64 p-6">
+      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto">
         {dashboardData && (
           <CompanyLogo
             companyName={dashboardData.company}

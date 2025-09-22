@@ -179,6 +179,7 @@ class EmployeeViewSet(APIView):
 
     def put(self, request, pk=None):
         try:
+            print('Request data in PUT ==<>>', request.data)
             employee = get_object_or_404(Employee, id=pk)
             updatable_fields = [
                 'first_name', 'middle_name', 'last_name', 'contact_number',

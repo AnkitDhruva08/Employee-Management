@@ -138,7 +138,7 @@ const LeaveTable = () => {
 
   return (
     <div className="flex h-screen bg-gray-100">
-      <div className="bg-gray-800 text-white w-64 p-6 flex flex-col">
+      <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
         <div className="flex justify-center mb-8">
           <Sidebar quickLinks={quickLinks} />
