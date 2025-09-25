@@ -1,15 +1,16 @@
 import { useEffect, useState } from "react";
-import { User, Banknote, CreditCard, FileCheck } from "lucide-react";
+import { User, Banknote, FileCheck } from "lucide-react";
 import { fetchDashboardLink, fetchDashboard } from "../../utils/api";
 import { useNavigate, useParams } from "react-router-dom";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 
 export default function NomineeDetailsForm({ onNext, onPrev }) {
-  const { id } = useParams();
+  const { id } = useParams(); 
   const navigate = useNavigate();
 
   const [nomineeData, setNomineeData] = useState({
+    employee_id: id || null,
     nominee_name: "",
     nominee_dob: "",
     nominee_contact: "",
@@ -25,36 +26,43 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
 
   const token = localStorage.getItem("token");
 
+  // Fetch existing nominee details
   const fetchNomineeDetails = async () => {
     setLoading(true);
     if (id) {
       try {
-        const response = await fetch(`http://localhost:8000/api/employee-nominee-details/${id}`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-        });
+        const response = await fetch(
+          `http://localhost:8000/api/employee-nominee-details/${id}/`,
+          {
+            headers: { Authorization: `Bearer ${token}` },
+          }
+        );
 
         if (response.ok) {
           const data = await response.json();
-          if (Array.isArray(data) && data.length > 0) {
+          if (data.length > 0) {
             const nominee = data[0];
-            setNomineeData(nominee);
+            console.log('Fetched nominee data:', nominee);
+            
+            setNomineeData({
+              employee_id: id,
+              nominee_name: nominee.nominee_name || "",
+              nominee_dob: nominee.nominee_dob || "", 
+              nominee_contact: nominee.nominee_contact || "",
+              nominee_relation: nominee.nominee_relation || "",
+            });
             setExistingData(nominee);
             setIsUpdating(true);
           } else {
             setIsUpdating(false);
           }
         } else {
-          if (response.status === 404) {
-            setIsUpdating(false);
-          } else {
-            throw new Error(`Failed to fetch nominee details: ${response.statusText}`);
-          }
+          setIsUpdating(false);
         }
-        setLoading(false);
       } catch (err) {
+        console.error('Error fetching nominee details:', err);
         setError(err.message);
+      } finally {
         setLoading(false);
       }
     } else {
@@ -73,22 +81,18 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
         setLoading(false);
       }
     };
-
     loadData();
   }, [token, id]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setNomineeData({ ...nomineeData, [name]: value });
-    setFormErrors((prevErrors) => ({ ...prevErrors, [name]: "" }));
+    setFormErrors((prev) => ({ ...prev, [name]: "" }));
   };
 
   const handlePhoneChange = (phone) => {
-    setNomineeData((prevData) => ({
-      ...prevData,
-      nominee_contact: phone,
-    }));
-    setFormErrors((prevErrors) => ({ ...prevErrors, nominee_contact: "" }));
+    setNomineeData((prev) => ({ ...prev, nominee_contact: phone }));
+    setFormErrors((prev) => ({ ...prev, nominee_contact: "" }));
   };
 
   const validateForm = () => {
@@ -103,8 +107,8 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
       errors.nominee_dob = "Date of birth is required.";
       isValid = false;
     }
-    if (!nomineeData.nominee_contact.trim() || nomineeData.nominee_contact.length < 5) {
-      errors.nominee_contact = "Valid contact number is required.";
+    if (!nomineeData.nominee_contact.trim()) {
+      errors.nominee_contact = "Contact number is required.";
       isValid = false;
     }
     if (!nomineeData.nominee_relation) {
@@ -121,44 +125,49 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
     setError(null);
     setSuccess(null);
 
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setLoading(true);
-
     try {
-      const formData = new FormData();
-      for (const key in nomineeData) {
-        formData.append(key, nomineeData[key]);
-      }
+      console.log('Submitting nominee data:', nomineeData);
 
+      // Use JSON instead of FormData for better debugging
+      const payload = {
+        employee_id: nomineeData.employee_id,
+        nominee_name: nomineeData.nominee_name,
+        nominee_dob: nomineeData.nominee_dob,
+        nominee_contact: nomineeData.nominee_contact,
+        nominee_relation: nomineeData.nominee_relation,
+      };
+
+      console.log('Payload:', payload);
+      
       const url = isUpdating
         ? `http://localhost:8000/api/employee-nominee-details/${id}/`
         : "http://localhost:8000/api/employee-nominee-details/";
 
       const response = await fetch(url, {
         method: isUpdating ? "PUT" : "POST",
-        headers: {
+        headers: { 
           Authorization: `Bearer ${token}`,
+          'Content-Type': 'application/json',
         },
-        body: formData,
+        body: JSON.stringify(payload),
       });
 
+      const responseData = await response.json();
+      console.log('Response:', responseData);
+
       if (!response.ok) {
-        const errData = await response.json();
-        throw new Error("Failed to submit. " + (errData?.detail || JSON.stringify(errData) || `Status: ${response.status}`));
+        throw new Error(responseData?.error || responseData?.detail || "Failed to submit nominee details.");
       }
 
-      // setSuccess(isUpdating ? "Nominee details updated successfully!" : "Nominee details saved successfully!");
+      setSuccess("Nominee details saved successfully!");
       setIsUpdating(true);
 
-      if (onNext) {
-        setTimeout(() => {
-          onNext();
-        }, 1200);
-      }
+      if (onNext) setTimeout(() => onNext(), 800);
     } catch (err) {
+      console.error('Submission error:', err);
       setError(err.message);
     } finally {
       setLoading(false);
@@ -175,11 +184,11 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
             {isUpdating ? "Update Nominee Details" : "Add Nominee Details"}
           </h2>
 
-          <form onSubmit={handleSubmit} className="space-y-10" encType="multipart/form-data">
+          <form onSubmit={handleSubmit} className="space-y-10">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               <div>
                 <label htmlFor="nominee_name" className="block text-sm font-medium text-gray-700 mb-1">
-                  Name
+                  Name <span className="text-red-700 ml-1">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <User className="w-5 h-5 text-blue-500" />
@@ -187,7 +196,7 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
                     type="text"
                     id="nominee_name"
                     name="nominee_name"
-                    value={nomineeData.nominee_name || ""}
+                    value={nomineeData.nominee_name}
                     onChange={handleChange}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:outline-none ${
                       formErrors.nominee_name
@@ -203,7 +212,7 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
 
               <div>
                 <label htmlFor="nominee_dob" className="block text-sm font-medium text-gray-700 mb-1">
-                  Date of Birth
+                  Date of Birth <span className="text-red-700 ml-1">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <Banknote className="w-5 h-5 text-blue-500" />
@@ -211,7 +220,7 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
                     type="date"
                     id="nominee_dob"
                     name="nominee_dob"
-                    value={nomineeData.nominee_dob || ""}
+                    value={nomineeData.nominee_dob}
                     onChange={handleChange}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:outline-none ${
                       formErrors.nominee_dob
@@ -227,7 +236,7 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
 
               <div>
                 <label htmlFor="nominee_contact" className="block text-sm font-medium text-gray-700 mb-1">
-                  Contact Number
+                  Contact Number <span className="text-red-700 ml-1">*</span>
                 </label>
                 <PhoneInput
                   country={"in"}
@@ -243,21 +252,6 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
                     } bg-white text-gray-800 placeholder-gray-400 shadow-sm`,
                     placeholder: "e.g. +91 9876543210",
                   }}
-                  containerStyle={{
-                    width: "100%",
-                    borderRadius: "0.75rem",
-                    border: "none",
-                  }}
-                  buttonStyle={{
-                    borderRadius: "0.75rem 0 0 0.75rem",
-                    backgroundColor: "#f9fafb",
-                    borderRight: formErrors.nominee_contact
-                      ? "1px solid #ef4444"
-                      : "1px solid #d1d5db",
-                  }}
-                  dropdownStyle={{
-                    borderRadius: "0.75rem",
-                  }}
                 />
                 {formErrors.nominee_contact && (
                   <p className="text-red-500 text-xs mt-1">{formErrors.nominee_contact}</p>
@@ -266,14 +260,14 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
 
               <div>
                 <label htmlFor="nominee_relation" className="block text-sm font-medium text-gray-700 mb-1">
-                  Relation
+                  Relation <span className="text-red-700 ml-1">*</span>
                 </label>
                 <div className="flex items-center gap-2">
                   <FileCheck className="w-5 h-5 text-blue-500" />
                   <select
                     id="nominee_relation"
                     name="nominee_relation"
-                    value={nomineeData.nominee_relation || ""}
+                    value={nomineeData.nominee_relation}
                     onChange={handleChange}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:outline-none bg-white ${
                       formErrors.nominee_relation
@@ -305,9 +299,9 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
               <button
                 type="submit"
                 disabled={loading}
-                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700"
+                className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:bg-blue-300"
               >
-                {loading ? "Submitting..." : isUpdating ? "Next" : "Next"}
+                {loading ? "Submitting..." : isUpdating ? "Update" : "Submit"}
               </button>
             </div>
 

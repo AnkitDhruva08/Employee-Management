@@ -8,7 +8,17 @@ import {
 import Header from "../header/Header";
 import Sidebar from "../sidebar/Sidebar";
 import UploadImageModal from "../File/UploadProfileImage";
-import { MapPin, Building, Globe, Hash, Flag, Edit, Camera, Phone, Mail } from "lucide-react"; 
+import {
+  MapPin,
+  Building,
+  Globe,
+  Hash,
+  Flag,
+  Edit,
+  Camera,
+  Phone,
+  Mail,
+} from "lucide-react";
 import CompanyLogo from "../CompanyLogo";
 
 export default function UserProfilePage() {
@@ -18,12 +28,27 @@ export default function UserProfilePage() {
   const [showImageModal, setShowImageModal] = useState(false);
   const [dashboardData, setDashboardData] = useState(null);
   const [quickLinks, setQuickLinks] = useState([]);
-  const [roleName, setRoleName] = useState('');
+  const [roleName, setRoleName] = useState("");
   const token = localStorage.getItem("token");
   const roleId = parseInt(localStorage.getItem("role_id"));
   const isCompany = localStorage.getItem("is_company") === "true";
   const isSuperUser = localStorage.getItem("is_superuser") === "true";
   const navigate = useNavigate();
+
+  // Helper function to construct full image URL
+  const getImageUrl = (imagePath) => {
+    if (!imagePath) return null;
+    
+    // If it's already a full URL, return as is
+    if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) {
+      return imagePath;
+    }
+    
+    // If it's a relative path, construct the full URL
+    // Adjust the base URL according to your API server
+    const baseUrl =  'http://localhost:8000';
+    return `${baseUrl}${imagePath}`;
+  };
 
   const fetchInitialData = async () => {
     try {
@@ -41,6 +66,7 @@ export default function UserProfilePage() {
     const fetchData = async () => {
       try {
         const profileData = await fetchUserProfile(token);
+        console.log("profileData ==<<<>>", profileData);
         setUserProfile(profileData.data || profileData);
         setRoleName(profileData.role_name);
         setLoading(false);
@@ -64,37 +90,50 @@ export default function UserProfilePage() {
 
   if (userProfile) {
     if (isCompany) {
-      const rawPath = userProfile.profile_image ;
+      console.log("yes its a company");
+      // Company case
+      const rawPath = userProfile?.profile_image;
+      console.log('rawPath ==<<>>', rawPath);
+
       if (rawPath) {
-        displayImageUrl = rawPath.startsWith("http")
-          ? rawPath
-          : `http://localhost:8000${
-              rawPath.startsWith("/") ? "" : "/media/"
-            }${rawPath}`;
+        displayImageUrl = getImageUrl(rawPath);
+        console.log('displayImageUrl ==<<>>', displayImageUrl);
       }
+
       profileName = userProfile.company_name || "Company";
       profileRole = "Company Account";
       contactNumber = userProfile.contact_number || "";
       primaryEmail = userProfile.email || "";
       firstLetter = profileName.charAt(0)?.toUpperCase() || "C";
     } else {
-      const rawPath = userProfile.employee?.profile_image;
+      // Employee case
+      const rawPath =
+        userProfile.employee?.profile_image ||
+        userProfile.profile_image;
+
       if (rawPath) {
-        displayImageUrl = rawPath.startsWith("http")
-          ? rawPath
-          : `http://localhost:8000${
-              rawPath.startsWith("/") ? "" : "/media/"
-            }${rawPath}`;
+        displayImageUrl = getImageUrl(rawPath);
       }
-      profileName = `${userProfile.employee?.first_name || ""} ${
-        userProfile.employee?.last_name || ""
+
+      profileName = `${
+        userProfile.employee?.first_name || userProfile.first_name || ""
+      } ${
+        userProfile.employee?.last_name || userProfile.last_name || ""
       }`.trim();
-      profileRole = userProfile.role_name || "";
-      contactNumber = userProfile.employee?.contact_number || "";
+
+      profileRole =
+        userProfile.role_name || userProfile.employee?.role_name || "";
+      contactNumber =
+        userProfile.employee?.contact_number ||
+        userProfile.contact_number ||
+        "";
       primaryEmail =
         userProfile.employee?.company_email ||
         userProfile.employee?.personal_email ||
+        userProfile.company_email ||
+        userProfile.personal_email ||
         "";
+
       firstLetter = profileName.charAt(0)?.toUpperCase() || "U";
     }
   }
@@ -103,6 +142,15 @@ export default function UserProfilePage() {
   const handleProfileImageClick = () => {
     setShowImageModal(true);
   };
+
+  // Handle image load error
+  const handleImageError = (e) => {
+    console.error('Image failed to load:', e.target.src);
+    e.target.style.display = 'none';
+    // Show the fallback letter instead
+    e.target.nextElementSibling?.style.setProperty('display', 'flex', 'important');
+  };
+
 
   if (loading) {
     return (
@@ -132,16 +180,12 @@ export default function UserProfilePage() {
     );
   }
 
-  const { employee, emergency_contacts, office_details } = userProfile;
+  const { employee, emergency_contacts } = userProfile;
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans">
       <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
-      {dashboardData && (
-          <CompanyLogo
-            logoPath={dashboardData.company_logo}
-          />
-        )}
+        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
         <Sidebar quickLinks={quickLinks} />
       </div>
 
@@ -189,7 +233,7 @@ export default function UserProfilePage() {
                 <div className="space-y-8">
                   <div className="flex justify-center lg:justify-start">
                     <div
-                      onClick={handleProfileImageClick} 
+                      onClick={handleProfileImageClick}
                       className={`relative group cursor-pointer ${
                         isCompany ? "rounded-xl" : "rounded-full"
                       } overflow-hidden w-52 h-52 border-4 border-white shadow-xl transition-transform duration-300 transform hover:scale-105`}
@@ -249,46 +293,36 @@ export default function UserProfilePage() {
                     </div>
                   )}
 
-                  {!isCompany && roleId && (
+                  {/* Work Details */}
+                  {!isCompany && roleId && employee && (
                     <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-300 animate-fade-in-up delay-200">
                       <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
                         <span className="text-green-500 mr-3">🏢</span> Work
                         Details
                       </h3>
                       <div className="text-base text-gray-700 space-y-3">
-                        {office_details?.length > 0 ? (
-                          office_details.map((office, i) => (
-                            <div
-                              key={i}
-                              className="pb-3 last:pb-0 border-b last:border-b-0 border-gray-100"
-                            >
-                              <p>
-                                <strong>Role:</strong>{" "}
-                                {roleName || "N/A"}
-                              </p>
-                              <p>
-                                <strong>Reporting To:</strong>{" "}
-                                {office.reporting_to || "N/A"}
-                              </p>
-                              <p>
-                                <strong>Joined:</strong>{" "}
-                                {office.date_of_joining || "N/A"}
-                              </p>
-                              <p>
-                                <strong>Probation Ends:</strong>{" "}
-                                {office.probation_end || "N/A"}
-                              </p>
-                              {office.date_of_leaving && (
-                                <p>
-                                  <strong>Left:</strong>{" "}
-                                  {office.date_of_leaving}
-                                </p>
-                              )}
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-gray-400 italic">
-                            No office details available.
+                        <p>
+                          <strong>Designation:</strong>{" "}
+                          {employee.designation || "N/A"}
+                        </p>
+                        <p>
+                          <strong>Role:</strong> {employee.role_name || "N/A"}
+                        </p>
+                        <p>
+                          <strong>Reporting To:</strong>{" "}
+                          {employee.reporting_to || "N/A"}
+                        </p>
+                        <p>
+                          <strong>Joined:</strong>{" "}
+                          {employee.date_of_joining || "N/A"}
+                        </p>
+                        <p>
+                          <strong>Probation Ends:</strong>{" "}
+                          {employee.probation_end || "N/A"}
+                        </p>
+                        {employee.date_of_leaving && (
+                          <p>
+                            <strong>Left:</strong> {employee.date_of_leaving}
                           </p>
                         )}
                       </div>

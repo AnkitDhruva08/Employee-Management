@@ -345,7 +345,6 @@ const EmployeeTable = () => {
                 </Link>
 
                 {/* Only show edit & toggle if not role_id 2 */}
-                {roleId !== 2 && (
                   <>
                     <Link
                       to={`/employee-form/${emp.id}`}
@@ -363,7 +362,6 @@ const EmployeeTable = () => {
                       {emp.active ? 'Activate' : 'Deactivate'}
                     </button>
                   </>
-                )}
               </div>
             </td>
           </tr>

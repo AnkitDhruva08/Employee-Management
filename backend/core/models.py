@@ -1,5 +1,6 @@
 from datetime import timedelta
 from django.db import models
+import uuid
 from django.contrib.auth.models import AbstractUser
 from django.utils import timezone
 from django.utils.timezone import now
@@ -23,6 +24,16 @@ class User(AbstractUser):
 
 
 
+
+class PasswordResetToken(models.Model):
+    user = models.ForeignKey(User, on_delete=models.CASCADE)
+    token = models.CharField(max_length=255, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def is_expired(self):
+        return (now() - self.created_at).total_seconds() > 3600  # 1 hour expiry
+
+
 def company_logo(instance, filename):
     # You can customize upload path here
     return f'company_logos/{instance.company_name}/{filename}'
@@ -30,6 +41,8 @@ def company_logo(instance, filename):
 
 class Company(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="company")
+     # System-generated unique company ID
+    company_id = models.CharField(max_length=12, unique=True,editable=False,null=True,  blank=True)
     company_name = models.CharField(max_length=255)
     email = models.EmailField(unique=True)
     team_size = models.CharField(max_length=20)
@@ -50,6 +63,11 @@ class Company(models.Model):
     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="company_updated_by")
     created_at = models.DateTimeField(default=timezone.now)
     updated_at = models.DateTimeField(default=timezone.now)
+
+    def save(self, *args, **kwargs):
+        if not self.company_id:
+            self.company_id = f"CMP-{uuid.uuid4().hex[:8].upper()}"
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return self.company_name
@@ -86,6 +104,10 @@ class Employee(models.Model):
     company_email = models.EmailField("Company's Email Address")
     personal_email = models.EmailField("Personal Email Address")
     date_of_birth = models.DateField("Date of Birth")
+    date_of_joining = models.DateField()
+    probation_end = models.DateField()
+    reporting_to = models.CharField(max_length=100)
+    designation = models.CharField(max_length=100)
     gender = models.CharField("Gender", max_length=10, choices=GENDER_CHOICES)
     profile_image = models.ImageField(upload_to=user_profile_image_path, null=True, blank=True)
     active = models.BooleanField(default=True)  # New field
@@ -156,18 +178,18 @@ class BankDetails(models.Model):
         return f"{self.account_holder_name} - {self.bank_name}"
 
 
-class OfficeDetails(models.Model):
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='office_details')
-    date_of_joining = models.DateField()
-    probation_end = models.DateField()
-    reporting_to = models.CharField(max_length=100)
-    active = models.BooleanField(default=True)  
+# class OfficeDetails(models.Model):
+#     employee = models.ForeignKey(Employee, on_delete=models.CASCADE, related_name='office_details')
+#     date_of_joining = models.DateField()
+#     probation_end = models.DateField()
+#     reporting_to = models.CharField(max_length=100)
+#     active = models.BooleanField(default=True)  
 
-    # Audit fields
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="office_created_by")
-    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="office_updated_by")
-    created_at = models.DateTimeField(default=timezone.now)
-    updated_at = models.DateTimeField(default=timezone.now)
+#     # Audit fields
+#     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="office_created_by")
+#     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="office_updated_by")
+#     created_at = models.DateTimeField(default=timezone.now)
+#     updated_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
         return f"{self.reporting_to} - {self.date_of_joining}"

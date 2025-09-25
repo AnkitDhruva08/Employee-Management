@@ -16,7 +16,7 @@ import {
 
 const Header = ({ title }) => {
   const [userData, setUserData] = useState(null);
-  const [showAll, setShowAll] = useState(false); 
+  const [showAll, setShowAll] = useState(false);
   const [error, setError] = useState(null);
   const [showDropdown, setShowDropdown] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
@@ -73,15 +73,18 @@ const Header = ({ title }) => {
   if (error) return <div className="text-red-600 text-center">{error}</div>;
   if (!userData) return <div className="text-center">Loading...</div>;
 
+  console.log("userData ==<<<>>", userData);
   const role = userData?.role;
   const isCompany = userData?.is_company;
   const isSuperUser = userData?.is_superuser;
   const displayName = isSuperUser
     ? "Superuser"
     : userData?.role_id === 1
-    ? userData?.admin_name || "Admin"
+    ? userData?.designation || "Admin"
     : userData?.role_id === 2
-    ? userData?.hr_name || "HR"
+    ? userData?.designation || "HR"
+    : userData?.role_id === 3
+    ? userData?.designation 
     : isCompany
     ? userData?.company
     : userData?.employee_details?.[0]?.first_name || "User";
@@ -108,17 +111,17 @@ const Header = ({ title }) => {
       <div className="flex items-center gap-6 cursor-pointer">
         {/* 🔔 Notification */}
         <div className="relative" ref={notifRef}>
-        <div
-  onClick={() => setShowNotifications((prev) => !prev)}
-  className="relative"
->
-  <Bell className="w-6 h-6 text-gray-600 hover:text-blue-600" />
-  {notifications.length > 0 && (
-    <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold text-white bg-red-600 rounded-full">
-      {notifications.length > 9 ? "9+" : notifications.length}
-    </span>
-  )}
-</div>
+          <div
+            onClick={() => setShowNotifications((prev) => !prev)}
+            className="relative"
+          >
+            <Bell className="w-6 h-6 text-gray-600 hover:text-blue-600" />
+            {notifications.length > 0 && (
+              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center px-1.5 py-0.5 text-xs font-bold text-white bg-red-600 rounded-full">
+                {notifications.length > 9 ? "9+" : notifications.length}
+              </span>
+            )}
+          </div>
 
           {showNotifications && (
             <div className="absolute right-0 mt-3 w-72 bg-white rounded-xl shadow-2xl z-50 p-4">
@@ -222,7 +225,11 @@ const Header = ({ title }) => {
                         label="View Profile"
                         path="/profile-page"
                       />
-                      <DropdownItem icon={<Settings />} label="Settings" />
+                      <DropdownItem
+                        icon={<Settings />}
+                        path="/reset"
+                        label="Settings"
+                      />
                     </div>
 
                     <div className="space-y-1 py-3">

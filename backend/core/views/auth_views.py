@@ -1,20 +1,24 @@
 from itertools import count
+from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework import status
+import uuid
+import string
+import random
+from django.conf import settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.hashers import make_password
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.decorators import permission_classes, api_view
 from core.serializers import CompanySerializer, UserSerializer
-from core.models import Company, Employee, Notification
+from core.models import Company, Employee, Notification, PasswordResetToken
 from django.contrib.auth import authenticate, login, logout
 from django.contrib.auth import get_user_model
 from datetime import datetime
 from core.models import Attendance
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from django.core.mail import send_mail
-from django.conf import settings
 import traceback
 from django.utils.timezone import now
 from datetime import timedelta
@@ -27,31 +31,35 @@ User = get_user_model()
 class CompanyRegisterView(APIView):
     permission_classes = [AllowAny]
 
+    @transaction.atomic  # ensures rollback if anything fails
     def post(self, request, *args, **kwargs):
         try:
-            # Convert QueryDict to dict for safe manipulation
             company_data = request.data.dict()
             email = company_data.pop('email', None)
             default_password = company_data.pop('password', None)
             company_name = company_data.get('company_name')
             contact_number = company_data.get('contact_number')
 
-
+            # ✅ Basic validations
             if not email or not default_password:
-                return Response({
-                    "email": "Email is required." if not email else "",
-                    "password": "Password is required." if not default_password else ""
-                }, status=status.HTTP_400_BAD_REQUEST)
+                return Response(
+                    {"error": "Email and Password are required."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-            # Check if email already exists in User model
             if User.objects.filter(email=email).exists():
                 return Response(
-                    {"error": "A company with this email already exists."}, status=status.HTTP_400_BAD_REQUEST)
-            print('contact_number ==<>>', contact_number)
-            if Company.objects.filter(contact_number=contact_number).exists():
-                return Response({'error': 'Company with this contact number already exists.'}, status=400) 
+                    {"error": "This email is already registered. Please use a different email."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
 
-            # Create User
+            if Company.objects.filter(contact_number=contact_number).exists():
+                return Response(
+                    {"error": "This contact number is already registered with another company."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # ✅ Create User
             user = User.objects.create(
                 username=company_name,
                 email=email,
@@ -59,22 +67,19 @@ class CompanyRegisterView(APIView):
                 is_company=True
             )
 
-            # Filter company fields to match model fields
+            # ✅ Prepare company fields
             allowed_fields = [
                 'company_name', 'team_size', 'street_address', 'city',
                 'state_province', 'zip_code', 'country', 'contact_number'
             ]
             company_fields = {k: v for k, v in company_data.items() if k in allowed_fields}
+            company_fields['email'] = email  # always include email
 
-            # Add email explicitly for Company model
-            company_fields['email'] = email
-
-            # Handle file upload for company_logo
             profile_image = request.FILES.get('company_logo')
             if profile_image:
                 company_fields['profile_image'] = profile_image
 
-            # Create Company and link to User
+            # ✅ Create Company
             company = Company.objects.create(
                 user=user,
                 created_by=user,
@@ -82,7 +87,7 @@ class CompanyRegisterView(APIView):
                 **company_fields
             )
 
-            # Notify superuser
+            # ✅ Notify superuser
             try:
                 super_user = User.objects.get(is_superuser=True)
                 Notification.objects.create(
@@ -93,54 +98,59 @@ class CompanyRegisterView(APIView):
                 )
                 super_user_email = super_user.email
             except User.DoesNotExist:
-                print("Superuser not found.")
                 super_user_email = None
 
-            # Send welcome email to superuser
             if super_user_email:
-                subject = f"🚀 Welcome to {company_name}'s Employee Management System - Superuser Access Granted!"
+                subject = f"🚀 New Company Registered: {company_name}"
                 message = (
-                    f"Dear {company_name} Leader,\n\n"
-                    f"🎉 Congratulations! New organization has officially joined the {company_name} Employee Management System.\n\n"
-                    f"🔐 Company Login Credentials:\n"
-                    f"🌐 Access Portal: http://localhost:5173/login\n"
-                    f"📧 Email: {email}\n"
-                    f"🔑 Temporary Password: {default_password}\n\n"
-                    f"🛡️ Please log in and update your password for security purposes.\n\n"
-                    f"💡 What Can You Do as a Superuser?\n"
-                    f"• Create and manage company profiles\n\n"
-                    f"If you require any assistance, feel free to contact our support team.\n\n"
-                    f"With gratitude,\n"
-                    f"💼 {company_name} Support Team\n"
-                    f"🌟 Empowering Your Company’s Success"
+                    f"A new company has registered in the system.\n\n"
+                    f"Company Name: {company_name}\n"
+                    f"Email: {email}\n"
+                    f"Company ID: {company.company_id}\n"
                 )
-
-                 # Send update email via Celery
                 send_email_task.delay(subject, message, super_user_email)
-                # send_mail(subject, message, settings.DEFAULT_FROM_EMAIL, [super_user_email])
 
-            # Generate JWT tokens
+            # ✅ Send welcome email to company
+            company_subject = f"🎉 Welcome {company_name} to Employee Management System!"
+            company_message = (
+                f"Dear {company_name},\n\n"
+                f"Your company has been successfully registered.\n\n"
+                f"🔐 Login Credentials:\n"
+                f"🌐 Portal: http://localhost:5173/login\n"
+                f"📧 Email: {email}\n"
+                f"🔑 Temporary Password: {default_password}\n"
+                f"🏷 Company ID: {company.company_id}\n\n"
+                f"👉 Please change your password after first login.\n\n"
+                f"Best Regards,\n💼 Support Team"
+            )
+            send_email_task.delay(company_subject, company_message, email)
+
+            # ✅ JWT Tokens
             refresh = RefreshToken.for_user(user)
-            access_token = str(refresh.access_token)
 
-            # Serialize and return response
+            # ✅ Response
             serializer = CompanySerializer(company)
-
             return Response({
-                'message': 'Registered Successfully',
+                'message': '🎉 Company registered successfully!',
                 'status': 201,
-                'data': serializer.data,
+                'data': {
+                    **serializer.data,
+                    'company_email': company.email,
+                    'company_id': company.company_id
+                },
                 'is_company': True,
                 'tokens': {
-                    'access': access_token,
+                    'access': str(refresh.access_token),
                     'refresh': str(refresh)
                 }
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
             print("Exception Traceback:\n", traceback.format_exc())
-            return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
+            return Response(
+                {"error": "Something went wrong while registering. Please try again later."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
 
 
 #  Login views Based on role and also for organization
@@ -275,3 +285,117 @@ class LoginLogoutView(APIView):
         return Response({"message": "Logout successful!"}, status=status.HTTP_200_OK)
 
 
+
+
+
+
+
+def generate_random_password(length=12):
+    """Generate a secure random password."""
+    chars = string.ascii_letters + string.digits + string.punctuation
+    return ''.join(random.choice(chars) for _ in range(length))
+
+class ForgotPasswordView(APIView):
+    """
+    Handles forgot password by generating a temporary password,
+    updating the user's password, and sending it via email.
+    """
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        email = request.data.get("email")
+        print('Email coming from frontend:', email)
+
+        if not email:
+            return Response({"error": "Email is required"}, status=400)
+
+        try:
+            user = User.objects.get(email=email)
+        except User.DoesNotExist:
+            return Response({"error": "User with this email does not exist"}, status=404)
+
+        # Generate a random temporary password
+        temp_password = generate_random_password()
+        print('temp_password =<<<>>', temp_password)
+        user.password = make_password(temp_password)
+        print('user.password  ==<<>>', user.password )
+        user.save()
+
+        # Prepare email content
+        subject = f"🔐 Password Reset for {user.username}"
+        message = (
+            f"Hello {user.username},\n\n"
+            f"Your password has been reset successfully. Here are your temporary credentials:\n\n"
+            f"🌐 Portal: http://localhost:5173/login\n"
+            f"📧 Email: {email}\n"
+            f"🔑 Temporary Password: {temp_password}\n\n"
+            f"👉 Please change your password after logging in.\n\n"
+            f"Best Regards,\n💼 Support Team"
+        )
+
+        # Send email (can also use a Celery task)
+        send_mail(
+            subject,
+            message,
+            settings.DEFAULT_FROM_EMAIL,
+            [email],
+            fail_silently=False,
+        )
+
+        return Response(
+            {"message": "Temporary password has been sent to your email."}, status=200
+        )
+
+class ChangePasswordView(APIView):
+    """
+    Allows authenticated users to change their password.
+    """
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        print('Data comming for upadte the password ==<<<>>', request.data)
+        user = request.user
+        print('user ==<<>>', user)
+        current_password = request.data.get("currentPassword")
+        print('current_password ==<<<>>', current_password)
+        new_password = request.data.get("password")
+        print('new_password ==<<<>>', new_password)
+        confirm_password = request.data.get("confirmPassword")
+        print('confirm_password ==<<<>>', confirm_password)
+
+        if not current_password:
+            return Response({"error": "Current password is required"}, status=400)
+        if not new_password:
+            return Response({"error": "New password is required"}, status=400)
+        if not confirm_password:
+            return Response({"error": "Please confirm your new password"}, status=400)
+        if new_password != confirm_password:
+            return Response({"error": "New password and confirmation do not match"}, status=400)
+        if not user.check_password(current_password):
+            return Response({"error": "Current password is incorrect"}, status=400)
+        if current_password == new_password:
+            return Response({"error": "New password must be different from current password"}, status=400)
+
+        # Update password
+        user.password = make_password(new_password)
+        user.save()
+
+        # Optional: send confirmation email
+        subject = f"✅ Password Updated for {user.username}"
+        message = (
+            f"Hello {user.username},\n\n"
+            f"Your password has been successfully updated.\n\n"
+            f"🌐 Portal: http://localhost:5173/login\n"
+            f"📧 Email: {user.email}\n\n"
+            f"🔒 Keep your password safe and secure.\n\n"
+            f"Best Regards,\n💼 Support Team"
+        )
+        send_mail(
+            subject,
+            message,
+            settings.DEFAULT_FROM_EMAIL,
+            [user.email],
+            fail_silently=False,
+        )
+
+        return Response({"message": "Password updated successfully"}, status=200)

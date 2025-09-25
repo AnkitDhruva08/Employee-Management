@@ -25,12 +25,16 @@ import Notification from './pages/Notification';
 import CreateTask from './pages/Create-Task';
 import Messaging from './pages/Messaging';
 import KanbanBoard from './pages/KanbanBoard';
+import ResetPassword from './pages/ResetPassword';
+import ForgetPassword from './pages/ForgotPassword';
 function App() {
   return (
     <Router>
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/reset" element={<ResetPassword />} />
+        <Route path="/forgot-password" element={<ForgetPassword />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/employee-dashboard/:id" element={<Dashboard />} />
         <Route path="/employees/:id" element={<Dashboard />} />

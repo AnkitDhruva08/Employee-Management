@@ -150,7 +150,7 @@ class DashboardView(APIView):
             employee_details = Employee.objects.filter(active=True).select_related('role').values(
                 'id', 'first_name', 'middle_name', 'last_name', 'contact_number',
                 'company_email', 'personal_email', 'date_of_birth', 'gender',
-                'profile_image', 'role__role_name'
+                'profile_image', 'role__role_name', 'designation',
             )
 
             return Response({
@@ -159,6 +159,7 @@ class DashboardView(APIView):
                 "employee_details": employee_details,
                 "hr_name" : hr_name,
                 "admin_name" : admin_name,
+                "designation": data_details.designation,
                 "total_employees": total_employees,
                 "total_leave_requests": total_leave_requests,
                 "upcoming_events": upcoming_events,

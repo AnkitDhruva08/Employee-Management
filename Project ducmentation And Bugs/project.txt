@@ -1,68 +1,4 @@
 
-THIS IS FOR DOCURE FILE WHEN WE ARE USING KAFKA AND ZOOKEEPER
-
-version: '3.8'
-
-services:
-  zookeeper:
-    image: confluentinc/cp-zookeeper:latest
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-
-  kafka:
-    image: confluentinc/cp-kafka:latest
-    ports:
-      - "9092:9092"  # <- expose to host
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-
-
-
-
-COMMANDS FOR RUN THE RUN DOCKER AND KAFKA AND ZOOKEEPER
-
-
-✅ Great! Your Kafka and Zookeeper services are now up and running inside Docker containers:
-
-employee-management_zookeeper_1: ✅ started
-
-employee-management_kafka_1: ✅ started 
-
-
-
-CONTAINER ID   IMAGE                          ...   NAMES
-abc123456789   confluentinc/cp-kafka:latest   ...   employee-management_kafka_1
-xyz987654321   confluentinc/cp-zookeeper:latest ... employee-management_zookeeper_1
-
-
-Restart the containers:
-docker-compose down
-docker-compose up -d
-
-
-
-
-
----------------------------------------------------KAFKA INSTALLATION AND DOWNLOAD----------------------------------------------------------
-after running success fullyy you will see 
-atlantick-solutions@atlantick-solutions-Vostro-3030S:~/Desktop/Ankit Mishra/Employee-Management$ python backend/manage.py run_kafka_consumer
-📡 Running Kafka notification consumer...
-📨 Subscribed to topic: notifications
-✅ Received message: Test message from producer
-
-----------------------------------------------------------------END ------------------------------------------------------
-
-✅ Step 1: Re-download and extract Kafka
-Run this in your terminal:
- open two terminal one kafka and another one is for zookeepar 
-cd ~
-this command for download kafka ===::::: wget https://archive.apache.org/dist/kafka/3.7.0/kafka_2.13-3.7.0.tgz
-
 
 ------------------------------------------- KAFKA ---------------------------------------------------------------------------------------------
 
@@ -576,26 +512,42 @@ docker compose logs -f zookeeper
 
 4️⃣ Run Django management commands
 docker compose exec django_app python manage.py <command>
+--------------------------------------------------------------------------------------------------------------------
+remove table via using migartion
+docker exec -it django_app python manage.py migrate --fake core 0012
+docker exec -it django_app python manage.py migrate --fake core 0012
+docker exec -it django_app python manage.py migrate
+
+--------------------------------------------------------------------------------------------------------------------
 
 
+
+
+
+---------------------------------------------------------------------
 Example: create superuser:
 
 docker compose exec django_app python manage.py createsuperuser
-
-
-
+----------------------------------------------------------------------------------
 docker compose build --no-cache django_app
 
 
 docker compose logs -f django_app
 docker compose logs -f celery_worker
 
-
+for migartion
 docker compose ps
+
+docker exec -it django_app python manage.py makemigrations
+
+type timezone.now
+for migrate 
+docker exec -it django_app python manage.py migrate
+
 
 
 -------------------------------------------------------------------------CHECK ARE THEY WORKING OR NOT -------------------------------
-docker compose down -v
+docker compose down 
 docker compose up -d --build
 docker compose ps
 docker compose logs -f django_app
@@ -650,4 +602,56 @@ exit
  docker compose logs -f django_app
  docker compose down 
  pip freeze > requirements.txt
+
+
+
+
+----------------------------run Manually ---------------------------------------------------
+
+✅ Step 1: Extract Kafka & Navigate to Directory
+
+cd ~
+tar -xzf kafka_2.13-3.7.0.tgz
+cd kafka_2.13-3.7.0
+
+
+
+
+✅ Step 2: Start Zookeeper (Terminal 1)
+bin/zookeeper-server-start.sh config/zookeeper.properties
+
+
+✅ Step 3: Start Kafka Broker (Terminal 2)
+Open a new terminal and run:
+
+cd ~/kafka_2.13-3.7.0
+bin/kafka-server-start.sh config/server.properties
+
+
+
+✅ Step 4: Create Kafka Topics (Terminal 3)
+Open another terminal and run the following commands to create the required topics:
+
+cd ~/kafka_2.13-3.7.0
+
+
+bin/kafka-topics.sh --create \
+  --topic employee-events \
+  --bootstrap-server localhost:9092 \
+  --partitions 1 \
+  --replication-factor 1
+
+
+
+bin/kafka-topics.sh --create \
+  --topic notifications \
+  --bootstrap-server localhost:9092 \
+  --partitions 1 \
+  --replication-factor 1
+
+
+
+For Celery:
+
+docker compose logs -f celery_worker
 

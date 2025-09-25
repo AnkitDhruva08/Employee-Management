@@ -85,6 +85,16 @@ export const fetchEmployees = async (token) => {
   return data
 };
 
+// fetch repoting employee list
+export const fetchReportingEmployees = async (token) => {
+  const res = await fetch(`${API_BASE_URL}/reporting-employees/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data
+};
+
 
 // 👥 Employee Details
 export const fetchEmployeeDetails = async (token, id) => {
@@ -486,7 +496,6 @@ export const fetchEmployeesAttendance = async (
 
 
 // function for fetch events 
-//  function for laod tags
 export const fecthevents = async (token) => {
   const res = await fetch(`${API_BASE_URL}/events/`, {
     method: "GET",

@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import AttendanceSession, Company, Employee, Notification, Role, Event, Holiday, LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact, OfficeDetails, CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink, Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags
+from .models import AttendanceSession, Company, Employee, Notification, Role, Event, Holiday, LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact, CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink, Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags
 from django.contrib.auth import get_user_model
 import json
 from datetime import timedelta
@@ -50,28 +50,33 @@ class CompanySerializer(serializers.ModelSerializer):
 
 class EmployeeSerializer(serializers.ModelSerializer):
     role_name = serializers.SerializerMethodField()
+    profile_image_url = serializers.SerializerMethodField()
 
     class Meta:
         model = Employee
         fields = [
             'id', 'first_name', 'middle_name', 'last_name',
             'contact_number', 'company_email', 'personal_email',
-            'date_of_birth', 'gender', 'profile_image', 'role_id', 'role_name'
+            'date_of_birth', 'gender', 'profile_image_url',
+            'role_id', 'role_name', 'date_of_joining',
+            'probation_end', 'designation', 'reporting_to'
         ]
 
     def get_role_name(self, obj):
-        try:
-            return Role.objects.get(id=obj.role_id).role_name
-        except Role.DoesNotExist:
-            return None
-        
+        if obj.role:
+            return obj.role.role_name
+        return None  
 
     def get_profile_image_url(self, obj):
-        request = self.context.get('request')
-        if obj.profile_image:
+        request = self.context.get('request', None)
+        if obj.profile_image and request:
             return request.build_absolute_uri(obj.profile_image.url)
+        elif obj.profile_image:
+            # Fallback: return relative URL if request is not available
+            return obj.profile_image.url
         return None
-
+        
+    
 class RoleSerializer(serializers.ModelSerializer):
     class Meta:
         model = Role
@@ -153,10 +158,10 @@ class EmergencyContactSerializer(serializers.ModelSerializer):
             
 
 
-class EmployeeOfficeDetailsSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OfficeDetails
-        fields = '__all__'
+# class EmployeeOfficeDetailsSerializer(serializers.ModelSerializer):
+#     class Meta:
+#         model = OfficeDetails
+#         fields = '__all__'
 
 
 

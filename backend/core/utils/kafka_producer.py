@@ -3,7 +3,7 @@ import json
 from confluent_kafka import Producer
 from django.conf import settings
 
-def create_producer(max_retries=10, delay=5):
+def create_producer(max_retries=5, delay=2):
     for attempt in range(max_retries):
         try:
             producer = Producer({'bootstrap.servers': settings.KAFKA_BROKER_URL})

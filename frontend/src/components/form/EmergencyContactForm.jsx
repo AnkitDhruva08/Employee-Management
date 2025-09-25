@@ -1,137 +1,115 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { User, Phone, HeartHandshake, FileCheck } from "lucide-react";
+import { User, HeartHandshake } from "lucide-react";
 import PhoneInput from "react-phone-input-2";
-import Header from "../header/Header";
-import { fetchDashboardLink, fetchDashboard } from "../../utils/api";
-import Sidebar from "../sidebar/Sidebar";
 import Swal from 'sweetalert2';
 
-
 export default function EmergencyContactForm({ onNext, onPrev }) {
-
-  const { id } = useParams();
-  console.log('emergency id ==<<>', id)
+  const { id } = useParams(); 
+  const navigate = useNavigate();
+  
   const [emergencyData, setEmergencyData] = useState({
+    employee_id: id || "", 
     emergency_name: "",
     emergency_relation: "",
     emergency_contact: "",
   });
 
-  const [quickLinks, setQuickLinks] = useState([]);
-  const [existingData, setExistingData] = useState(null);
   const [isUpdating, setIsUpdating] = useState(false);
-  const [dashboardData, setDashboardData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [success, setSuccess] = useState(null);
-  const navigate = useNavigate();
-   const [empId, setId] = useState(null);
-   const [formErrors, setFormErrors] = useState({});
+  const [formErrors, setFormErrors] = useState({});
 
   const token = localStorage.getItem("token");
-  const headerTitle = "Emergency Contact Details";
 
-  //  Function for fetch emergency contact details
+  // Fetch existing emergency contact details
   const fetchEmergencyDetails = async () => {
-    if(id){
-      try {
-        const response = await fetch(
-          `http://localhost:8000/api/employee-emergency-details/${id}`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-  
-        if (response.ok) {
-          const data = await response.json();
-          if (Array.isArray(data) && data.length > 0) {
-            const emergency = data[0];
-            setEmergencyData(emergency);
-            setExistingData(emergency);
-            setId(emergency.id);
-            setIsUpdating(true);
-          }
-        }
-      } catch (err) {
-        setError("Failed to load emergency contact data.");
-      } finally {
-        setLoading(false);
-      }
+    if (!id) {
+      setLoading(false);
+      return;
     }
-   
+
+    try {
+      const response = await fetch(
+        `http://localhost:8000/api/employee-emergency-details/${id}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+
+      if (!response.ok) throw new Error("Failed to fetch emergency contact data");
+
+      const data = await response.json();
+      if (Array.isArray(data) && data.length > 0) {
+        const emergency = data[0];
+        setEmergencyData({
+          employee_id: id,
+          emergency_name: emergency.emergency_name || "",
+          emergency_relation: emergency.emergency_relation || "",
+          emergency_contact: emergency.emergency_contact || "",
+        });
+        setIsUpdating(true);
+      }
+    } catch (err) {
+      setError(err.message || "Failed to load emergency contact data.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  // calling useEffect to fetch nominee details and dashboard data
   useEffect(() => {
-    const fetchLinks = async () => {
-      try {
-        const links = await fetchDashboardLink(token);
-        const dashboardData = await fetchDashboard(token);
-        setQuickLinks(links);
-        setDashboardData(dashboardData);
-      } catch (err) {
-        setError("Failed to load dashboard");
-      }
-    };
-
-    fetchLinks();
     fetchEmergencyDetails();
-  }, [token]);
+  }, [id]);
 
   const handleChange = (e) => {
-    setEmergencyData({ ...emergencyData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    setEmergencyData(prev => ({ ...prev, [name]: value }));
   };
 
   const handlePhoneChange = (phone) => {
-    setEmergencyData((prevData) => ({
-      ...prevData,
-      emergency_contact: phone,
-    }));
-    setFormErrors((prevErrors) => ({ ...prevErrors, emergency_contact: "" }));
+    setEmergencyData(prev => ({ ...prev, emergency_contact: phone }));
+    setFormErrors(prev => ({ ...prev, emergency_contact: "" }));
   };
 
-  // Function for handle form submission
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError(null);
     setSuccess(null);
     setLoading(true);
 
+    if (!emergencyData.emergency_name || !emergencyData.emergency_relation || !emergencyData.emergency_contact) {
+      setError("Please fill all mandatory fields.");
+      setLoading(false);
+      return;
+    }
+
     try {
       const formData = new FormData();
-      for (const key in emergencyData) {
+      Object.keys(emergencyData).forEach(key => {
         formData.append(key, emergencyData[key]);
-      }
+      });
 
       const url = isUpdating
         ? `http://localhost:8000/api/employee-emergency-details/${id}/`
         : "http://localhost:8000/api/employee-emergency-details/";
-        console.log('url ==<<<<>>', url)
+
       const response = await fetch(url, {
         method: isUpdating ? "PUT" : "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
         body: formData,
       });
-      if (onNext) onNext();
 
       if (!response.ok) {
         const errData = await response.json();
         throw new Error(errData?.detail || `Error: ${response.status}`);
       }
 
-      setSuccess(
-        isUpdating
-          ? "Emergency contact saved successfully."
-          : "Emergency contact saved successfully."
-      );
+      setSuccess("Emergency contact saved successfully.");
       setIsUpdating(true);
+
+      if (onNext) setTimeout(() => onNext(), 800);
+
     } catch (err) {
-      setError(err.message);
+      setError(err.message || "Failed to save emergency contact.");
     } finally {
       setLoading(false);
     }
@@ -153,7 +131,7 @@ export default function EmergencyContactForm({ onNext, onPrev }) {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {/* Name */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Name</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Name <span className="text-red-700 ml-1">*</span> </label>
               <div className="flex items-center gap-2">
                 <User className="w-5 h-5 text-blue-500" />
                 <input
@@ -169,7 +147,7 @@ export default function EmergencyContactForm({ onNext, onPrev }) {
   
             {/* Contact Number */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Contact Number <span className="text-red-700 ml-1">*</span> </label>
               <PhoneInput
                   country={"in"}
                   value={emergencyData.emergency_contact}
@@ -207,7 +185,7 @@ export default function EmergencyContactForm({ onNext, onPrev }) {
             
             {/* Relation */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Relation</label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Relation <span className="text-red-700 ml-1">*</span> </label>
               <div className="flex items-center gap-2">
                 <HeartHandshake className="w-5 h-5 text-blue-500" />
                 <select

@@ -5,11 +5,11 @@ from rest_framework.routers import DefaultRouter
 from core.views.common_views import TagListCreateView, get_user_avatar
 from core.utils.drop_down_utils import EmployeeDropDownView, ProjectDropDownView
 from core.views.role_views import RoleViews
-from core.views.employee_views import CurrentEmployeeView, EmployeeViewSet, EmployeeProfileViewSet, EmployeeFormViews, EmployeeBankDetailsView, NomineeDetailsView, EmployeeDocumentUploadView, EmployeeEmergencyContactView, EmployeeOfficeDetailsView, ProfileImageUploadView
+from core.views.employee_views import CurrentEmployeeView, EmployeeReportingDropDown, EmployeeViewSet, EmployeeProfileViewSet, EmployeeFormViews, EmployeeBankDetailsView, NomineeDetailsView, EmployeeDocumentUploadView, EmployeeEmergencyContactView, ProfileImageUploadView
 from core.views.leave_views import LeaveRequestViewSet
 from core.views.employee_report_views import EmployeePDFReportView
 from core.views.event_views import EventViewSet
-from core.views.auth_views import LoginLogoutView, CompanyRegisterView
+from core.views.auth_views import LoginLogoutView, CompanyRegisterView, ForgotPasswordView, ChangePasswordView
 from rest_framework_simplejwt.views import (
     TokenObtainPairView,
     TokenRefreshView,
@@ -35,7 +35,8 @@ urlpatterns = [
     # Custom endpoints
     path('login/', LoginLogoutView.as_view(), name='login'),
     path('logout/', LoginLogoutView.as_view(), name='logout'),
-
+    path('forgot-password/', ForgotPasswordView.as_view(), name='forget-pasword'),
+    path('change-password/', ChangePasswordView.as_view() , name='reset-password'),
 
     #  Register Company 
     path('register/', CompanyRegisterView.as_view(), name='company-register'),
@@ -44,6 +45,8 @@ urlpatterns = [
     # Employee Dashboard
     path('dashboard-link/', DashboardLinkViewSet.as_view(), name='dashboard-link'),
     # ADD Empolyees
+    path('reporting-employees/', EmployeeReportingDropDown.as_view(), name='reporting-employee'),
+
     path('employees/', EmployeeViewSet.as_view(), name='employees'),
     path('employees/<int:pk>/', EmployeeViewSet.as_view(), name='employee'),
     # Employee Profile
@@ -85,9 +88,9 @@ urlpatterns = [
     path('employee-emergency-details/', EmployeeEmergencyContactView.as_view(), name='employee-emergency-details'),
     path('employee-emergency-details/<int:pk>/', EmployeeEmergencyContactView.as_view()),
 
-    # Employee Offices Details
-    path('employee-office-details/', EmployeeOfficeDetailsView.as_view(), name='employee-office-details'),
-    path('employee-office-details/<int:pk>/', EmployeeOfficeDetailsView.as_view()),
+    # # Employee Offices Details
+    # path('employee-office-details/', EmployeeOfficeDetailsView.as_view(), name='employee-office-details'),
+    # path('employee-office-details/<int:pk>/', EmployeeOfficeDetailsView.as_view()),
 
     # employee Leave Requests
     path('leave-requests/', LeaveRequestViewSet.as_view(), name='leave-requests'),

@@ -4,6 +4,22 @@ import FileUpload from "../components/File/FileUpload";
 import PhoneInput from "react-phone-input-2";
 import Swal from "sweetalert2";
 import "react-phone-input-2/lib/style.css";
+import {
+  Mail,
+  Phone,
+  Lock,
+  Building,
+  Users,
+  Eye,
+  EyeOff,
+  Briefcase,
+  ArrowRight,
+  Globe,
+  Shield,
+  Sparkles,
+  User,
+  CheckCircle,
+} from "lucide-react";
 
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -124,29 +140,29 @@ const Register = () => {
       }
     }
 
-    // Address Validation
-    if (!formData.street_address.trim()) {
-      errors.street_address = "Street address is required.";
-    }
-    if (!formData.city.trim()) {
-      errors.city = "City is required.";
-    }
-    if (!formData.state_province.trim()) {
-      errors.state_province = "State/Province is required.";
-    }
+    // // Address Validation
+    // if (!formData.street_address.trim()) {
+    //   errors.street_address = "Street address is required.";
+    // }
+    // if (!formData.city.trim()) {
+    //   errors.city = "City is required.";
+    // }
+    // if (!formData.state_province.trim()) {
+    //   errors.state_province = "State/Province is required.";
+    // }
 
-    // Zip Code Validation
-    const zipRegex = /^\d{5,10}$/;
-    if (!formData.zip_code.trim()) {
-      errors.zip_code = "Zip/Postal code is required.";
-    } else if (!zipRegex.test(formData.zip_code)) {
-      errors.zip_code = "Zip/Postal code must be 5–10 digits.";
-    }
+    // // Zip Code Validation
+    // const zipRegex = /^\d{5,10}$/;
+    // if (!formData.zip_code.trim()) {
+    //   errors.zip_code = "Zip/Postal code is required.";
+    // } else if (!zipRegex.test(formData.zip_code)) {
+    //   errors.zip_code = "Zip/Postal code must be 5–10 digits.";
+    // }
 
-    // Country Validation
-    if (!formData.country.trim()) {
-      errors.country = "Country is required.";
-    }
+    // // Country Validation
+    // if (!formData.country.trim()) {
+    //   errors.country = "Country is required.";
+    // }
 
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
@@ -201,12 +217,27 @@ const Register = () => {
           localStorage.setItem("is_company", "true");
         }
 
+        let countdown = 5; 
+        let timerInterval;
         Swal.fire({
           icon: "success",
-          title: "Registration Successful!",
-          text: "Your company has been registered.",
+          title: `Registration Successful!!`,
+          html: `Redirecting in <strong>${countdown}</strong> seconds`,
+          toast: true,                  
+          position: "top-end",          
+          timer: countdown * 1000,
+          timerProgressBar: true,
           showConfirmButton: false,
-          timer: 1500,
+          willOpen: () => {
+            const content = Swal.getHtmlContainer();
+            timerInterval = setInterval(() => {
+              countdown -= 1;
+              if (content) content.querySelector("strong").textContent = countdown;
+            }, 1000);
+          },
+          willClose: () => {
+            clearInterval(timerInterval);
+          },
         }).then(() => {
           navigate("/dashboard");
         });
@@ -250,7 +281,9 @@ const Register = () => {
               htmlFor="company_name"
               className="block text-gray-700 font-semibold mb-2 text-sm"
             >
-              <span className="flex items-center">🏢 Company Name</span>
+              <span className="flex items-center">
+                🏢 Company Name <span className="text-red-700 ml-1">*</span>{" "}
+              </span>
             </label>
             <input
               type="text"
@@ -277,7 +310,9 @@ const Register = () => {
               htmlFor="team_size"
               className="block text-gray-700 font-semibold mb-2 text-sm"
             >
-              <span className="flex items-center">👥 Team Size</span>
+              <span className="flex items-center">
+                👥 Team Size <span className="text-red-700 ml-1">*</span>{" "}
+              </span>
             </label>
             <select
               id="team_size"
@@ -310,7 +345,8 @@ const Register = () => {
               className="block text-sm font-medium text-gray-900 mb-2 tracking-wide"
             >
               <span className="flex items-center">
-                📧 Company Email Address
+                📧 Company Email Address{" "}
+                <span className="text-red-700 ml-1">*</span>
               </span>
             </label>
             <input
@@ -338,7 +374,7 @@ const Register = () => {
               htmlFor="contact_number"
               className="block text-gray-800 font-semibold mb-2 text-sm"
             >
-              📞 Company Contact Number
+              📞 Contact Number <span className="text-red-700 ml-1">*</span>
             </label>
             <PhoneInput
               country={"in"}
@@ -382,7 +418,9 @@ const Register = () => {
               htmlFor="password"
               className="block text-gray-700 font-semibold mb-2 text-sm"
             >
-              <span className="flex items-center">🔒 Password</span>
+              <span className="flex items-center">
+                🔒 Password <span className="text-red-700 ml-1">*</span>{" "}
+              </span>
             </label>
             <input
               type={showPassword ? "text" : "password"}
@@ -400,10 +438,14 @@ const Register = () => {
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-[43px] text-gray-500 hover:text-gray-700 transition-colors duration-200"
+              className="absolute right-3 top-[43px] text-red-500 hover:text-red-700 transition-colors duration-200"
               tabIndex={-1}
             >
-              {showPassword ? "👁️‍🗨️" : "👁️"}
+              {showPassword ? (
+                <EyeOff className="w-5 h-5" />
+              ) : (
+                <Eye className="w-5 h-5" />
+              )}
             </button>
             {formErrors.password && (
               <p className="text-red-500 text-xs mt-1 animate-fadeIn">
@@ -417,7 +459,9 @@ const Register = () => {
               htmlFor="confirm_password"
               className="block text-gray-700 font-semibold mb-2 text-sm"
             >
-              <span className="flex items-center">🔐 Confirm Password</span>
+              <span className="flex items-center">
+                🔐 Confirm Password <span className="text-red-700 ml-1">*</span>{" "}
+              </span>
             </label>
             <input
               type={showConfirmPassword ? "text" : "password"}
@@ -435,10 +479,14 @@ const Register = () => {
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-[43px] text-gray-500 hover:text-gray-700 transition-colors duration-200"
+              className="absolute right-3 top-[43px] text-red-500 hover:text-red-700 transition-colors duration-200"
               tabIndex={-1}
             >
-              {showConfirmPassword ? "👁️‍🗨️" : "👁️"}
+              {showPassword ? (
+                <EyeOff className="w-5 h-5" />
+              ) : (
+                <Eye className="w-5 h-5" />
+              )}
             </button>
             {formErrors.confirm_password && (
               <p className="text-red-500 text-xs mt-1 animate-fadeIn">
@@ -472,7 +520,7 @@ const Register = () => {
                 htmlFor="street_address"
                 className="block text-gray-700 font-semibold mb-2 text-sm"
               >
-                <span className="flex items-center">🏠 Street Address</span>
+                <span className="flex items-center">🏠 Street Address </span>
               </label>
               <input
                 type="text"

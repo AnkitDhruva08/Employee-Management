@@ -8,10 +8,12 @@ from django.contrib.auth import get_user_model
 from django.conf import settings
 from rest_framework.response import Response
 from rest_framework import status
-from core.models import Employee, Company, EmployeeDashboardLink, Event, HrDashboardLink, CompanyDashboardLink, LeaveRequest, BankDetails, NomineeDetails, EmergencyContact, OfficeDetails
-from core.serializers import EmployeeDashboardLinkSerializer, HrDashboardLinkSerializer, CompanyDashboardLinkSerializer, EmployeeSerializer, BankDetailsSerializer, NomineeDetailsSerializer, EmergencyContactSerializer, EmployeeOfficeDetailsSerializer
+from core.models import Employee, Company, EmployeeDashboardLink, Event, HrDashboardLink, CompanyDashboardLink, LeaveRequest, BankDetails, NomineeDetails, EmergencyContact
+from core.serializers import EmployeeDashboardLinkSerializer, HrDashboardLinkSerializer, CompanyDashboardLinkSerializer, EmployeeSerializer, BankDetailsSerializer, NomineeDetailsSerializer, EmergencyContactSerializer
 from datetime import date
 from django.shortcuts import get_object_or_404
+import secrets
+import string
 
 
 # User Model
@@ -115,3 +117,40 @@ def get_employee_by_email(email):
 def get_role_name(role_id):
     from core.models import Role
     return Role.objects.get(id=role_id).role_name if role_id else None
+
+
+
+
+
+
+def generate_password(min_len=7, max_len=8):
+    """
+    Generate a secure random password between min_len and max_len.
+    Ensures at least one lowercase, uppercase, digit and allowed special character (#, @, %).
+    """
+    if min_len < 4:
+        raise ValueError("min_len must be at least 4 to include all required character types")
+
+    length = secrets.choice(range(min_len, max_len + 1))
+
+    LOWER = string.ascii_lowercase
+    UPPER = string.ascii_uppercase
+    DIGITS = string.digits
+    SPECIAL = "#@%"   # ✅ only these special characters
+
+    # Ensure at least one from each group
+    password_chars = [
+        secrets.choice(LOWER),
+        secrets.choice(UPPER),
+        secrets.choice(DIGITS),
+        secrets.choice(SPECIAL),
+    ]
+
+    # Fill remaining with random from all groups
+    all_chars = LOWER + UPPER + DIGITS + SPECIAL
+    for _ in range(length - len(password_chars)):
+        password_chars.append(secrets.choice(all_chars))
+
+    # Shuffle securely
+    secrets.SystemRandom().shuffle(password_chars)
+    return "".join(password_chars)

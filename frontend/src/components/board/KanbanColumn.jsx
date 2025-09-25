@@ -1,18 +1,16 @@
 
 "use client";
 import React, { useState, useRef, useEffect } from "react";
-import { useRouter } from "next/router";
-import Link from "next/link";
-import Swal from "sweetalert2";
-
 
 import {
   Plus,
 
 } from "lucide-react";
 
-import ColumnHeader from "./ColumnHeader";
 
+import TaskCard from "./TaskCard";
+import TaskForm from "./TaskForm";
+import ColumnHeader from "./ColumnHeader"
 
 const KanbanColumn = ({ 
   column, 
@@ -41,10 +39,7 @@ const KanbanColumn = ({
   deleteTask
 }) => {
   return (
-    <div
-      key={column.id}
-      className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3"
-    >
+    <div key={column.id} className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
       {/* Column Header */}
       <ColumnHeader
         column={column}

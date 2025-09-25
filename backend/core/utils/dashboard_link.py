@@ -34,7 +34,6 @@ def get_common_dashboard_data(company_id):
 
 
 def dashboard_links(role_id, is_company, email, is_superuser):
-    print('role_id:', role_id, 'is_company:', is_company, 'email:', email, 'is_superuser:', is_superuser)
     try:
         data = {}
 

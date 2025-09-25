@@ -1,12 +1,25 @@
-"use client";
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useContext } from "react";
 import { Check, X } from "lucide-react";
+import { BoardContext } from "../../utils/context/BoardContext";
 
-const InlineColumnInput = ({ onSubmit, onCancel }) => {
+const InlineColumnInput = () => {
+  const { addColumn } = useContext(BoardContext);
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
   const containerRef = useRef(null); 
 
+
+  const handleSubmit = () => {
+    if (name.trim() === "") return;
+    addColumn(name);
+    setName("");
+  };
+
+
+  const handleCancel = () => {
+    setValue("");
+    setIsOpen(false);
+  };
   // Auto focus on mount
   useEffect(() => {
     inputRef.current?.focus();
@@ -16,7 +29,7 @@ const InlineColumnInput = ({ onSubmit, onCancel }) => {
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
-        onCancel();
+        handleCancel();
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
@@ -24,15 +37,15 @@ const InlineColumnInput = ({ onSubmit, onCancel }) => {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, [onCancel]);
+  }, [handleCancel]);
 
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && value.trim() !== "") {
       e.preventDefault();
-      onSubmit(value.trim());
+      handleSubmit(value.trim());
       setValue("");
     } else if (e.key === "Escape") {
-      onCancel();
+      handleCancel();
     }
   };
 
@@ -61,7 +74,7 @@ const InlineColumnInput = ({ onSubmit, onCancel }) => {
           <Check size={16} className="text-gray-700" />
         </button>
         <button
-          onMouseDown={onCancel}
+          onMouseDown={handleCancel}
           className="p-2 rounded shadow bg-white hover:bg-gray-100 border text-gray-700"
         >
           <X size={16} className="text-gray-700" />
