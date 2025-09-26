@@ -596,3 +596,27 @@ class Task(models.Model):
     def __str__(self):
         return self.task_name
 
+
+
+
+
+
+
+
+class KanbanColumn(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='kanban_columns')
+    project = models.ForeignKey(Project, on_delete=models.SET_NULL, null=True, blank=True, related_name='kanban_columns')
+    column_name = models.CharField(max_length=255)
+    position = models.PositiveIntegerField(default=0)
+    active = models.BooleanField(default=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    created_by = models.ForeignKey(User, related_name='created_kanban_culumn', null=True, blank=True, on_delete=models.SET_NULL)
+    updated_by = models.ForeignKey(User, related_name='updated_kanban_culumn', null=True, blank=True, on_delete=models.SET_NULL)
+
+   
+
+    def __str__(self):
+        return f"{self.column_name} ({self.project.project_name})"

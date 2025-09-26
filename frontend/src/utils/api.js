@@ -504,3 +504,14 @@ export const fecthevents = async (token) => {
   const data = await handleResponse(res);
   return data;
 };
+
+
+// function for fetch kanban column 
+export const fetchKanbanColumn = async (token, projectId) => {
+  const res = await fetch(`${API_BASE_URL}/kanban-columns/${projectId}`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+};

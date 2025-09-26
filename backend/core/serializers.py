@@ -1,5 +1,8 @@
 from rest_framework import serializers
-from .models import AttendanceSession, Company, Employee, Notification, Role, Event, Holiday, LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact, CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink, Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags
+from .models import (AttendanceSession, Company, Employee, Notification, Role, Event, Holiday,
+                      LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact,
+                        CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink,
+                          Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags, KanbanColumn)
 from django.contrib.auth import get_user_model
 import json
 from datetime import timedelta
@@ -431,3 +434,38 @@ class TagStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = TaskStatusTags
         fields = '__all__'
+
+
+
+
+# kanban column serializerclass
+class  KanbanColumnSerializer(serializers.ModelSerializer):
+    project_name = serializers.CharField(source="project.project_name", read_only=True)
+    class Meta:
+        model = KanbanColumn
+        fields = [
+            "id",
+            "company",
+            "project",
+            "project_name",
+            "column_name",
+            "position",
+            "active",
+            "created_at",
+            "updated_at",
+            "created_by",
+            "updated_by",
+        ]
+        read_only_fields = ["position", "created_at", "updated_at"]
+
+    def create(self, validated_data):
+        """
+        Automatically set position as the next integer in the project.
+        """
+        project = validated_data.get("project")
+        max_position = KanbanColumn.objects.filter(
+            project=project,
+            active=True
+        ).order_by("-position").first()
+        validated_data["position"] = (max_position.position + 1) if max_position and max_position.position is not None else 0
+        return super().create(validated_data)

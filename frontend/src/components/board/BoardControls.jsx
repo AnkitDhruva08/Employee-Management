@@ -1,17 +1,10 @@
 
-"use client";
-import React, { useState, useRef, useEffect } from "react";
-import {
-  
-  MoreHorizontal,
-  
-  ChevronDown,
-  Grid3X3,
-  Eye,
+import React, { useState, useRef, useEffect, useContext } from "react";
+import { MoreHorizontal, ChevronDown, Grid3X3, Eye,} from "lucide-react";
+import { BoardContext } from "../../utils/context/BoardContext";
 
-} from "lucide-react";
-
-const BoardControls = ({ groupBy, setGroupBy }) => {
+const BoardControls = () => {
+  const {groupBy, setGroupBy} = useState("Status");
     return (
       <div className="flex items-center gap-4">
         {/* Group By */}

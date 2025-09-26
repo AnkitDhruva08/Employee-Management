@@ -5,24 +5,27 @@ import {
   MagnifyingGlassIcon,
 } from "@heroicons/react/20/solid";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
+import { BoardContext } from "../../utils/context/BoardContext";
 
-const FilterSection = ({
-  searchTerm,
-  setSearchTerm,
-  selectedAssignee,
-  setSelectedAssignee,
-  selectedPriority,
-  setSelectedPriority,
-  selectedStatus,
-  setSelectedStatus,
-  selectedWorkType,
-  setSelectedWorkType,
-  selectedLabel,
-  setSelectedLabel,
-  availableFilters
-}) => {
+const FilterSection = () => {
+  
   const [activeCategory, setActiveCategory] = useState("Assignee");
   const [searchAssignee, setSearchAssignee] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedAssignee, setSelectedAssignee] = useState(null);
+  const [selectedPriority, setSelectedPriority] = useState(null);
+  const [selectedStatus, setSelectedStatus] = useState(null);
+  const [selectedWorkType, setSelectedWorkType] = useState(null);
+  const [selectedLabel, setSelectedLabel] = useState(null);
+
+  // New state to hold available filters (assignees, labels, etc.)
+  const [availableFilters, setAvailableFilters] = useState({
+    assignees: ["Ankit Mishra", "Priya Sharma", "Ravi Verma", "Unassigned"],
+    priorities: ["high", "medium", "low"],
+    statuses: [],
+    workTypes: ["Bug", "Feature", "Improvement"],
+    labels: ["Frontend", "Backend", "DevOps", "Research"],
+  });
 
 
   const handleSelect = (category, value, setValue, close) => {

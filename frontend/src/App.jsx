@@ -65,7 +65,7 @@ function App() {
         <Route path="/notifications" element={<Notification />} />
         <Route path="/notification/:id" element={<Notification />} />
         <Route path="/messaging" element={<Messaging />} />
-        <Route path="/kanban" element={<KanbanBoard />} />
+        <Route path="/kanban-board/:id" element={<KanbanBoard />} />
 
       </Routes>
     </Router>

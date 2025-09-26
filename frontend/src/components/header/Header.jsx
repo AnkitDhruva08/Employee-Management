@@ -73,7 +73,6 @@ const Header = ({ title }) => {
   if (error) return <div className="text-red-600 text-center">{error}</div>;
   if (!userData) return <div className="text-center">Loading...</div>;
 
-  console.log("userData ==<<<>>", userData);
   const role = userData?.role;
   const isCompany = userData?.is_company;
   const isSuperUser = userData?.is_superuser;

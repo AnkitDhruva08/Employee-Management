@@ -1,60 +1,39 @@
 
-"use client";
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useContext } from "react";
 
-import {
-  Plus,
-
-} from "lucide-react";
+import { Plus,} from "lucide-react";
 
 
 import TaskCard from "./TaskCard";
 import TaskForm from "./TaskForm";
 import ColumnHeader from "./ColumnHeader"
+import { BoardContext } from "../../utils/context/BoardContext";
 
-const KanbanColumn = ({ 
-  column, 
-  index,
-  columns,
-  id,
-  editingColumn,
-  setEditingColumn,
-  hoveredColumn,
-  setHoveredColumn,
-  activeMenu,
-  setActiveMenu,
-  updateColumn,
-  moveColumn,
-  deleteColumn,
-  menuRef,
-  handleTaskDragOver,
-  handleTaskDrop,
-  handleTaskDragStart,
-  setTaskModal,
-  priorityColors,
-  updateTaskStatusAndColumn,
-  isAddingTask,
-  setIsAddingTask,
-  addTask,
-  deleteTask
-}) => {
+const KanbanColumn = ({ column , index}) => {
+
+  const {
+    columns,
+    id,
+    handleTaskDragOver,
+    handleTaskDrop,
+    handleTaskDragStart,
+    setTaskModal,
+    priorityColors,
+    updateTaskStatusAndColumn,
+    isAddingTask,
+    setIsAddingTask,
+    addTask,
+    deleteTask} = useContext(BoardContext)
+
+
   return (
     <div key={column.id} className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
       {/* Column Header */}
       <ColumnHeader
+        key={column.id} 
+        index={index} 
         column={column}
-        index={index}
-        columns={columns}
-        editingColumn={editingColumn}
-        setEditingColumn={setEditingColumn}
-        hoveredColumn={hoveredColumn}
-        setHoveredColumn={setHoveredColumn}
-        activeMenu={activeMenu}
-        setActiveMenu={setActiveMenu}
-        updateColumn={updateColumn}
-        moveColumn={moveColumn}
-        deleteColumn={deleteColumn}
-        menuRef={menuRef}
+       
       />
 
       {/* Tasks Container */}

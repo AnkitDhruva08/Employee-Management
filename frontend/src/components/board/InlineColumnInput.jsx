@@ -1,25 +1,25 @@
-import React, { useState, useEffect, useRef, useContext } from "react";
+import React, { useState, useEffect, useRef, useContext, useCallback } from "react";
 import { Check, X } from "lucide-react";
 import { BoardContext } from "../../utils/context/BoardContext";
 
 const InlineColumnInput = () => {
-  const { addColumn } = useContext(BoardContext);
+  const { addColumn, setIsOpen } = useContext(BoardContext);
   const [value, setValue] = useState("");
   const inputRef = useRef(null);
-  const containerRef = useRef(null); 
+  const containerRef = useRef(null);
 
-
-  const handleSubmit = () => {
-    if (name.trim() === "") return;
-    addColumn(name);
-    setName("");
-  };
-
-
-  const handleCancel = () => {
+  const handleSubmit = useCallback(() => {
+    if (value.trim() === "") return;
+    addColumn(value.trim());
     setValue("");
     setIsOpen(false);
-  };
+  }, [value, addColumn, setIsOpen]);
+
+  const handleCancel = useCallback(() => {
+    setValue("");
+    setIsOpen(false);
+  }, [setIsOpen]);
+
   // Auto focus on mount
   useEffect(() => {
     inputRef.current?.focus();
@@ -42,8 +42,7 @@ const InlineColumnInput = () => {
   const handleKeyDown = (e) => {
     if (e.key === "Enter" && value.trim() !== "") {
       e.preventDefault();
-      handleSubmit(value.trim());
-      setValue("");
+      handleSubmit();
     } else if (e.key === "Escape") {
       handleCancel();
     }
@@ -63,10 +62,10 @@ const InlineColumnInput = () => {
       {/* Floating Buttons */}
       <div className="absolute -bottom-10 right-0 flex space-x-1">
         <button
-          onMouseDown={() => {
+          onMouseDown={(e) => {
+            e.preventDefault(); // Prevent focus loss
             if (value.trim()) {
-              onSubmit(value.trim());
-              setValue("");
+              handleSubmit();
             }
           }}
           className="p-2 rounded shadow bg-white hover:bg-gray-100 border text-gray-700"
@@ -74,7 +73,10 @@ const InlineColumnInput = () => {
           <Check size={16} className="text-gray-700" />
         </button>
         <button
-          onMouseDown={handleCancel}
+          onMouseDown={(e) => {
+            e.preventDefault(); // Prevent focus loss
+            handleCancel();
+          }}
           className="p-2 rounded shadow bg-white hover:bg-gray-100 border text-gray-700"
         >
           <X size={16} className="text-gray-700" />
