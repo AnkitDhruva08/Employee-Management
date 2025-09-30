@@ -1,6 +1,7 @@
 // utils/api.js
 
 const API_BASE_URL = "http://localhost:8000/api";
+import { formatDistanceToNowStrict, differenceInHours, differenceInDays, differenceInMonths, differenceInMinutes, } from "date-fns";
 
 
 const handleResponse = async (res) => {
@@ -515,3 +516,52 @@ export const fetchKanbanColumn = async (token, projectId) => {
   const data = await handleResponse(res);
   return data;
 };
+
+// function for fetch filter task 
+export const fetchTasksWithFilters = async(token, projectId) => {
+  const res = await fetch(`${API_BASE_URL}/kanban-tasks/project/${projectId}`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+};
+
+
+
+
+// smart time date day minutes hours months function 
+export const formatSmartTime = (dateString) => {
+  if (!dateString) return "Unknown";
+
+  const date = new Date(dateString);
+  const now = new Date();
+
+  const minutes = differenceInMinutes(now, date);
+  const hours = differenceInHours(now, date);
+  const days = differenceInDays(now, date);
+  const months = differenceInMonths(now, date);
+
+  if (minutes < 1) {
+    return "Just now";
+  } else if (minutes < 60) {
+    return `${minutes} minute${minutes !== 1 ? "s" : ""} ago`;
+  } else if (hours < 24) {
+    return `${hours} hour${hours !== 1 ? "s" : ""} ago`;
+  } else if (days < 30) {
+    return `${days} day${days !== 1 ? "s" : ""} ago`;
+  } else {
+    return `${months} month${months !== 1 ? "s" : ""} ago`;
+  }
+};
+
+
+// fetch kanban task based on task fetchTaskById 
+export const fetchKanbanTaskById = async(token, taskId) => {
+  const res = await fetch(`${API_BASE_URL}/kanban-tasks/task/${taskId}/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+}

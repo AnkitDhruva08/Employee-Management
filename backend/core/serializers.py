@@ -2,7 +2,7 @@ from rest_framework import serializers
 from .models import (AttendanceSession, Company, Employee, Notification, Role, Event, Holiday,
                       LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact,
                         CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink,
-                          Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags, KanbanColumn)
+                          Attendance, Project, Bug,Task, TaskSideBar, ProjectSideBar,TaskStatusTags, KanbanColumn, KanbanTask)
 from django.contrib.auth import get_user_model
 import json
 from datetime import timedelta
@@ -469,3 +469,35 @@ class  KanbanColumnSerializer(serializers.ModelSerializer):
         ).order_by("-position").first()
         validated_data["position"] = (max_position.position + 1) if max_position and max_position.position is not None else 0
         return super().create(validated_data)
+    
+
+
+# kanban task serializers
+class KanbanTaskSerializer(serializers.ModelSerializer):
+    column_name = serializers.CharField(source="column.column_name", read_only=True)
+    project_name = serializers.CharField(source="project.project_name", read_only=True)
+    created_by_name = serializers.CharField(source="created_by.username", read_only=True)
+    updated_by_name = serializers.CharField(source="updated_by.username", read_only=True)
+    company_name = serializers.CharField(source="company.company_name", read_only=True)
+
+    class Meta:
+        model = KanbanTask
+        fields = [
+            "id",
+            "title",
+            "description",
+            "priority",
+            "due_date",
+            "assignee",
+            "tags",
+            "comments",
+            "status",
+            "column", "column_name",
+            "project", "project_name",
+            "created_by", "created_by_name",
+            "updated_by", "updated_by_name",
+            "company", "company_name",
+            "created_at",
+            "updated_at",
+            "is_active",
+        ]

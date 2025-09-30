@@ -1,6 +1,6 @@
 import React, { createContext, useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { fetchDashboard, fetchDashboardLink, fetchKanbanColumn } from "../api";
+import { fetchDashboard, fetchDashboardLink, fetchKanbanColumn, fetchTasksWithFilters } from "../api";
 import Swal from "sweetalert2";
 
 export const BoardContext = createContext();
@@ -8,7 +8,6 @@ export const BoardContext = createContext();
 export const BoardProvider = ({ children }) => {
   // ================== Dashboard States ==================
   const { id } = useParams();
-  console.log('project id ==<<<>>', id)
   const [quickLinks, setQuickLinks] = useState([]);
   const [dashboardData, setDashboardData] = useState(null);
   const HeaderTitle = "Kanban Board";
@@ -36,97 +35,63 @@ export const BoardProvider = ({ children }) => {
   const [selectedWorkType, setSelectedWorkType] = useState(null);
   const [selectedLabel, setSelectedLabel] = useState(null);
 
-  // ================== Dummy Data (fallback) ==================
-  const dummyColumns = [
-    { id: "dummy-1", name: "To Do" },
-    { id: "dummy-2", name: "In Progress" },
-    { id: "dummy-3", name: "Review" },
-    { id: "dummy-4", name: "Done" },
-  ];
-
-  const dummyTasks = [
-    {
-      id: "task-101",
-      title: "Set up Kanban board",
-      description: "Initialize board with dummy data",
-      status: "To Do",
-      assignee: "Ankit Mishra",
-      priority: "high",
-    },
-    {
-      id: "task-102",
-      title: "Add drag & drop",
-      description: "Enable moving tasks between columns",
-      status: "In Progress",
-      assignee: "Priya Sharma",
-      priority: "medium",
-    },
-    {
-      id: "task-103",
-      title: "Write unit tests",
-      description: "Cover BoardContext logic",
-      status: "Review",
-      assignee: "Ravi Verma",
-      priority: "low",
-    },
-    {
-      id: "task-104",
-      title: "Deploy project",
-      description: "Push to production",
-      status: "Done",
-      assignee: "Unassigned",
-      priority: "high",
-    },
-  ];
+  // ==================  Data (fallback) ==================
 
   const loadData = async () => {
     try {
-      if (token) {
-        const links = await fetchDashboardLink(token);
-        setQuickLinks(links);
+      if (!token) return;
   
-        const data = await fetchDashboard(token);
-        setDashboardData(data);
+      // Fetch quick links and dashboard
+      const links = await fetchDashboardLink(token);
+      setQuickLinks(links);
   
-        if (id) {
-          const columnsData = await fetchKanbanColumn(token, id);
-          console.log('columnsData ::::', columnsData);
-          
-          // Process API columns data
-          if (columnsData && Array.isArray(columnsData)) {
-            const processedColumns = columnsData.map((col, index) => ({
-              id: col.id || `api-col-${index}`, // Ensure unique ID
-              name: col.column_name || col.name || `Column ${index + 1}`,
-              tasks: col.tasks || []
-            }));
-            setColumns(processedColumns);
-          } else {
-            // Fallback to dummy data if API fails
-            console.warn('No valid columns data from API, using dummy data');
-            setColumns(
-              dummyColumns.map((col) => ({
-                ...col,
-                tasks: dummyTasks.filter((task) => task.status === col.name),
+      const dashboard = await fetchDashboard(token);
+      setDashboardData(dashboard);
+  
+      if (!id) return;
+  
+      // Fetch columns and tasks for the project
+      const columnsData = await fetchKanbanColumn(token, id);
+      const tasksData = await fetchTasksWithFilters(token, id);
+  
+  
+      // Sort columns by position
+      const sortedColumns = columnsData.slice().sort((a, b) => a.position - b.position);
+  
+      // Map columns and assign tasks
+      const columnsWithTasks = sortedColumns.map((col) => ({
+        id: col.id,
+        name: col.column_name,
+        tasks: tasksData
+          ? tasksData
+              .filter((task) => task.column === col.id)
+              .map((task) => ({
+                id: task.id,
+                title: task.title,
+                description: task.description || "",
+                priority: task.priority || "medium",
+                due_date: task.due_date || null,
+                assignee: task.assignee || "",
+                tags: task.tags || [],
+                status: task.status || col.column_name,
               }))
-            );
-          }
-        }
-      }
+          : [],
+      }));
+  
+      setColumns(columnsWithTasks);
     } catch (e) {
-      console.error('Error loading dashboard data:', e);
-      // Fallback to dummy data on error
-      setColumns(
-        dummyColumns.map((col) => ({
-          ...col,
-          tasks: dummyTasks.filter((task) => task.status === col.name),
-        }))
-      );
+      console.error("Error loading dashboard data:", e);
+  
+      // Fallback: set empty columns
+      setColumns([]);
     }
   };
+  
 
   useEffect(() => {
     loadData();
   }, [token, id]);
+
 
   // ================== Kanban Functions ==================
 
@@ -264,127 +229,248 @@ export const BoardProvider = ({ children }) => {
   };
 
   // function for delete column
- // Function to delete a column
-const deleteColumn = async (columnId, columnName) => {
-  const confirmDelete = await Swal.fire({
-    icon: "warning",
-    title: `Delete column "${columnName}"?`,
-    text: "This action cannot be undone.",
-    showCancelButton: true,
-    confirmButtonText: "Delete",
-    cancelButtonText: "Cancel",
-    confirmButtonColor: "#d33",
-    cancelButtonColor: "#999",
-  });
-
-  if (!confirmDelete.isConfirmed) return;
-
-  try {
-    const response = await fetch(`http://localhost:8000/api/kanban-columns/${columnId}/`, {
-      method: "DELETE",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+  const deleteColumn = async (columnId, columnName) => {
+    const confirmDelete = await Swal.fire({
+      icon: "warning",
+      title: `Delete column "${columnName}"?`,
+      text: "This action cannot be undone.",
+      showCancelButton: true,
+      confirmButtonText: "Delete",
+      cancelButtonText: "Cancel",
+      confirmButtonColor: "#d33",
+      cancelButtonColor: "#999",
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      Swal.fire("Error", error.detail || "Failed to delete column", "error");
-      return;
+    if (!confirmDelete.isConfirmed) return;
+
+    try {
+      const response = await fetch(`http://localhost:8000/api/kanban-columns/${columnId}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        Swal.fire("Error", error.detail || "Failed to delete column", "error");
+        return;
+      }
+
+      // Reload columns after deletion
+      setActiveMenu(null);
+      await loadData();
+
+      Swal.fire({
+        toast: true,
+        icon: "success",
+        title: `Column "${columnName}" deleted successfully.`,
+        position: "top-end",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Delete failed:", error);
+      Swal.fire("Error", "Something went wrong while deleting!", "error");
     }
-
-    // Reload columns after deletion
-    setActiveMenu(null);
-    await loadData();
-
-    Swal.fire({
-      toast: true,
-      icon: "success",
-      title: `Column "${columnName}" deleted successfully.`,
-      position: "top-end",
-      timer: 1500,
-      showConfirmButton: false,
-    });
-  } catch (error) {
-    console.error("Delete failed:", error);
-    Swal.fire("Error", "Something went wrong while deleting!", "error");
-  }
-};
+  };
 
 
 // function to move columns left or right
-const moveColumn = async (columnId, direction) => {
-  setColumns(prevColumns => {
-    const currentIndex = prevColumns.findIndex(col => col.id === columnId);
+  const moveColumn = async (columnId, direction) => {
+    // token: get your auth token however you store it
+    const token = localStorage.getItem("token");
+
+    // ensure current columns state is used
+    const currentIndex = columns.findIndex(col => col.id === columnId);
+    if (currentIndex === -1) return;
+
     const newIndex = currentIndex + direction;
-    if (newIndex < 0 || newIndex >= prevColumns.length) return prevColumns;
+    if (newIndex < 0 || newIndex >= columns.length) return;
 
-    const updatedColumns = [...prevColumns];
-    [updatedColumns[currentIndex], updatedColumns[newIndex]] = [updatedColumns[newIndex], updatedColumns[currentIndex]];
-    return updatedColumns;
-  });
+    // Build updated columns array synchronously
+    const updatedColumns = [...columns];
+    [updatedColumns[currentIndex], updatedColumns[newIndex]] = [
+      updatedColumns[newIndex],
+      updatedColumns[currentIndex]
+    ];
 
-  try {
-    const reorderedPayload = columns.map((col, index) => ({
+    // Immediately update UI
+    setColumns(updatedColumns);
+
+    // Build final payload (positions are zero-based index)
+    const reorderedPayload = updatedColumns.map((col, idx) => ({
       id: col.id,
-      position: index,
+      position: idx
     }));
 
-    console.log('reorderedPayload ==<<<>>', reorderedPayload)
-    const response = await fetch("http://localhost:8000/api/kanban-columns/move/", {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ columns: reorderedPayload }),
-    });
+    // Build movement payload by comparing old positions (from previous `columns`) -> new positions
+    const oldPositions = columns.reduce((acc, col, idx) => {
+      acc[col.id] = idx;
+      return acc;
+    }, {});
 
-    if (!response.ok) throw new Error("Failed to update column positions");
+    const movementPayload = reorderedPayload.reduce((acc, item) => {
+      const old = oldPositions[item.id];
+      if (old !== item.position) {
+        acc.push({
+          id: item.id,
+          from_position: old,
+          to_position: item.position
+        });
+      }
+      return acc;
+    }, []);
 
-    Swal.fire({
-      toast: true,
-      icon: "success",
-      title: "Column position updated successfully",
-      timer: 1500,
-      position: "top-end",
-      showConfirmButton: false,
-    });
+    try {
+      console.log("Final Payload ==<<<>>", reorderedPayload);
+      console.log("Movement Payload ==<<<>>", movementPayload);
 
-    await loadData();
-  } catch (err) {
-    console.error("Error updating column positions:", err);
-    Swal.fire("Error", "Failed to update column order", "error");
+      const response = await fetch("http://localhost:8000/api/kanban-columns/move/", {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({
+          columns: reorderedPayload,
+          movements: movementPayload // optional, backend may ignore it if you don't need it
+        })
+      });
+
+      if (!response.ok) throw new Error("Failed to update column positions");
+
+      // optional: show success toast
+      Swal.fire({
+        toast: true,
+        icon: "success",
+        title: "Column position updated successfully",
+        timer: 1500,
+        position: "top-end",
+        showConfirmButton: false
+      });
+
+      // reload from server to ensure canonical order / data
+      await loadData();
+    } catch (err) {
+      console.error("Error updating column positions:", err);
+      Swal.fire("Error", "Failed to update column order", "error");
+      // Optionally revert local UI if you want:
+      // setColumns(columns);
+    }
+  };
+
+
+  // function for add new task
+  const addTask = async (columnId, taskData) => {
+    if (!taskData.title || taskData.title.trim() === "") return;
+
+    try {
+      const response = await fetch(`http://localhost:8000/api/kanban-tasks/`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          title: taskData.title.trim(),
+          column: columnId,       
+          project: id,             
+          description: taskData.description || "",
+          priority: taskData.priority || "low",
+          due_date: taskData.due_date || null,
+          assignee: taskData.assignee || [],
+          tags: taskData.tags || [],
+          status: taskData.status || "To Do",
+        }),
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        console.error("Error creating task:", error);
+        Swal.fire("Error", error.detail || "Failed to create task", "error");
+        return null;
+      }
+
+      const data = await response.json();
+
+      const newTask = {
+        id: data.id,
+        title: data.title,
+        description: data.description || "",
+        priority: data.priority || "medium",
+        due_date: data.due_date || "",
+        assignee: data.assignee || "",
+        tags: data.tags || [],
+        status: data.status || "To Do",
+      };
+
+      setColumns((prevColumns) =>
+        prevColumns.map((col) =>
+          col.id === columnId ? { ...col, tasks: [...col.tasks, newTask] } : col
+        )
+      );
+
+      setIsAddingTask(null);
+
+      Swal.fire({
+        toast: true,
+        icon: "success",
+        title: "Task added successfully",
+        timer: 1500,
+        position: "top-end",
+        showConfirmButton: false,
+      });
+
+      return newTask;
+    } catch (error) {
+      console.error("Request failed:", error);
+      Swal.fire("Error", "Something went wrong while creating task", "error");
+      return null;
+    }
+  };
+
+
+
+  // function for delete task
+  const deleteTask = async (taskId) => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${taskId}/`, {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (!response.ok) {
+        const error = await response.json();
+        Swal.fire("Error", error.detail || "Failed to delete task", "error");
+        return;
+      }
+
+      // Remove task from state
+      setColumns((prev) =>
+        prev.map((col) => ({
+          ...col,
+          tasks: col.tasks.filter((task) => task.id !== taskId),
+        }))
+      );
+
+      Swal.fire({
+        toast: true,
+        icon: "success",
+        title: "Task deleted successfully",
+        timer: 1500,
+        position: "top-end",
+        showConfirmButton: false,
+      });
+    } catch (error) {
+      console.error("Delete failed:", error);
+      Swal.fire("Error", "Something went wrong while deleting task", "error");
+    }
   }
-};
 
-
-  const addTask = (columnId, taskData) => {
-    const newTask = {
-      id: `task-${Date.now()}`, // Ensure unique task ID
-      title: taskData.title || "Untitled Task",
-      description: taskData.description || "",
-      status: columns.find((c) => c.id === columnId)?.name || "To Do",
-      assignee: taskData.assignee || "Unassigned",
-      priority: taskData.priority || "medium",
-    };
-
-    setColumns((prev) =>
-      prev.map((col) =>
-        col.id === columnId ? { ...col, tasks: [...col.tasks, newTask] } : col
-      )
-    );
-  };
-
-  const deleteTask = (taskId) => {
-    setColumns((prev) =>
-      prev.map((col) => ({
-        ...col,
-        tasks: col.tasks.filter((task) => task.id !== taskId),
-      }))
-    );
-  };
-
+  // function to move task between columns
   const moveTask = (taskId, fromColumnId, toColumnId) => {
     let movedTask = null;
     setColumns((prev) =>
@@ -411,6 +497,101 @@ const moveColumn = async (columnId, direction) => {
       );
     }
   };
+
+    // function to update task status and column
+    const updateTaskStatusAndColumn = async (task, fromColumnId, toColumnId) => {
+      if (fromColumnId === toColumnId) return;
+  
+      const targetColumn = columns.find((col) => col.id === toColumnId);
+      if (!targetColumn) {
+        console.warn("No matching column found for column ID:", toColumnId);
+        return;
+      }
+      console.log('targetColumn ==<<<>>', targetColumn)
+  
+      try {
+        // ✅ Update backend with status + column_id
+        const response = await fetch(
+          `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
+          {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+            body: JSON.stringify({
+              status: targetColumn.name,
+              column_id: targetColumn.id,
+            }),
+          }
+        );
+  
+        if (!response.ok) {
+          const error = await response.json();
+          console.error("Failed to update task:", error);
+          Swal.fire("Error", "Failed to update task status.", "error");
+          return;
+        }
+  
+        const updatedTask = await response.json();
+  
+        // ✅ Update frontend
+        setColumns((prevColumns) =>
+          prevColumns.map((col) => {
+            const tasks = col.tasks || [];
+            if (col.id === fromColumnId) {
+              return { ...col, tasks: tasks.filter((t) => t.id !== task.id) };
+            }
+            if (col.id === toColumnId) {
+              return { ...col, tasks: [...tasks, { ...task, status: targetColumn.column_name }] };
+            }
+            return col;
+          })
+        );
+        
+        
+  
+        Swal.fire({
+          toast: true,
+          icon: "success",
+          title: "Task  updated successfully",
+          timer: 1500,
+          position: "top-end",
+          showConfirmButton: false,
+        });
+      } catch (error) {
+        console.error("Error updating task:", error);
+        Swal.fire("Error", "Something went wrong while updating task.", "error");
+      }
+    };
+
+
+
+  // Drag and Drop
+  const handleTaskDragStart = (e, task, fromColumnId) => {
+    setDraggedTask({ task, fromColumnId });
+    e.dataTransfer.effectAllowed = "move";
+  };
+
+  const handleTaskDragOver = (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "move";
+  };
+
+
+    // function to handle task drop
+    const handleTaskDrop = (e, toColumnId) => {
+      e.preventDefault();
+      if (!draggedTask) return;
+  
+      const { task, fromColumnId } = draggedTask;
+      updateTaskStatusAndColumn(task, fromColumnId, toColumnId);
+      setDraggedTask(null);
+    };
+
+    
+  
+
 
   // ================== Provider ==================
   return (
@@ -450,6 +631,10 @@ const moveColumn = async (columnId, direction) => {
         deleteTask,
         moveTask,
         moveColumn,
+        handleTaskDragStart,
+        handleTaskDragOver,
+        handleTaskDrop,
+        updateTaskStatusAndColumn
       }}
     >
       {children}

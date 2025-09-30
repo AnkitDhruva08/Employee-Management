@@ -1,103 +1,106 @@
-
-import React, { useState, useRef, useEffect, useContext } from "react";
-
-import { Plus,} from "lucide-react";
-
+import React, { useContext, useState } from "react";
+import { Plus } from "lucide-react";
 
 import TaskCard from "./TaskCard";
 import TaskForm from "./TaskForm";
-import ColumnHeader from "./ColumnHeader"
+import ColumnHeader from "./ColumnHeader";
+import TaskModal from "./TaskModal"; // make sure you have this component
 import { BoardContext } from "../../utils/context/BoardContext";
 
-const KanbanColumn = ({ column , index}) => {
-
+const KanbanColumn = ({ column, index }) => {
   const {
     columns,
-    id,
+    id: projectId,
     handleTaskDragOver,
     handleTaskDrop,
     handleTaskDragStart,
-    setTaskModal,
     priorityColors,
     updateTaskStatusAndColumn,
-    isAddingTask,
-    setIsAddingTask,
     addTask,
-    deleteTask} = useContext(BoardContext)
+    deleteTask,
+  } = useContext(BoardContext);
 
+  // Centralized modal state
+  const [selectedTask, setSelectedTask] = useState(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const openTaskModal = (task) => {
+    setSelectedTask(task);
+    setIsModalOpen(true);
+  };
+
+  const closeTaskModal = () => {
+    setSelectedTask(null);
+    setIsModalOpen(false);
+  };
+
+  // Task creation state
+  const [isAddingTask, setIsAddingTask] = useState(false);
 
   return (
-    <div key={column.id} className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
-      {/* Column Header */}
-      <ColumnHeader
-        key={column.id} 
-        index={index} 
-        column={column}
-       
-      />
+    <>
+      <div key={column.id} className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
+        {/* Column Header */}
+        <ColumnHeader index={index} column={column} />
 
-      {/* Tasks Container */}
-      <div
-        className="min-h-[400px] bg-gray-100 rounded-lg p-3 group"
-        onDragOver={handleTaskDragOver}
-        onDrop={(e) => handleTaskDrop(e, column.id)}
-      >
-        <div className="space-y-3">
-          {column.tasks.map((task) => (
-            <TaskCard
-              key={task.id}
-              projectId={id}
-              task={task}
-              onDragStart={(e) =>
-                handleTaskDragStart(e, task, column.id)
-              }
-              onClick={() => setTaskModal(task)}
-              priorityColors={priorityColors}
-              onStatusChange={(taskId, newStatusName) => {
-                const fromColumnId = column.id;
-                const targetColumn = columns.find(
-                  (c) => c.name === newStatusName
-                );
-                if (targetColumn) {
-                  updateTaskStatusAndColumn(
-                    task,
-                    fromColumnId,
-                    targetColumn.id
-                  );
-                }
-              }}
-              deleteTask={deleteTask}
-            />
-          ))}
+        {/* Tasks Container */}
+        <div
+          className="min-h-[400px] group"
+          onDragOver={handleTaskDragOver}
+          onDrop={(e) => handleTaskDrop(e, column.id)}
+        >
+          <div className="space-y-3">
+            {/* Render tasks */}
+            {column.tasks.map((task) => (
+              <TaskCard
+                key={task.id}
+                projectId={projectId}
+                taskId={task.id}
+                task={task}
+                onClick={() => openTaskModal(task)} 
+                onDragStart={(e) => handleTaskDragStart(e, task, column.id)}
+                priorityColors={priorityColors}
+                onStatusChange={(taskId, newStatusName) => {
+                  const fromColumnId = column.id;
+                  const targetColumn = columns.find((c) => c.name === newStatusName);
+                  if (targetColumn) {
+                    updateTaskStatusAndColumn(task, fromColumnId, targetColumn.id);
+                  }
+                }}
+                deleteTask={deleteTask}
+              />
+            ))}
 
-          {/* Add Task Button */}
-          {isAddingTask === column.id ? (
-            <TaskForm
-              onAdd={(taskData) => {
-                if (taskData) {
-                  addTask(column.id, taskData);
-                }
-                setIsAddingTask(null);
-              }}
-            />
-          ) : (
-            <div className="hidden group-hover:flex">
-              <button
-                onClick={() => setIsAddingTask(column.id)}
-                className="flex items-center gap-2 px-4 py-2 hover:bg-blue-50 rounded-lg transition"
-              >
-                <Plus className="w-4 h-4 text-gray-800" />
-                <span className="text-base font-bold text-gray-800">
-                  Create
-                </span>
-              </button>
-            </div>
-          )}
+            {/* Add Task */}
+            {isAddingTask ? (
+              <TaskForm
+                onAdd={(taskData) => {
+                  if (taskData) addTask(column.id, taskData);
+                  setIsAddingTask(false);
+                }}
+                onCancel={() => setIsAddingTask(false)}
+              />
+            ) : (
+              <div className="hidden group-hover:flex">
+                <button
+                  onClick={() => setIsAddingTask(true)}
+                  className="flex items-center gap-2 px-4 py-2 hover:bg-blue-50 rounded-lg transition"
+                >
+                  <Plus className="w-4 h-4 text-gray-800" />
+                  <span className="text-base font-bold text-gray-800">Create</span>
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
-    </div>
+
+      {/* Task Modal */}
+      {isModalOpen && selectedTask && (
+        <TaskModal task={selectedTask} onClose={closeTaskModal} />
+      )}
+    </>
   );
 };
-
 
 export default KanbanColumn;

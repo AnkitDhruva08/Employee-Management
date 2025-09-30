@@ -34,7 +34,7 @@ const KanbanBoardView = () => {
       <div className="flex gap-4 lg:gap-6 overflow-x-auto">
         {/* Columns */}
         {columns.map((column, index) => (
-        <KanbanColumn key={column.id} column={column} index={index} />
+        <KanbanColumn key={column.id} column={column} index={index} setTaskModal={setTaskModal} />
       ))}
 
         {/* Add Column */}

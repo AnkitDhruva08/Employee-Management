@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Check, X } from 'lucide-react';
 
-const TaskForm = () => {
+const TaskForm = ({ onAdd }) => {
   const [title, setTitle] = useState('');
   const inputRef = useRef(null);
   const containerRef = useRef(null);
@@ -22,23 +22,16 @@ const TaskForm = () => {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [onAdd]);
 
-//   const handleSubmit = () => {
-//     if (title.trim()) {
-//       onAdd({
-//         id: Date.now(), 
-//         title: title.trim(),
-//       });
-//       setTitle('');
-//     }
-//   };
-
-const handleSubmit = () => {
+  const handleSubmit = () => {
     if (title.trim()) {
-      const newTask = { id: Date.now(), title: title.trim() };
-      setTasks((prev) => [...prev, newTask]);
-      setTitle("");
+      onAdd({
+        id: Date.now(), 
+        title: title.trim(),
+      });
+      setTitle('');
     }
   };
+
   const handleKeyDown = (e) => {
     if (e.key === 'Enter') {
       handleSubmit();

@@ -620,3 +620,34 @@ class KanbanColumn(models.Model):
 
     def __str__(self):
         return f"{self.column_name} ({self.project.project_name})"
+    
+
+
+
+# kanban task 
+class KanbanTask(models.Model):
+    title = models.CharField(max_length=255)
+    description = models.TextField(blank=True, null=True)
+    priority = models.CharField(max_length=255, blank=True, null=True)
+    due_date = models.DateTimeField(blank=True, null=True)
+    assignee = models.ManyToManyField(Employee, related_name='member_tasks', blank=True)
+
+    tags = models.JSONField(blank=True, null=True)
+    comments = models.JSONField(default=list, blank=True, null=True)
+    status = models.CharField(max_length=255, blank=True, null=True)
+
+    # Foreign keys
+    column = models.ForeignKey("KanbanColumn", on_delete=models.CASCADE, related_name="kanban_tasks")
+    project = models.ForeignKey("Project", on_delete=models.CASCADE, related_name="kanban_tasks")
+    created_by = models.ForeignKey("User", on_delete=models.SET_NULL, null=True, blank=True, related_name="created_kanban_tasks")
+    updated_by = models.ForeignKey("User", on_delete=models.SET_NULL, null=True, blank=True, related_name="updated_kanban_tasks")
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='kanban_task')
+
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.title} ({self.project.project_name if self.project else 'No Project'})"

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import Header from "../components/header/Header";
 import NavigationTabs from "../components/board/NavigationTabs";
 import KanbanSidebar from "../components/board/KanbanSidebar";
@@ -7,30 +7,32 @@ import TaskList from "../components/board/TaskList";
 import BoardControls from "../components/board/BoardControls";
 import FilterSection from "../components/board/FilterSection";
 import KanbanBoardView from "../components/board/KanbanBoardView";
+import TaskModal from "../components/board/TaskModal";
 
 import { BoardProvider } from "../utils/context/BoardContext";
 import { fetchProjectById } from "../utils/api";
 
 const KanbanBoardContent = () => {
   const { id } = useParams();
+  const token = localStorage.getItem("token");
+
   const [activeView, setActiveView] = useState("Board");
-  const [headerTitle, setHeaderTitle] = useState("")
-  const HeaderTitle = "Kanban Board";
-  const token = localStorage.getItem('token');
- 
+  const [headerTitle, setHeaderTitle] = useState("");
+  const [taskModal, setTaskModal] = useState(null);
+
+  // Load project data
   const loadProject = async () => {
     try {
       const projectData = await fetchProjectById(token, id);
-      console.log('projectData ==<<>>', projectData);
       setHeaderTitle(projectData.project_name);
     } catch (e) {
-      console.log('error fetching project', e);
+      console.error("Error fetching project:", e);
     }
   };
 
   useEffect(() => {
-    loadProject()
-  }, [token])
+    loadProject();
+  }, [token, id]);
 
   return (
     <div className="w-full min-h-screen flex flex-col lg:flex-row bg-gray-50">
@@ -53,35 +55,31 @@ const KanbanBoardContent = () => {
 
         {/* Main Content */}
         <main className="flex-1 overflow-x-auto mt-2 p-4">
-          {/* Pass state and setter to NavigationTabs */}
-          <NavigationTabs
-            activeView={activeView}
-            setActiveView={setActiveView}
-          />
+          <NavigationTabs activeView={activeView} setActiveView={setActiveView} />
 
-          {/* Conditional rendering */}
           {activeView === "List" && <TaskList />}
+
           {activeView === "Board" && (
-            <main className="">
-              <div className="bg-gray-50">
-                {/* Header */}
-                <div className="bg-white border-b border-gray-200">
-                  <div>
-                    {/* Controls */}
-                    <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
-                      <div className="flex items-center justify-between">
-                        <FilterSection />
-                        <BoardControls />
-                      </div>
-                    </div>
-                  </div>
-                </div>
+            <div>
+              {/* Board Controls */}
+              <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex items-center justify-between">
+                <FilterSection />
+                <BoardControls />
               </div>
 
               {/* Kanban Board */}
-              <KanbanBoardView />
-            </main>
+              <KanbanBoardView setTaskModal={setTaskModal} />
+
+              {/* Task Modal */}
+              {taskModal && (
+                <TaskModal
+                  task={taskModal}
+                  onClose={() => setTaskModal(null)}
+                />
+              )}
+            </div>
           )}
+
           {activeView === "Calendar" && <div>Calendar View</div>}
           {activeView === "Timeline" && <div>Timeline View</div>}
           {activeView === "Pages" && <div>Pages View</div>}

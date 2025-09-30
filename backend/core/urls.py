@@ -22,7 +22,7 @@ from core.views.file_views import get_pdf
 from core.views.holidays_views import HolidaysViewset
 from core.views.task_views import TaskManagementViews, TaskTrackingViews
 from core.views.notification_views import NotificationView, UnreadNotificationView
-from core.views.kanban_views import KanbanColumnViews, KanbanColumnMoveView
+from core.views.kanban_views import KanbanColumnViews, KanbanColumnMoveView, KanbanTasksViews
 
 router = DefaultRouter()
 
@@ -166,6 +166,12 @@ urlpatterns = [
 
     # for move column of kanban board KanbanColumnMoveView
     path('kanban-columns/move/', KanbanColumnMoveView.as_view(), name='kanban-column-move'),
+
+    # url for kanban task 
+    path("kanban-tasks/", KanbanTasksViews.as_view(), name="kanban-tasks-all"),
+    path("kanban-tasks/project/<int:project_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-project"),
+    path("kanban-tasks/task/<int:task_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-project"),
+    path("kanban-tasks/column/<int:column_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-column"),
 ]
 
 if settings.DEBUG is True:
