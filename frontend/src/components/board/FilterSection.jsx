@@ -1,49 +1,65 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   ChevronDownIcon,
   FunnelIcon,
   MagnifyingGlassIcon,
 } from "@heroicons/react/20/solid";
+import { useParams } from "react-router-dom";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import { BoardContext } from "../../utils/context/BoardContext";
+import { fetchEmployees, fetchKanbanColumn } from "../../utils/api";
 
-const FilterSection = () => {
-  
+const FilterSection = ({
+  searchTerm = "",
+  setSearchTerm = () => {},
+  selectedAssignee = "All",
+  setSelectedAssignee = () => {},
+  selectedPriority = "All",
+  setSelectedPriority = () => {},
+  selectedStatus = "All",
+  setSelectedStatus = () => {},
+  selectedWorkType = "All",
+  setSelectedWorkType = () => {},
+  selectedLabel = "All",
+  setSelectedLabel = () => {},
+  availableFilters = {},
+}) => {
+  const { id } = useParams();
+  const token = localStorage.getItem("token");
+
   const [activeCategory, setActiveCategory] = useState("Assignee");
   const [searchAssignee, setSearchAssignee] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedAssignee, setSelectedAssignee] = useState(null);
-  const [selectedPriority, setSelectedPriority] = useState(null);
-  const [selectedStatus, setSelectedStatus] = useState(null);
-  const [selectedWorkType, setSelectedWorkType] = useState(null);
-  const [selectedLabel, setSelectedLabel] = useState(null);
 
-  // New state to hold available filters (assignees, labels, etc.)
-  const [availableFilters, setAvailableFilters] = useState({
-    assignees: ["Ankit Mishra", "Priya Sharma", "Ravi Verma", "Unassigned"],
-    priorities: ["high", "medium", "low"],
-    statuses: [],
-    workTypes: ["Bug", "Feature", "Improvement"],
-    labels: ["Frontend", "Backend", "DevOps", "Research"],
-  });
-
-
-  const handleSelect = (category, value, setValue, close) => {
-    setValue(value);
-    close(); // Auto close filter panel
+  // Provide safe defaults for all filter arrays
+  const safeFilters = {
+    assignees: availableFilters.assignees || ["All"],
+    statuses: availableFilters.statuses || ["All"],
+    priorities: availableFilters.priorities || ["All", "High", "Medium", "Low"],
+    workTypes: availableFilters.workTypes || ["All", "Bug", "Feature", "Improvement"],
+    labels: availableFilters.labels || ["All", "Frontend", "Backend", "DevOps", "Research"],
   };
 
+  // Handle selecting a filter
+  const handleSelect = (category, value, setValue, close) => {
+    setValue(value);
+    close();
+  };
+
+  // Handle clearing all filters
   const handleClearAll = (close) => {
-    setSelectedAssignee(null);
-    setSelectedPriority(null);
-    setSelectedStatus(null);
-    setSelectedWorkType(null);
-    setSelectedLabel(null);
+    setSelectedAssignee("All");
+    setSelectedPriority("All");
+    setSelectedStatus("All");
+    setSelectedWorkType("All");
+    setSelectedLabel("All");
+    setSearchAssignee("");
     setSearchTerm("");
     close();
   };
 
+  // Render the right panel items for each category
   const renderCategoryItems = (category, values, selected, setSelected, close) => {
+    // Ensure values is always an array
+    const safeValues = Array.isArray(values) ? values : ["All"];    
     if (category === "Assignee") {
       return (
         <>
@@ -55,51 +71,109 @@ const FilterSection = () => {
             className="mb-2 w-full px-3 py-1.5 border border-gray-300 rounded text-sm"
           />
           <div className="space-y-2 max-h-40 overflow-y-auto">
-            {values
-              .filter((name) =>
-                name.toLowerCase().includes(searchAssignee.toLowerCase())
-              )
-              .map((item) => (
-                <label
-                  key={item}
-                  className={`block px-2 py-1 rounded cursor-pointer ${
-                    selected === item
-                      ? "bg-blue-100 text-blue-700 font-medium"
-                      : "hover:bg-gray-100"
-                  }`}
-                  onClick={() => handleSelect(category, item, setSelected, close)}
-                >
-                  {item}
-                </label>
-              ))}
+            <label
+              className={`block px-2 py-1 rounded cursor-pointer ${
+                selected === "All"
+                  ? "bg-blue-100 text-blue-700 font-medium"
+                  : "hover:bg-gray-100"
+              }`}
+              onClick={() => handleSelect(category, "All", setSelected, close)}
+            >
+              All Assignees
+            </label>
+            
+            {safeValues
+              .filter((item) => {
+                // Handle both string and object types
+                if (typeof item === 'string') {
+                  return item !== "All";
+                } else if (typeof item === 'object' && item !== null) {
+                  return item.id !== "all" && item.id !== "unassigned";
+                }
+                return false;
+              })
+              .filter((item) => {
+                // Handle search filtering for both types
+                const searchTerm = searchAssignee.toLowerCase();
+                if (typeof item === 'string') {
+                  return item.toLowerCase().includes(searchTerm);
+                } else if (typeof item === 'object' && item !== null) {
+                  return item.name.toLowerCase().includes(searchTerm);
+                }
+                return false;
+              })
+              .map((item) => {
+                // Determine display text and value based on type
+                const displayText = typeof item === 'string' ? item : item.name;
+                const value = typeof item === 'string' ? item : item.id;
+                
+                return (
+                  <label
+                    key={value}
+                    className={`block px-2 py-1 rounded cursor-pointer ${
+                      selected === value
+                        ? "bg-blue-100 text-blue-700 font-medium"
+                        : "hover:bg-gray-100"
+                    }`}
+                    onClick={() => handleSelect(category, value, setSelected, close)}
+                  >
+                    {displayText}
+                  </label>
+                );
+              })}
           </div>
         </>
       );
     }
 
-    return (
-      <div className="space-y-2 max-h-40 overflow-y-auto">
-        {values.map((item) => (
+    // For other categories
+return (
+  <div className="space-y-2 max-h-40 overflow-y-auto">
+    <label
+      className={`block px-2 py-1 rounded cursor-pointer ${
+        selected === "All"
+          ? "bg-blue-100 text-blue-700 font-medium"
+          : "hover:bg-gray-100"
+      }`}
+      onClick={() => handleSelect(category, "All", setSelected, close)}
+    >
+      All {category}s
+    </label>
+    {safeValues
+      .filter(item => {
+        if (typeof item === 'string') {
+          return item && item !== "All";
+        } else if (typeof item === 'object' && item !== null) {
+          return item.id !== "all";
+        }
+        return false;
+      })
+      .map((item) => {
+        const displayText = typeof item === 'string' ? item : item.name;
+        const value = typeof item === 'string' ? item : item.id;
+        
+        return (
           <label
-            key={item}
+            key={value}
             className={`block px-2 py-1 rounded cursor-pointer ${
-              selected === item
+              selected === value
                 ? "bg-blue-100 text-blue-700 font-medium"
                 : "hover:bg-gray-100"
             }`}
-            onClick={() => handleSelect(category, item, setSelected, close)}
+            onClick={() => handleSelect(category, value, setSelected, close)}
           >
-            {item}
+            {displayText}
           </label>
-        ))}
-      </div>
-    );
+        );
+      })}
+  </div>
+);
   };
 
   return (
     <div className="relative">
       <div className="flex items-center space-x-2">
-        {/* Search Input */}
+        {/* Board Search */}
         <div className="relative">
           <input
             type="text"
@@ -131,7 +205,7 @@ const FilterSection = () => {
                         onClick={() => setActiveCategory(category)}
                         className={`block w-full text-left text-sm py-2 px-3 rounded ${
                           activeCategory === category
-                            ? "bg-gray-100 text-gray-800 font-semibold"
+                            ? "bg-gray-100 text-gray-800 font-medium"
                             : "hover:bg-gray-50 text-gray-700"
                         }`}
                       >
@@ -146,7 +220,7 @@ const FilterSection = () => {
                   {activeCategory === "Assignee" &&
                     renderCategoryItems(
                       "Assignee",
-                      availableFilters.assignees,
+                      safeFilters.assignees,
                       selectedAssignee,
                       setSelectedAssignee,
                       close
@@ -154,7 +228,7 @@ const FilterSection = () => {
                   {activeCategory === "Status" &&
                     renderCategoryItems(
                       "Status",
-                      availableFilters.statuses,
+                      safeFilters.statuses,
                       selectedStatus,
                       setSelectedStatus,
                       close
@@ -162,7 +236,7 @@ const FilterSection = () => {
                   {activeCategory === "Priority" &&
                     renderCategoryItems(
                       "Priority",
-                      availableFilters.priorities,
+                      safeFilters.priorities,
                       selectedPriority,
                       setSelectedPriority,
                       close
@@ -170,7 +244,7 @@ const FilterSection = () => {
                   {activeCategory === "Work type" &&
                     renderCategoryItems(
                       "Work type",
-                      availableFilters.workTypes,
+                      safeFilters.workTypes,
                       selectedWorkType,
                       setSelectedWorkType,
                       close
@@ -178,7 +252,7 @@ const FilterSection = () => {
                   {activeCategory === "Labels" &&
                     renderCategoryItems(
                       "Labels",
-                      availableFilters.labels,
+                      safeFilters.labels,
                       selectedLabel,
                       setSelectedLabel,
                       close
@@ -188,9 +262,9 @@ const FilterSection = () => {
                   <div className="mt-6 border-t pt-4">
                     <button
                       onClick={() => handleClearAll(close)}
-                      className="w-full text-sm font-medium text-blue-600 hover:text-blue-500"
+                      className="w-full text-sm font-medium text-blue-600 hover:text-blue-500 hover:bg-blue-50 py-2 rounded"
                     >
-                      Clear Filters
+                      Clear All Filters
                     </button>
                   </div>
                 </div>

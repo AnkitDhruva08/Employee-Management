@@ -47,7 +47,7 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
       ]);
 
       // taskData is an array of tasks (even if it's one), take the first element
-      const fetchedTask = taskData[0] || null;
+      const fetchedTask = taskData || null;
 
       setColumns(columnsData || []);
       setEmployees(employeesData || []);

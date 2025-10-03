@@ -153,7 +153,6 @@ const TaskModal = ({ task, modalRef }) => {
         return;
       }
 
-      console.log("Description saved successfully:", description);
       Swal.fire({
         toast: true,
         icon: "success",
@@ -195,7 +194,6 @@ const TaskModal = ({ task, modalRef }) => {
       }
 
       const data = await response.json();
-      console.log("Comment added successfully:", data);
 
       Swal.fire({
         toast: true,
@@ -219,7 +217,6 @@ const TaskModal = ({ task, modalRef }) => {
 
   // function for submit reply
   const handleReplySubmit = async (commentId, replyText) => {
-    console.log("replyText ==<<>>", replyText);
     try {
       const res = await fetch(
         `http://localhost:8000/api/tasks/${taskId}/comments/${commentId}/reply`,
@@ -236,7 +233,6 @@ const TaskModal = ({ task, modalRef }) => {
       const data = await res.json();
 
       if (res.ok) {
-        console.log("Reply added:", data.reply);
       } else {
         console.error("Reply error:", data.detail);
       }

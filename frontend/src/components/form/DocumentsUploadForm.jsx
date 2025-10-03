@@ -37,13 +37,11 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
   const [formErrors, setFormErrors] = useState({});
 
   const token = localStorage.getItem("token");
-  console.log("userData :::", userData);
   const role = userData?.role;
   const isCompany = userData?.is_company;
   const isSuperUser = userData?.is_superuser;
   const displayName = isSuperUser;
 
-  console.log("role ==<<>>", role);
 
   const fetchEmployeeDocuments = async () => {
     if (id) {
@@ -125,7 +123,6 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
         await fetchDashboard(token);
         await fetchEmployeeDocuments(token);
         const userProfile = await fetchUserProfile(token);
-        console.log('userProfile ==<<<>>', userProfile)
         const dashData = await fetchDashboardDetails(token);
         setUserData(dashData);
       } catch (err) {

@@ -472,6 +472,20 @@ class  KanbanColumnSerializer(serializers.ModelSerializer):
     
 
 
+
+class AssigneeSerializer(serializers.ModelSerializer):
+    username = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Employee
+        fields = ["id", "username"]
+
+    def get_username(self, obj):
+        first = obj.first_name or ""
+        last = obj.last_name or ""
+        return f"{first} {last}".strip()
+
+
 # kanban task serializers
 class KanbanTaskSerializer(serializers.ModelSerializer):
     column_name = serializers.CharField(source="column.column_name", read_only=True)
@@ -479,6 +493,8 @@ class KanbanTaskSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source="created_by.username", read_only=True)
     updated_by_name = serializers.CharField(source="updated_by.username", read_only=True)
     company_name = serializers.CharField(source="company.company_name", read_only=True)
+       # ✅ include assignee names
+    assignees = AssigneeSerializer(source="assignee", many=True, read_only=True)
 
     class Meta:
         model = KanbanTask
@@ -489,6 +505,7 @@ class KanbanTaskSerializer(serializers.ModelSerializer):
             "priority",
             "due_date",
             "assignee",
+            "assignees",
             "tags",
             "comments",
             "status",

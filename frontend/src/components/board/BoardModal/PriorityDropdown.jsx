@@ -21,7 +21,6 @@ const PriorityDropdown = ({
   // function for updating the task priority
   const updateTaskPriority = async (newPriority) => {
 
-    console.log('newPriority ==<<<<>>', newPriority);
     try {
       const response = await fetch(
         `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,

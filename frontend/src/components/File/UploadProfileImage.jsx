@@ -98,7 +98,6 @@ export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, upl
     apiFormData.append('image', formDataState.profileImage);
 
     const token = localStorage.getItem('token');
-    console.log('Token:', token);
 
     let uploadUrl = '';
 
@@ -122,13 +121,11 @@ export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, upl
       });
 
       const responseData = await response.json();
-      console.log('Response Data:', responseData);
 
       if (!response.ok) {
         throw new Error(responseData.detail || responseData.message || 'Upload failed.');
       }
 
-      console.log('Upload success:', responseData);
       setSuccessMessage(`${uploadFor === 'employee' ? 'Profile picture' : 'Company logo'} uploaded successfully!`);
 
       setFormDataState({ profileImage: null });

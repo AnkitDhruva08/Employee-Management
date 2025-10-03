@@ -15,10 +15,8 @@ const TaskStatusDropdown = ({
   const dropdownRef = useRef(null);
   const [loadingStatus, setLoadingStatus] = useState(null);
   const token = localStorage.getItem("token")
-  console.log('taskId ==<<>>', taskId)
 
 
-  console.log('columns for task status :::', columns)
 
 
   
@@ -44,7 +42,6 @@ const TaskStatusDropdown = ({
 
   // Handle status change
   const handleStatusClick = async (newStatus) => {
-    console.log('newStatus ==<<<>>', newStatus)
     try {
       setLoadingStatus(newStatus);
       await onStatusChange(newStatus); 

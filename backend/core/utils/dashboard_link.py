@@ -15,13 +15,10 @@ from core.models import Project, Task
 
 
 def get_common_dashboard_data(company_id):
-    print('company_id ==<<>>>',  company_id)
     total_employees = Employee.objects.filter(company_id=company_id).count()
-    print('total_employees =<<>>>', total_employees)
     total_leave_requests = LeaveRequest.objects.filter(employee__company_id=company_id).count()
     upcoming_events = Event.objects.filter(company_id=company_id, date__gte=date.today()).values('title', 'date')
     total_projects = Project.objects.filter(company_id=company_id, active=True).count()
-    print('total_projects =<<<>>', total_projects)
     total_tasks = Task.objects.filter(company_id=company_id, active=True).count()
 
     return {

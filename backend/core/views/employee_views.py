@@ -30,7 +30,6 @@ class EmployeeViewSet(APIView):
     def get(self, request, pk=None):
         try:
             user_email = request.user.email
-            print('user_email ==<<<>>', user_email)
             user = get_object_or_404(User, email=user_email)
 
             is_company = user.is_company

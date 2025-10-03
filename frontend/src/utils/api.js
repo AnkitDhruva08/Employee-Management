@@ -380,43 +380,7 @@ const getAvatarUrl = async (memberId) => {
 };
 
 // Main function to generate task cards
-// export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => {
-//   const allCards = [];
 
-//   for (const task of taskData) {
-//     const memberNames = task.member_names.split(',').map(name => name.trim());
-
-//     for (let i = 0; i < task.members.length; i++) {
-//       const memberId = task.members[i];
-
-//       // ✅ Skip if filtering and this memberId doesn't match
-//       if (filterEmployeeId && parseInt(filterEmployeeId) !== memberId) {
-//         continue;
-//       }
-
-//       const name = memberNames[i] || `Member ${memberId}`;
-//       const avatar = await getAvatarUrl(memberId);
-
-//       const matchedTag = tagList.find(tag => tag.id === task.status);
-//       const tagName = matchedTag ? matchedTag.name : "Unknown";
-
-//       const card = {
-//         id: task.id,
-//         employee: name,
-//         memberId,
-//         avatar,
-//         title: task.task_name,
-//         description: task.description.replace(/<\/?[^>]+(>|$)/g, ""),
-//         date: new Date(task.created_at).toISOString().split('T')[0],
-//         tags: [tagName],
-//       };
-
-//       allCards.push(card);
-//     }
-//   }
-
-//   return allCards;
-// };
 
 export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => {
   const allCards = [];
@@ -517,9 +481,59 @@ export const fetchKanbanColumn = async (token, projectId) => {
   return data;
 };
 
+// fetch all column for task dashboard
+export const fetchTaskStatuses = async (token) => {
+  const res = await fetch(`${API_BASE_URL}/kanban-columns/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+};
+
+
+// function for crete filter url
+const createFilteredUrl = (baseUrl, filters = {}) => {
+  const params = new URLSearchParams();
+
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value && value !== "All") {
+      params.append(key, value);
+    }
+  });
+
+  const queryString = params.toString();
+  const finalUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
+
+  console.log("Filter Query String:", queryString);
+  console.log("Final URL:", finalUrl);
+
+  return finalUrl;
+};
+
+
+export const fetchTasksWithFilters = async (token, projectId, filters = {}) => {
+  const url = createFilteredUrl(
+    `${API_BASE_URL}/kanban-tasks/project/${projectId}`, 
+    filters
+  );
+
+  console.log("Fetching URL:", url);
+
+  const res = await fetch(url, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+
+  const data = await handleResponse(res);
+  return data;
+};
+
+
+
 // function for fetch filter task 
-export const fetchTasksWithFilters = async(token, projectId) => {
-  const res = await fetch(`${API_BASE_URL}/kanban-tasks/project/${projectId}`, {
+export const fetchAllTasksWithFilters = async(token, filters) => {
+  const res = await fetch(`${API_BASE_URL}/kanban-tasks/`, {
     method: "GET",
     headers: getAuthHeaders(token),
   });

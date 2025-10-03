@@ -14,7 +14,6 @@ const DueDatePicker = ({ dueDate, setDueDate, taskId }) => {
 
   // function for update due date
     const handleDueDateSave = async (dueDate) => {
-      console.log("dueDate ==<<<>>>", dueDate.dueDate);
       if (!dueDate) {
         Swal.fire("Warning", "Due date cannot be empty", "warning");
         return;
@@ -35,7 +34,6 @@ const DueDatePicker = ({ dueDate, setDueDate, taskId }) => {
           throw new Error("Failed to update due date");
         }
         const data = await response.json();
-        console.log("Due date updated successfully:", data);
         Swal.fire({
           toast: true,
           icon: "success",

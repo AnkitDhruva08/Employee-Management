@@ -15,7 +15,6 @@ export default function BankDetailsForm({ onNext, onPrev }) {
   const token = localStorage.getItem("token");
   const { id } = useParams();
 
-  console.log('id ==<<<>>', id)
 
   const [bankData, setBankData] = useState({
     employee_id: id || null,
@@ -96,7 +95,6 @@ export default function BankDetailsForm({ onNext, onPrev }) {
 
         if (!response.ok) throw new Error("Failed to fetch bank details.");
         const data = await response.json();
-        console.log('data ==<<<<>>'. data)
         if (data?.length > 0) {
           const bank = data[0];
           setBankData({

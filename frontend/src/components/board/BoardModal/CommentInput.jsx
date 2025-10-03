@@ -12,7 +12,6 @@ const CommentInput = ({
   const [visibleReplies, setVisibleReplies] = useState({}); 
   const [replyText, setReplyText] = useState({});
 
-  console.log('commentsData:', commentsData);
 
   const handleReplyClick = (commentId) => {
     setActiveReplyId((prev) => (prev === commentId ? null : commentId));

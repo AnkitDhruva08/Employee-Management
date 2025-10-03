@@ -13,7 +13,6 @@ const AssigneeDropdown = ({
 }) => {
   const [loadingIds, setLoadingIds] = useState([]);
   const token = localStorage.getItem("token");
-  console.log('assignee ==<<>>', assignee);
 
   // Ensure assignee is always an array of IDs
   const assigneeIds = Array.isArray(assignee) ? assignee : [];

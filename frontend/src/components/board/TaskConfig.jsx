@@ -38,36 +38,6 @@ export const  priorityOptions = [
 ];
 
 
-export  const assigneeOptions = [
-  {
-    id: "1",
-    name: "John Doe",
-    avatar: "JD",
-    email: "john@example.com",
-    color: "bg-blue-500",
-  },
-  {
-    id: "2",
-    name: "Jane Smith",
-    avatar: "JS",
-    email: "jane@example.com",
-    color: "bg-purple-500",
-  },
-  {
-    id: "3",
-    name: "Mike Johnson",
-    avatar: "MJ",
-    email: "mike@example.com",
-    color: "bg-green-500",
-  },
-  {
-    id: "4",
-    name: "Sarah Wilson",
-    avatar: "SW",
-    email: "sarah@example.com",
-    color: "bg-pink-500",
-  },
-];
 
 
 

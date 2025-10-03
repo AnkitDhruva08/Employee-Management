@@ -319,18 +319,24 @@ class KanbanColumnMoveView(APIView):
 class KanbanTasksViews(APIView):
     permission_classes = [IsAuthenticated]
 
-    def get(self, request, project_id=None, column_id=None, task_id=None):
+    def get(self, request, project_id=None, column_id=None, task_id=None, *args, **kwargs):
         """
-        Fetch Kanban tasks.
-        Optional filters:
-        - project_id
-        - column_id
-        - task_id
+        Fetch Kanban tasks with filters.
         """
         try:
+            # Start with active tasks
             tasks = KanbanTask.objects.filter(is_active=True)
+            
+            # Print for debugging
+            print('📊 Query Params:', dict(request.query_params))
+            print('📋 GET Params:', dict(request.GET))
+            
+            # Apply common filters BEFORE project filter
+            tasks = apply_common_filters(tasks, request)
+            
+            print('✅ Tasks after filter:', tasks.count(), 'tasks')
 
-            # Validate project filter
+            # Validate and apply project filter
             if project_id:
                 if not Project.objects.filter(id=project_id).exists():
                     return Response(
@@ -339,7 +345,7 @@ class KanbanTasksViews(APIView):
                     )
                 tasks = tasks.filter(project_id=project_id)
 
-            # Validate column filter
+            # Apply column filter if provided
             if column_id:
                 if not KanbanColumn.objects.filter(id=column_id, is_active=True).exists():
                     return Response(
@@ -348,29 +354,32 @@ class KanbanTasksViews(APIView):
                     )
                 tasks = tasks.filter(column_id=column_id)
 
-            # Validate task filter
+            # Apply task filter if provided
             if task_id:
-                if not KanbanTask.objects.filter(id=task_id, is_active=True).exists():
+                task = tasks.filter(id=task_id).first()
+                if not task:
                     return Response(
                         {"detail": f"Task with id {task_id} not found or inactive."},
                         status=status.HTTP_404_NOT_FOUND,
                     )
-                tasks = tasks.filter(id=task_id)
+                serializer = KanbanTaskSerializer(task)
+                return Response(serializer.data, status=status.HTTP_200_OK)
 
-            # Serialize and return
-            for task in tasks:
-                for key, value in task.__dict__.items():
-                    print(f"{key} => {value}")
-                print("------")
+            # Serialize and return all tasks
             serializer = KanbanTaskSerializer(tasks, many=True)
+            print(f'📤 Returning {len(serializer.data)} tasks')
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except DatabaseError as db_err:
+            print(f'❌ Database Error: {str(db_err)}')
             return Response(
                 {"error": f"Database error: {str(db_err)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
             )
         except Exception as e:
+            print(f'❌ Unexpected Error: {str(e)}')
+            import traceback
+            traceback.print_exc()
             return Response(
                 {"error": f"Unexpected error: {str(e)}"},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -434,7 +443,6 @@ class KanbanTasksViews(APIView):
         """
         Update an existing Kanban task, including assignees, priority, and comments.
         """
-        print('Data coming for update task:', request.data)
 
         if not task_id:
             return Response({"detail": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST)
@@ -555,3 +563,78 @@ class KanbanTasksViews(APIView):
             return Response({"error": f"Database error: {str(db_err)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        
+
+    def delete(self, request, task_id=None):
+        """
+        Delete a Kanban task (soft delete by marking inactive).
+        Permissions:
+        - Employee with role_id in [1, 2]
+        - Company user
+        """
+        if not task_id:
+            return Response({"detail": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        print('task ID for Delete ==<<<>>', task_id)
+
+        try:
+            task = KanbanTask.objects.filter(id=task_id, is_active=True).first()
+            if not task:
+                return Response(
+                    {"detail": f"Task with ID {task_id} not found."},
+                    status=status.HTTP_404_NOT_FOUND
+                )
+
+            user = request.user
+            company_id = None
+
+            # Permission check
+            if getattr(user, "is_employee", False):
+                try:
+                    employee_data = Employee.objects.get(company_email=user.email)
+                    role_id = employee_data.role_id
+                    company_id = employee_data.company_id
+                    if role_id not in [1, 2]:   # ✅ allow both 1 & 2
+                        return Response(
+                            {"detail": "Unauthorized - insufficient role"},
+                            status=status.HTTP_403_FORBIDDEN
+                        )
+                except Employee.DoesNotExist:
+                    return Response(
+                        {"detail": "Employee data not found"},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+            elif getattr(user, "is_company", False):
+                try:
+                    company_data = Company.objects.get(email=user.email)
+                    company_id = company_data.id
+                except Company.DoesNotExist:
+                    return Response(
+                        {"detail": "Company data not found"},
+                        status=status.HTTP_404_NOT_FOUND
+                    )
+            else:
+                return Response(
+                    {"detail": "Unauthorized user type"},
+                    status=status.HTTP_403_FORBIDDEN
+                )
+
+            # ✅ Soft delete
+            task.is_active = False
+            task.save()
+            return Response(
+                {"detail": f"Task with ID {task_id} deleted successfully."},
+                status=status.HTTP_200_OK
+            )
+        
+        except DatabaseError as db_err:
+            return Response(
+                {"error": f"Database error: {str(db_err)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+        except Exception as e:
+            return Response(
+                {"error": f"Unexpected error: {str(e)}"},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+

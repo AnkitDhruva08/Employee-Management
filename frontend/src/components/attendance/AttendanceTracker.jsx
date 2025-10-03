@@ -8,7 +8,6 @@ import jsPDF from "jspdf";
 import "jspdf-autotable";
 const AttendanceTracker = ({ attendanceRecords, getEmployeeById }) => {
 
-    console.log('attendanceRecords ==<<>>', attendanceRecords)
   const handleExportExcel = () => {
     const formattedData = attendanceRecords.map((record, index) => ({
       "Sr No.": index + 1,
