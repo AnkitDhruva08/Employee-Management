@@ -48,7 +48,6 @@ const EmployeeTable = () => {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-      console.log('data ==<<>>', data)
       if (Array.isArray(data)) {
         setEmployees(data);
       } else {
@@ -64,11 +63,9 @@ const EmployeeTable = () => {
 
   const toggleEmployeeStatus = async (id, currentStatus) => {
     const newStatus = !currentStatus;
-    console.log('newStatus ==<<>>', newStatus);
-  
-    const action = newStatus === true ? "Activate"  : "Deactivate" ; 
-    console.log('action ==<<>', action);
-  
+
+    const action = newStatus === true ? "Activate" : "Deactivate";
+
     const result = await Swal.fire({
       title: `Are you sure you want to ${action}?`,
       text: `This will ${action.toLowerCase()} the employee.`,
@@ -78,7 +75,7 @@ const EmployeeTable = () => {
       cancelButtonText: "Cancel",
       reverseButtons: true,
     });
-  
+
     if (result.isConfirmed) {
       try {
         const res = await fetch(`http://localhost:8000/api/employees/${id}/`, {
@@ -87,12 +84,16 @@ const EmployeeTable = () => {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ active: newStatus }), 
+          body: JSON.stringify({ active: newStatus }),
         });
-  
+
         if (res.ok) {
           fetchEmployees();
-          Swal.fire("Success!", `Employee has been ${action.toLowerCase()}d.`, "success");
+          Swal.fire(
+            "Success!",
+            `Employee has been ${action.toLowerCase()}d.`,
+            "success"
+          );
         } else {
           throw new Error("Failed to update status");
         }
@@ -102,8 +103,6 @@ const EmployeeTable = () => {
       }
     }
   };
-  
-  
 
   const currentEmployees = employees.slice(
     (currentPage - 1) * employeesPerPage,
@@ -147,7 +146,6 @@ const EmployeeTable = () => {
     let logoBase64 = null;
     try {
       if (logoUrl) {
-        console.log("yes url is tehre");
         logoBase64 = await getBase64ImageFromURL(logoUrl);
         doc.addImage(logoBase64, "PNG", 15, 10, 30, 15);
       }
@@ -297,82 +295,99 @@ const EmployeeTable = () => {
         )}
 
         {/* Table */}
-<div className="overflow-x-auto p-4 bg-white mx-4 rounded-b-xl shadow-lg">
-  {loading ? (
-    <div className="p-6 text-center text-gray-500">
-      Loading employees...
-    </div>
-  ) : (
-    <table className="min-w-full text-sm text-left">
-      <thead className="bg-blue-700 text-white text-sm">
-        <tr>
-          <th className="p-3 border-b">Sr no.</th>
-          <th className="p-3 border-b">Employees Name</th>
-          <th className="p-3 border-b">Company Name</th>
-          <th className="p-3 border-b">Company Email</th>
-          <th className="p-3 border-b">Personal Email</th>
-          <th className="p-3 border-b">Contact Number</th>
-          <th className="p-3 border-b">Role</th>
-          <th className="p-3 border-b">Date Of Birth</th>
-          <th className="p-3 border-b">Gender</th>
-          <th className="p-3 border-b">Actions</th>
-        </tr>
-      </thead>
+        <div className="mx-[10px] bg-[#2b4d76] text-white px-6 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 rounded-t mt-6 mb-0">
+                <div className="flex items-center gap-3">
+                 
+                  <h2 className="text-2xl font-bold text-white">Employee Table</h2>
+                </div>
 
-      <tbody>
-        {currentEmployees.map((emp, index) => (
-          <tr
-            key={emp.id}
-            className="hover:bg-gray-50 even:bg-gray-50 border-b"
-          >
-            <td className="p-3 border">{index + 1}</td>
-            <td className="p-3 border">{emp.username}</td>
-            <td className="p-3 border">{emp.company_name}</td>
-            <td className="p-3 border">{emp.company_email}</td>
-            <td className="p-3 border">{emp.personal_email}</td>
-            <td className="p-3 border">{emp.contact_number}</td>
-            <td className="p-3 border">{emp.role_name}</td>
-            <td className="p-3 border">{emp.date_of_birth}</td>
-            <td className="p-3 border">{emp.gender}</td>
-            <td className="p-3 border">
-              <div className="flex space-x-3">
-                {/* View is always allowed */}
-                <Link
-                  to={`/employee-views/${emp.id}`}
-                  className="text-green-500 hover:text-yellow-600"
-                >
-                  <Eye size={18} />
-                </Link>
-
-                {/* Only show edit & toggle if not role_id 2 */}
-                {roleId !== 2 && (
-                  <>
-                    <Link
-                      to={`/employee-form/${emp.id}`}
-                      className="text-yellow-500 hover:text-yellow-600"
-                    >
-                      <Pencil size={18} />
-                    </Link> 
-                    <button
-                      onClick={() => toggleEmployeeStatus(emp.id, emp.active)}
-                      className={`px-3 py-1 rounded-full text-white font-semibold text-xs transition-colors duration-200 shadow-md
-                        ${emp.active ? 'bg-green-500 hover:bg-green-600' : 'bg-red-500 hover:bg-red-600' }
-                      `}
-                      title={emp.active ? "Activate Employee" : "Deactivate Employee"}
-                    >
-                      {emp.active ? 'Activate' : 'Deactivate'}
-                    </button>
-                  </>
-                )}
               </div>
-            </td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  )}
-</div>
+        <div className="overflow-x-auto p-4">
+          {loading ? (
+            <div className="p-6 text-center text-gray-500">
+              Loading employees...
+            </div>
+          ) : (
+            <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
+                    <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
 
+                <tr>
+                  <th className="p-3 border-b">Sr no.</th>
+                  <th className="p-3 border-b">Employees Name</th>
+                  <th className="p-3 border-b">Company Name</th>
+                  <th className="p-3 border-b">Company Email</th>
+                  <th className="p-3 border-b">Personal Email</th>
+                  <th className="p-3 border-b">Contact Number</th>
+                  <th className="p-3 border-b">Role</th>
+                  <th className="p-3 border-b">Date Of Birth</th>
+                  <th className="p-3 border-b">Gender</th>
+                  <th className="p-3 border-b">Actions</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {currentEmployees.map((emp, index) => (
+                  <tr
+                    key={emp.id}
+                    className="hover:bg-gray-50 even:bg-gray-50 border-b"
+                  >
+                    <td className="p-3 border">{index + 1}</td>
+                    <td className="p-3 border">{emp.username}</td>
+                    <td className="p-3 border">{emp.company_name}</td>
+                    <td className="p-3 border">{emp.company_email}</td>
+                    <td className="p-3 border">{emp.personal_email}</td>
+                    <td className="p-3 border">{emp.contact_number}</td>
+                    <td className="p-3 border">{emp.role_name}</td>
+                    <td className="p-3 border">{emp.date_of_birth}</td>
+                    <td className="p-3 border">{emp.gender}</td>
+                    <td className="p-3 border">
+                      <div className="flex space-x-3">
+                        {/* View is always allowed */}
+                        <Link
+                          to={`/employee-views/${emp.id}`}
+                          className="text-green-500 hover:text-yellow-600"
+                        >
+                          <Eye size={18} />
+                        </Link>
+
+                        {/* Only show edit & toggle if not role_id 2 */}
+                        {roleId !== 2 && (
+                          <>
+                            <Link
+                              to={`/employee-form/${emp.id}`}
+                              className="text-yellow-500 hover:text-yellow-600"
+                            >
+                              <Pencil size={18} />
+                            </Link>
+                            <button
+                              onClick={() =>
+                                toggleEmployeeStatus(emp.id, emp.active)
+                              }
+                              className={`px-3 py-1 rounded-full text-white font-semibold text-xs transition-colors duration-200 shadow-md
+                        ${
+                          emp.active
+                            ? "bg-green-500 hover:bg-green-600"
+                            : "bg-red-500 hover:bg-red-600"
+                        }
+                      `}
+                              title={
+                                emp.active
+                                  ? "Activate Employee"
+                                  : "Deactivate Employee"
+                              }
+                            >
+                              {emp.active ? "Activate" : "Deactivate"}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
 
         {/* Pagination */}
         {!loading && employees.length > 0 && (

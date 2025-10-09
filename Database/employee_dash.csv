@@ -6,5 +6,5 @@
 11,Nominee Details,/nominees-details,blue,FaUser,f
 12,Documents,/employee-documents,yellow,FaFileAlt,f
 14,Projects,/projects,indigo,FaProjectDiagram,f
-13,Create Tasks,/create-task,green,FaTasks,f
 17,Payslips,/payslips,blue,FaMoneyBill,f
+13,Tasks Dashboard,/task-dashboard,green,FaTasks,t

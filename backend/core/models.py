@@ -253,28 +253,123 @@ class Holiday(models.Model):
 
 
 
-class LeaveRequest(models.Model):
+# class LeaveRequest(models.Model):
 
-    LEAVE_TYPES = [
-    ('CL', 'Casual Leave'),
-    ('PL', 'Personal Leave'),
-    ('SL', 'Sick Leave'),  # ✅ Add this
-]
-    company = models.ForeignKey(Company, on_delete=models.CASCADE, null=True, blank=True)
-    leave_type = models.CharField(choices=LEAVE_TYPES, max_length=2)
+#     LEAVE_TYPES = [
+#     ('CL', 'Casual Leave'),
+#     ('PL', 'Personal Leave'),
+#     ('SL', 'Sick Leave'),  
+# ]
+#     company = models.ForeignKey(Company, on_delete=models.CASCADE, null=True, blank=True)
+#     leave_type = models.CharField(choices=LEAVE_TYPES, max_length=2)
+#     from_date = models.DateField()
+#     to_date = models.DateField(null=True, blank=True)
+#     reason = models.TextField()
+#     comment = models.TextField(null=True, blank=True)
+#     status = models.CharField(max_length=20, choices=[('Pending', 'Pending'), ('HR Approved', 'HR Approved'), ('HR Rejected', 'HR Rejected'), ('Admin Approved', 'Admin Approved'), ('Admin Rejected', 'Admin Rejected')], default='Pending')
+#     hr_reviewed = models.BooleanField(default=False)
+#     admin_reviewed = models.BooleanField(default=False)
+#     applied_at = models.DateTimeField(auto_now_add=True)
+#     employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
+#     leave_document = models.FileField(upload_to='leave_documents/',null=True,blank=True,validators=[FileExtensionValidator(allowed_extensions=['pdf', 'jpg', 'jpeg', 'png'])],
+#         help_text="Optional. Upload supporting document (PDF, JPG, PNG, JPEG)."
+#     )
+#     active = models.BooleanField(default=True) 
+
+#     # Audit fields
+#     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_created_by")
+#     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_updated_by")
+#     created_at = models.DateTimeField(default=timezone.now)
+#     updated_at = models.DateTimeField(default=timezone.now)
+
+#     def __str__(self):
+#         return f"{self.employee.first_name} - {self.leave_type} ({self.status})"
+
+
+# class LeaveBalance(models.Model):
+#     employee = models.OneToOneField(User, on_delete=models.CASCADE)
+#     casual_leave = models.FloatField(default=0.0)
+#     personal_leave = models.FloatField(default=0.0)
+#     last_updated = models.DateField(null=True, blank=True)
+#     active = models.BooleanField(default=True)  # New field
+
+#     # Audit fields
+#     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_balance_created_by")
+#     updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_balance_updated_by")
+#     created_at = models.DateTimeField(default=timezone.now)
+#     updated_at = models.DateTimeField(default=timezone.now)
+#     def __str__(self):
+#         return f"{self.employee.username} - CL: {self.casual_leave}, PL: {self.personal_leave}"
+
+
+
+class CompanyLeaveType(models.Model):
+    """
+    Leave types that a company defines for its employees.
+    """
+    company = models.ForeignKey('Company', on_delete=models.CASCADE, related_name='leave_types')
+    name = models.CharField(max_length=50, help_text="E.g., Casual Leave, Sick Leave")
+    code = models.CharField(max_length=5, help_text="Short code e.g., CL, SL")
+    default_days = models.PositiveIntegerField(default=0, help_text="Default number of days allowed for this leave type per year")
+    active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.company.company_name} - {self.name} ({self.code})"
+    
+
+
+class LeaveRequest(models.Model):
+    DURATION_CHOICES = [
+        ('Half day', 'Half day'),
+        ('Single day', 'Single day'),
+        ('Multiple days', 'Multiple days'),
+    ]
+    
+    HALF_DAY_PERIOD_CHOICES = [
+        ('first_half', 'First Half (Morning)'),
+        ('second_half', 'Second Half (Afternoon)'),
+    ]
+    
+    company = models.ForeignKey('Company', on_delete=models.CASCADE, null=True, blank=True)
+    employee = models.ForeignKey('Employee', on_delete=models.CASCADE)
+    leave_type = models.ForeignKey(CompanyLeaveType, on_delete=models.CASCADE)
     from_date = models.DateField()
     to_date = models.DateField(null=True, blank=True)
+    duration = models.CharField(
+        max_length=20,
+        choices=DURATION_CHOICES,
+        default='Single day'
+    )
+    half_day_period = models.CharField(
+        max_length=20,
+        choices=HALF_DAY_PERIOD_CHOICES,
+        null=True,
+        blank=True
+    )
     reason = models.TextField()
     comment = models.TextField(null=True, blank=True)
-    status = models.CharField(max_length=20, choices=[('Pending', 'Pending'), ('HR Approved', 'HR Approved'), ('HR Rejected', 'HR Rejected'), ('Admin Approved', 'Admin Approved'), ('Admin Rejected', 'Admin Rejected')], default='Pending')
+    status = models.CharField(
+        max_length=20,
+        choices=[
+            ('Pending', 'Pending'),
+            ('HR Approved', 'HR Approved'),
+            ('HR Rejected', 'HR Rejected'),
+            ('Admin Approved', 'Admin Approved'),
+            ('Admin Rejected', 'Admin Rejected')
+        ],
+        default='Pending'
+    )
     hr_reviewed = models.BooleanField(default=False)
     admin_reviewed = models.BooleanField(default=False)
     applied_at = models.DateTimeField(auto_now_add=True)
-    employee = models.ForeignKey(Employee, on_delete=models.CASCADE)
-    leave_document = models.FileField(upload_to='leave_documents/',null=True,blank=True,validators=[FileExtensionValidator(allowed_extensions=['pdf', 'jpg', 'jpeg', 'png'])],
+    leave_document = models.FileField(
+        upload_to='leave_documents/',
+        null=True,
+        blank=True,
+        validators=[FileExtensionValidator(allowed_extensions=['pdf', 'jpg', 'jpeg', 'png'])],
         help_text="Optional. Upload supporting document (PDF, JPG, PNG, JPEG)."
     )
-    active = models.BooleanField(default=True) 
+    active = models.BooleanField(default=True)
 
     # Audit fields
     created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_created_by")
@@ -283,23 +378,36 @@ class LeaveRequest(models.Model):
     updated_at = models.DateTimeField(default=timezone.now)
 
     def __str__(self):
-        return f"{self.employee.first_name} - {self.leave_type} ({self.status})"
+        return f"{self.employee.first_name} - {self.leave_type.name} ({self.status})"
+
+    @property
+    def total_days(self):
+        """Calculate total leave days"""
+        if self.duration == 'Half day':
+            return 0.5
+        elif self.duration == 'Single day':
+            return 1
+        elif self.duration == 'Multiple days' and self.from_date and self.to_date:
+            return (self.to_date - self.from_date).days + 1
+        return 1
 
 
 class LeaveBalance(models.Model):
-    employee = models.OneToOneField(User, on_delete=models.CASCADE)
-    casual_leave = models.FloatField(default=0.0)
-    personal_leave = models.FloatField(default=0.0)
-    last_updated = models.DateField(null=True, blank=True)
-    active = models.BooleanField(default=True)  # New field
+    """
+    Track how many leave days each employee has left for each leave type.
+    """
+    employee = models.ForeignKey('Employee', on_delete=models.CASCADE, related_name="leave_balances")
+    leave_type = models.ForeignKey('CompanyLeaveType', on_delete=models.CASCADE)
+    total_days = models.PositiveIntegerField(default=0)  # Total allocated days per year
+    used_days = models.PositiveIntegerField(default=0)   # Days already taken
 
-    # Audit fields
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_balance_created_by")
-    updated_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name="leave_balance_updated_by")
-    created_at = models.DateTimeField(default=timezone.now)
-    updated_at = models.DateTimeField(default=timezone.now)
+    @property
+    def remaining_days(self):
+        return self.total_days - self.used_days
+
     def __str__(self):
-        return f"{self.employee.username} - CL: {self.casual_leave}, PL: {self.personal_leave}"
+        return f"{self.employee.first_name} - {self.leave_type.name}: {self.remaining_days} days left"
+
 
 
 

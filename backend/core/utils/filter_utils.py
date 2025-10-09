@@ -1,138 +1,110 @@
-from django.db.models.functions import ExtractMonth, ExtractYear
 from django.db import models
-
+from django.db.models.functions import ExtractMonth, ExtractYear
 
 def apply_common_filters(queryset, request):
     """
-    Apply common filters to any queryset based on query parameters.
-    
+    Apply common filters to KanbanTask queryset based on request query params.
+
     Supported filters:
-    - status: Filter by status field
-    - priority: Filter by priority (high, medium, low)
-    - search: Search in title and description
-    - assignee: Filter by assigned user username
-    - work_type: Filter by work type (Bug, Feature, Improvement)
-    - label: Filter by label/tag
-    - start_date: Filter records created on or after this date
-    - end_date: Filter records created on or before this date
-    - specific_date: Filter by exact date
-    - month: Filter by month (1-12)
-    - year: Filter by year
-    - project_id: Filter by project
-    - employee: Filter by employee/member
-    - employee_id: Filter by attendance employee ID
+    - column_id / status
+    - priority
+    - search (title/description)
+    - assignee (FK)
+    - work_type
+    - label / tags (ManyToMany)
+    - start_date / end_date (date range)
+    - month / year
+    - project_id
+    - employee / employee_id (assigned employee)
     """
-    
-    # Status filter (column id)
-    status_param = request.query_params.get("status")
-    if status_param:
+
+    # ------------------ Column / Status ------------------
+    column_id = request.query_params.get("column_id") or request.query_params.get("status")
+    if column_id:
         try:
-            status_id = int(status_param)
-            queryset = queryset.filter(column_id=status_id)
+            queryset = queryset.filter(column_id=int(column_id))
         except ValueError:
-            # If someone sends a non-integer, skip filter
             pass
-    
-    # Priority filter
+
+    # ------------------ Priority ------------------
     priority = request.query_params.get("priority")
     if priority:
         queryset = queryset.filter(priority__iexact=priority)
-    
-    # Search filter (title and description)
+
+    # ------------------ Search ------------------
     search_param = request.query_params.get("search")
     if search_param:
         queryset = queryset.filter(
-            models.Q(title__icontains=search_param) | 
+            models.Q(title__icontains=search_param) |
             models.Q(description__icontains=search_param)
         )
-    
-    # Assignee filter (id)
+
+    # ------------------ Assignee (ForeignKey) ------------------
     assignee_param = request.query_params.get("assignee")
     if assignee_param:
-        if assignee_param == "unassigned":
+        if assignee_param.lower() == "unassigned":
             queryset = queryset.filter(assignee__isnull=True)
         else:
-            queryset = queryset.filter(assignee__id=int(assignee_param))
+            try:
+                queryset = queryset.filter(assignee__id=int(assignee_param))
+            except ValueError:
+                pass
 
-    
-    # Work Type filter
-    work_type_param = request.query_params.get("work_type")
-    if work_type_param:
-        queryset = queryset.filter(work_type__iexact=work_type_param)
-    
-    # Label/Tag filter
-    label_param = request.query_params.get("label")
-    if label_param:
+    # ------------------ Work type ------------------
+    work_type = request.query_params.get("work_type")
+    if work_type:
+        queryset = queryset.filter(work_type__iexact=work_type)
+
+    # ------------------ Label / Tag (ManyToMany) ------------------
+    label = request.query_params.get("label")
+    if label:
         queryset = queryset.filter(
-            models.Q(label__iexact=label_param) | 
-            models.Q(tags__name__iexact=label_param)
+            models.Q(label__iexact=label) | models.Q(tags__name__iexact=label)
         ).distinct()
-    
-    # Date range filters
-    start_date_param = request.query_params.get("start_date")
-    if start_date_param:
-        queryset = queryset.filter(created_at__date__gte=start_date_param)
-    
-    end_date_param = request.query_params.get("end_date")
-    if end_date_param:
-        queryset = queryset.filter(created_at__date__lte=end_date_param)
-    
-    specific_date = request.query_params.get("specific_date")
-    if specific_date:
-        queryset = queryset.filter(
-            models.Q(date=specific_date) | models.Q(created_at__date=specific_date)
-        )
-    
-    # Month filter
-    month_param = request.query_params.get("month")
-    if month_param:
+
+    # ------------------ Date filtering ------------------
+    start_date = request.query_params.get("start_date")
+    end_date = request.query_params.get("end_date")
+    if start_date and end_date:
+        queryset = queryset.filter(created_at__date__range=[start_date, end_date])
+    elif start_date:
+        queryset = queryset.filter(created_at__date__gte=start_date)
+    elif end_date:
+        queryset = queryset.filter(created_at__date__lte=end_date)
+
+    # ------------------ Month / Year ------------------
+    month = request.query_params.get("month")
+    if month:
         try:
-            month_int = int(month_param)
+            month_int = int(month)
             if 1 <= month_int <= 12:
-                queryset = queryset.annotate(
-                    month=ExtractMonth('created_at')
-                ).filter(month=month_int)
+                queryset = queryset.annotate(month=ExtractMonth('created_at')).filter(month=month_int)
         except ValueError:
             pass
-    
-    # Year filter
-    year_param = request.query_params.get("year")
-    if year_param:
+
+    year = request.query_params.get("year")
+    if year:
         try:
-            year_int = int(year_param)
-            queryset = queryset.annotate(
-                year=ExtractYear('created_at')
-            ).filter(year=year_int)
+            year_int = int(year)
+            queryset = queryset.annotate(year=ExtractYear('created_at')).filter(year=year_int)
         except ValueError:
             pass
-    
-    # Project filter
+
+    # ------------------ Project ------------------
     project_id = request.query_params.get("project_id")
     if project_id:
-        queryset = queryset.filter(project_id=project_id)
-    
-    # Employee/Member filter
-    employee_id = request.query_params.get("employee")
+        try:
+            queryset = queryset.filter(project_id=int(project_id))
+        except ValueError:
+            pass
+
+    # ------------------ Employee / attendance filters ------------------
+    # Use assignee FK field for both employee and employee_id params
+    employee_id = request.query_params.get("employee") or request.query_params.get("employee_id")
     if employee_id:
-        queryset = queryset.filter(
-            models.Q(members__id=employee_id) | 
-            models.Q(team_lead__id=employee_id) |
-            models.Q(assignees__id=employee_id)
-        ).distinct()
-    
-    # Attendance employee filter
-    attendance_emp_id = request.query_params.get("employee_id")
-    if attendance_emp_id:
-        queryset = queryset.filter(employee_id=attendance_emp_id)
-    
-    # Tag/Status ID filter
-    status_id = request.query_params.get("tag")
-    if status_id:
-        queryset = queryset.filter(status_id=status_id)
-    
-    # Specific day filter for attendance
-    date_param = request.query_params.get("date")
-    if date_param:
-        queryset = queryset.filter(created_at__date=date_param)
-    
+        try:
+            queryset = queryset.filter(assignee__id=int(employee_id))
+        except ValueError:
+            pass
+
     return queryset

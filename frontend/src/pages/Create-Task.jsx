@@ -14,7 +14,20 @@ import Input from "../components/input/Input";
 import Select from "react-select";
 import CkEditor from "../components/editor/CkEditor";
 import Swal from "sweetalert2";
-import { PlusCircle, Pencil, Trash2, X, Info, ChevronRight, Users, User, GitBranch, CalendarDays, BarChart4, ClipboardList } from "lucide-react";
+import {
+  PlusCircle,
+  Pencil,
+  Trash2,
+  X,
+  Info,
+  ChevronRight,
+  Users,
+  User,
+  GitBranch,
+  CalendarDays,
+  BarChart4,
+  ClipboardList,
+} from "lucide-react";
 import Sidebar from "../components/sidebar/Sidebar";
 
 const CreateTask = () => {
@@ -61,9 +74,9 @@ const CreateTask = () => {
     } catch (err) {
       console.error("Error fetching dashboard data:", err);
       Swal.fire({
-        icon: 'error',
-        title: 'Session Expired',
-        text: 'Please log in again.',
+        icon: "error",
+        title: "Session Expired",
+        text: "Please log in again.",
       }).then(() => {
         localStorage.removeItem("token");
         sessionStorage.clear();
@@ -116,7 +129,11 @@ const CreateTask = () => {
     const { source, destination, draggableId } = result;
 
     if (!destination) return;
-    if (source.droppableId === destination.droppableId && source.index === destination.index) return;
+    if (
+      source.droppableId === destination.droppableId &&
+      source.index === destination.index
+    )
+      return;
 
     const sourceColName = source.droppableId;
     const destColName = destination.droppableId;
@@ -126,17 +143,18 @@ const CreateTask = () => {
 
     if (!draggedTask) return;
 
-    const destStatusTag = taskTags.find(tag => tag.name === destColName);
+    const destStatusTag = taskTags.find((tag) => tag.name === destColName);
     if (!destStatusTag) {
       Swal.fire("Error", "Invalid destination status.", "error");
       return;
     }
     const newStatusId = destStatusTag.id;
 
-    const sourceStatusTag = taskTags.find(t => t.id === draggedTask.status);
+    const sourceStatusTag = taskTags.find((t) => t.id === draggedTask.status);
 
     if (
-      sourceStatusTag && sourceStatusTag.name === "Completed" &&
+      sourceStatusTag &&
+      sourceStatusTag.name === "Completed" &&
       !allowedCompletedDestinations.includes(destColName)
     ) {
       Swal.fire(
@@ -148,7 +166,8 @@ const CreateTask = () => {
     }
 
     if (
-      sourceStatusTag && restrictedNewSourceStatuses.includes(sourceStatusTag.name) &&
+      sourceStatusTag &&
+      restrictedNewSourceStatuses.includes(sourceStatusTag.name) &&
       destColName === "New"
     ) {
       Swal.fire(
@@ -159,7 +178,7 @@ const CreateTask = () => {
       return;
     }
 
-    setTasks(prevTasks =>
+    setTasks((prevTasks) =>
       prevTasks.map((task) =>
         task.id === taskId ? { ...task, status: newStatusId } : task
       )
@@ -195,13 +214,16 @@ const CreateTask = () => {
       setSelectedTask(taskData);
       setFormData({
         task_name: taskData.task_name,
-        teamLead: employeeOptions.find(opt => opt.value === taskData.team_lead) || null,
-        project: projectOptions.find(opt => opt.value === taskData.project) || null,
+        teamLead:
+          employeeOptions.find((opt) => opt.value === taskData.team_lead) ||
+          null,
+        project:
+          projectOptions.find((opt) => opt.value === taskData.project) || null,
         status: taskData.status,
         progress: taskData.progress,
-        members: (taskData.members || []).map((id) =>
-          employeeOptions.find((emp) => emp.value === id)
-        ).filter(Boolean),
+        members: (taskData.members || [])
+          .map((id) => employeeOptions.find((emp) => emp.value === id))
+          .filter(Boolean),
         description: taskData.description,
       });
     } else {
@@ -249,7 +271,11 @@ const CreateTask = () => {
       formData.members.length === 0 ||
       !formData.description.trim()
     ) {
-      Swal.fire("Validation Error", "Please fill in all required fields.", "warning");
+      Swal.fire(
+        "Validation Error",
+        "Please fill in all required fields.",
+        "warning"
+      );
       return;
     }
 
@@ -264,14 +290,17 @@ const CreateTask = () => {
     };
 
     try {
-      const response = await fetch("http://localhost:8000/api/task-management/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify(payload),
-      });
+      const response = await fetch(
+        "http://localhost:8000/api/task-management/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(payload),
+        }
+      );
 
       if (!response.ok) {
         const errorData = await response.json();
@@ -284,7 +313,11 @@ const CreateTask = () => {
       Swal.fire("Success", "Task added successfully!", "success");
     } catch (err) {
       console.error("Add task error:", err);
-      Swal.fire("Error", err.message || "Something went wrong while adding the task.", "error");
+      Swal.fire(
+        "Error",
+        err.message || "Something went wrong while adding the task.",
+        "error"
+      );
     }
   };
 
@@ -299,7 +332,11 @@ const CreateTask = () => {
       formData.members.length === 0 ||
       !formData.description.trim()
     ) {
-      Swal.fire("Validation Error", "Please fill in all required fields.", "warning");
+      Swal.fire(
+        "Validation Error",
+        "Please fill in all required fields.",
+        "warning"
+      );
       return;
     }
 
@@ -341,7 +378,11 @@ const CreateTask = () => {
       Swal.fire("Success", "Task updated successfully!", "success");
     } catch (err) {
       console.error("Update task error:", err);
-      Swal.fire("Error", err.message || "Something went wrong while updating the task.", "error");
+      Swal.fire(
+        "Error",
+        err.message || "Something went wrong while updating the task.",
+        "error"
+      );
     }
   };
 
@@ -360,12 +401,15 @@ const CreateTask = () => {
     if (!confirm.isConfirmed) return;
 
     try {
-      const res = await fetch(`http://localhost:8000/api/task-management/${id}/`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const res = await fetch(
+        `http://localhost:8000/api/task-management/${id}/`,
+        {
+          method: "DELETE",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
 
       if (!res.ok) throw new Error("Failed to delete task.");
 
@@ -385,7 +429,7 @@ const CreateTask = () => {
   };
 
   const getStatusTagColorClass = (statusId) => {
-    const tag = taskTags.find(t => t.id === statusId);
+    const tag = taskTags.find((t) => t.id === statusId);
     return tag?.color || "text-gray-600";
   };
 
@@ -394,8 +438,9 @@ const CreateTask = () => {
     const rawLogoPath = dashboardData.company_logo;
     logoUrl = rawLogoPath.startsWith("http")
       ? rawLogoPath
-      : `http://localhost:8000/${rawLogoPath.startsWith("media/") ? "" : "media/"
-      }${rawLogoPath}`;
+      : `http://localhost:8000/${
+          rawLogoPath.startsWith("media/") ? "" : "media/"
+        }${rawLogoPath}`;
   }
 
   return (
@@ -421,125 +466,134 @@ const CreateTask = () => {
               <ClipboardList size={32} className="text-indigo-600" /> Task Board
             </h1>
             {(roleId === 1 || roleId === 2 || isCompany) && (
-            <button
-              onClick={() => openModal("add")}
-              className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300"
-            >
-              <PlusCircle size={20} />
-              <span className="text-lg font-medium hidden sm:inline-block">Add New Task</span>
-            </button>
+              <button
+                onClick={() => openModal("add")}
+                className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300"
+              >
+                <PlusCircle size={20} />
+                <span className="text-lg font-medium hidden sm:inline-block">
+                  Add New Task
+                </span>
+              </button>
             )}
           </div>
 
           <DragDropContext onDragEnd={onDragEnd}>
-          <div className="flex pb-6 gap-6 overflow-x-auto scrollbar-custom">
-  {taskTags.map((tag) => (
-    <Droppable droppableId={tag.name} key={tag.id}>
-      {(provided, snapshot) => (
-        <div
-          className={`bg-gradient-to-br from-white to-gray-50 rounded-2xl p-5 shadow-xl flex-shrink-0 border transition-all duration-300 ease-in-out scrollbar-custom ${
-            snapshot.isDraggingOver
-              ? "border-indigo-400 ring-2 ring-indigo-200 scale-[1.01]"
-              : "border-transparent"
-          }`}
-          ref={provided.innerRef}
-          {...provided.droppableProps}
-          style={{
-            width: 320,
-            maxHeight: "calc(100vh - 200px)",
-            overflowY: "auto",
-          }}
-        >
-          <h2
-            className={`text-xl font-bold mb-4 flex items-center justify-between py-2 rounded-lg ${getStatusTagColorClass(
-              tag.id
-            )}`}
-          >
-            <span className="flex items-center gap-2">
-              <Info
-                size={22}
-                className={getStatusTagColorClass(tag.id).replace(
-                  "text-",
-                  "stroke-"
-                )}
-              />
-              {tag.name}
-            </span>
-            <span className="text-sm bg-gray-100 px-3 py-1.5 rounded-full text-gray-700 font-semibold shadow-inner">
-              {(taskByStatus[tag.name] || []).length}
-            </span>
-          </h2>
+            <div className="flex pb-6 gap-6 overflow-x-auto scrollbar-custom">
+              {taskTags.map((tag) => (
+                <Droppable droppableId={tag.name} key={tag.id}>
+                  {(provided, snapshot) => (
+                    <div
+                      className={`bg-gradient-to-br from-white to-gray-50 rounded-2xl p-5 shadow-xl flex-shrink-0 border transition-all duration-300 ease-in-out scrollbar-custom ${
+                        snapshot.isDraggingOver
+                          ? "border-indigo-400 ring-2 ring-indigo-200 scale-[1.01]"
+                          : "border-transparent"
+                      }`}
+                      ref={provided.innerRef}
+                      {...provided.droppableProps}
+                      style={{
+                        width: 320,
+                        maxHeight: "calc(100vh - 200px)",
+                        overflowY: "auto",
+                      }}
+                    >
+                      <h2
+                        className={`text-xl font-bold mb-4 flex items-center justify-between py-2 rounded-lg ${getStatusTagColorClass(
+                          tag.id
+                        )}`}
+                      >
+                        <span className="flex items-center gap-2">
+                          <Info
+                            size={22}
+                            className={getStatusTagColorClass(tag.id).replace(
+                              "text-",
+                              "stroke-"
+                            )}
+                          />
+                          {tag.name}
+                        </span>
+                        <span className="text-sm bg-gray-100 px-3 py-1.5 rounded-full text-gray-700 font-semibold shadow-inner">
+                          {(taskByStatus[tag.name] || []).length}
+                        </span>
+                      </h2>
 
-          <div className="space-y-4">
-            {(taskByStatus[tag.name] || []).map((task, index) => (
-              <Draggable
-                draggableId={task.id.toString()}
-                index={index}
-                key={task.id}
-              >
-                {(provided, snapshot) => (
-                  <div
-                    className={`bg-white border border-gray-200 p-4 rounded-lg shadow-md hover:shadow-xl transition-all duration-200 ease-in-out cursor-grab active:cursor-grabbing transform hover:-translate-y-0.5 ${
-                      snapshot.isDragging
-                        ? "shadow-2xl ring-2 ring-indigo-300 bg-indigo-50"
-                        : ""
-                    }`}
-                    ref={provided.innerRef}
-                    {...provided.draggableProps}
-                    {...provided.dragHandleProps}
-                    onClick={() => openModal("view", task)}
-                  >
-                    <h3 className="font-semibold text-gray-900 text-lg mb-2 leading-tight break-words">
-                      {task.task_name}
-                    </h3>
-                    <div className="text-sm text-gray-600 space-y-1 break-words">
-                      <p className="flex items-center gap-2">
-                        <GitBranch size={16} className="text-blue-500" />
-                        <span className="font-medium">
-                          {task.project_name || "N/A"}
-                        </span>
-                      </p>
-                      <p className="flex items-center gap-2">
-                        <User size={16} className="text-purple-500" />
-                        Lead:{" "}
-                        <span className="font-medium">
-                          {task.team_lead_name || "N/A"}
-                        </span>
-                      </p>
-                      <p className="flex items-center gap-2">
-                        <Users size={16} className="text-green-500" />
-                        Members:{" "}
-                        <span className="font-medium">
-                          {task.member_names || "N/A"}
-                        </span>
-                      </p>
+                      <div className="space-y-4">
+                        {(taskByStatus[tag.name] || []).map((task, index) => (
+                          <Draggable
+                            draggableId={task.id.toString()}
+                            index={index}
+                            key={task.id}
+                          >
+                            {(provided, snapshot) => (
+                              <div
+                                className={`bg-white border border-gray-200 p-4 rounded-lg shadow-md hover:shadow-xl transition-all duration-200 ease-in-out cursor-grab active:cursor-grabbing transform hover:-translate-y-0.5 ${
+                                  snapshot.isDragging
+                                    ? "shadow-2xl ring-2 ring-indigo-300 bg-indigo-50"
+                                    : ""
+                                }`}
+                                ref={provided.innerRef}
+                                {...provided.draggableProps}
+                                {...provided.dragHandleProps}
+                                onClick={() => openModal("view", task)}
+                              >
+                                <h3 className="font-semibold text-gray-900 text-lg mb-2 leading-tight break-words">
+                                  {task.task_name}
+                                </h3>
+                                <div className="text-sm text-gray-600 space-y-1 break-words">
+                                  <p className="flex items-center gap-2">
+                                    <GitBranch
+                                      size={16}
+                                      className="text-blue-500"
+                                    />
+                                    <span className="font-medium">
+                                      {task.project_name || "N/A"}
+                                    </span>
+                                  </p>
+                                  <p className="flex items-center gap-2">
+                                    <User
+                                      size={16}
+                                      className="text-purple-500"
+                                    />
+                                    Lead:{" "}
+                                    <span className="font-medium">
+                                      {task.team_lead_name || "N/A"}
+                                    </span>
+                                  </p>
+                                  <p className="flex items-center gap-2">
+                                    <Users
+                                      size={16}
+                                      className="text-green-500"
+                                    />
+                                    Members:{" "}
+                                    <span className="font-medium">
+                                      {task.member_names || "N/A"}
+                                    </span>
+                                  </p>
+                                </div>
+
+                                <div className="w-full bg-gray-200 rounded-full h-2.5 mt-3">
+                                  <div
+                                    className={`${getProgressColor(
+                                      task.progress
+                                    )} h-2.5 rounded-full transition-all duration-300 ease-out`}
+                                    style={{ width: `${task.progress}%` }}
+                                  ></div>
+                                </div>
+                                <p className="text-xs text-gray-500 text-right mt-1 font-mono">
+                                  {task.progress}%
+                                </p>
+                              </div>
+                            )}
+                          </Draggable>
+                        ))}
+                        {provided.placeholder}
+                      </div>
                     </div>
-
-                    <div className="w-full bg-gray-200 rounded-full h-2.5 mt-3">
-                      <div
-                        className={`${getProgressColor(
-                          task.progress
-                        )} h-2.5 rounded-full transition-all duration-300 ease-out`}
-                        style={{ width: `${task.progress}%` }}
-                      ></div>
-                    </div>
-                    <p className="text-xs text-gray-500 text-right mt-1 font-mono">
-                      {task.progress}%
-                    </p>
-                  </div>
-                )}
-              </Draggable>
-            ))}
-            {provided.placeholder}
-          </div>
-        </div>
-      )}
-    </Droppable>
-  ))}
-</div>
-
-</DragDropContext>
-
+                  )}
+                </Droppable>
+              ))}
+            </div>
+          </DragDropContext>
 
           {isModalOpen && (
             <div
@@ -550,15 +604,13 @@ const CreateTask = () => {
                 className="bg-white rounded-xl p-8 min-h-[400px] max-h-[95vh] overflow-y-auto w-full max-w-3xl shadow-2xl transform transition-all duration-300 scale-95 animate-scale-in border border-gray-100"
                 onClick={(e) => e.stopPropagation()}
               >
-              
                 <div className="flex justify-between items-center mb-6 pb-4 border-b border-gray-200">
-                  
                   <h2 className="text-3xl font-bold text-gray-900">
                     {modalMode === "add"
                       ? "Create New Task"
                       : modalMode === "edit"
-                        ? "Edit Task"
-                        : selectedTask?.task_name || "Task Details"}
+                      ? "Edit Task"
+                      : selectedTask?.task_name || "Task Details"}
                   </h2>
                   <div className="flex gap-3">
                     {modalMode === "view" && selectedTask && (
@@ -568,14 +620,20 @@ const CreateTask = () => {
                           className="p-3 rounded-full text-indigo-600 hover:bg-indigo-50 transition duration-200 group"
                           title="Edit Task"
                         >
-                          <Pencil size={22} className="group-hover:scale-110 transition-transform" />
+                          <Pencil
+                            size={22}
+                            className="group-hover:scale-110 transition-transform"
+                          />
                         </button>
                         <button
                           onClick={() => handleDelete(selectedTask.id)}
                           className="p-3 rounded-full text-red-600 hover:bg-red-50 transition duration-200 group"
                           title="Delete Task"
                         >
-                          <Trash2 size={22} className="group-hover:scale-110 transition-transform" />
+                          <Trash2
+                            size={22}
+                            className="group-hover:scale-110 transition-transform"
+                          />
                         </button>
                       </>
                     )}
@@ -584,7 +642,10 @@ const CreateTask = () => {
                       className="p-3 rounded-full text-gray-600 hover:bg-gray-100 transition duration-200 group"
                       title="Close"
                     >
-                      <X size={24} className="group-hover:rotate-90 transition-transform" />
+                      <X
+                        size={24}
+                        className="group-hover:rotate-90 transition-transform"
+                      />
                     </button>
                   </div>
                 </div>
@@ -602,8 +663,16 @@ const CreateTask = () => {
                     <p className="flex items-center gap-3 text-lg">
                       <BarChart4 size={20} className="text-orange-600" />
                       <strong>Status:</strong>{" "}
-                      <span className={`font-semibold px-3 py-1 rounded-full text-sm ${getStatusTagColorClass(selectedTask.status).replace('text-', 'bg-')} bg-opacity-10`} style={{ color: getStatusTagColorClass(selectedTask.status) }}>
-                        {taskTags.find(tag => tag.id === selectedTask.status)?.name || "N/A"}
+                      <span
+                        className={`font-semibold px-3 py-1 rounded-full text-sm ${getStatusTagColorClass(
+                          selectedTask.status
+                        ).replace("text-", "bg-")} bg-opacity-10`}
+                        style={{
+                          color: getStatusTagColorClass(selectedTask.status),
+                        }}
+                      >
+                        {taskTags.find((tag) => tag.id === selectedTask.status)
+                          ?.name || "N/A"}
                       </span>
                     </p>
                     <p className="flex items-center gap-3 text-lg">
@@ -612,7 +681,8 @@ const CreateTask = () => {
                     </p>
                     <p className="flex items-center gap-3 text-lg">
                       <Users size={20} className="text-cyan-600" />
-                      <strong>Members:</strong> {selectedTask.member_names || "N/A"}
+                      <strong>Members:</strong>{" "}
+                      {selectedTask.member_names || "N/A"}
                     </p>
                     <div>
                       <strong className="flex items-center gap-3 text-lg mb-2">
@@ -629,11 +699,13 @@ const CreateTask = () => {
                     <div className="flex justify-between text-xs text-gray-500 pt-4 border-t border-gray-100">
                       <p className="flex items-center gap-1">
                         <CalendarDays size={14} />
-                        Created: {new Date(selectedTask.created_at).toLocaleString()}
+                        Created:{" "}
+                        {new Date(selectedTask.created_at).toLocaleString()}
                       </p>
                       <p className="flex items-center gap-1">
                         <CalendarDays size={14} />
-                        Updated: {new Date(selectedTask.updated_at).toLocaleString()}
+                        Updated:{" "}
+                        {new Date(selectedTask.updated_at).toLocaleString()}
                       </p>
                     </div>
                   </div>
@@ -668,31 +740,31 @@ const CreateTask = () => {
                         styles={{
                           control: (base) => ({
                             ...base,
-                            borderColor: '#d1d5db', 
-                            boxShadow: 'none',
-                            '&:hover': {
-                              borderColor: '#a78bfa', 
+                            borderColor: "#d1d5db",
+                            boxShadow: "none",
+                            "&:hover": {
+                              borderColor: "#a78bfa",
                             },
                           }),
                           option: (base, state) => ({
                             ...base,
-                            backgroundColor: state.isFocused ? '#e0e7ff' : null, 
-                            color: '#374151', 
+                            backgroundColor: state.isFocused ? "#e0e7ff" : null,
+                            color: "#374151",
                           }),
                           multiValue: (base) => ({
                             ...base,
-                            backgroundColor: '#e0e7ff',
+                            backgroundColor: "#e0e7ff",
                           }),
                           multiValueLabel: (base) => ({
                             ...base,
-                            color: '#4338ca', 
+                            color: "#4338ca",
                           }),
                           multiValueRemove: (base) => ({
                             ...base,
-                            color: '#4338ca',
-                            '&:hover': {
-                              backgroundColor: '#a78bfa',
-                              color: 'white',
+                            color: "#4338ca",
+                            "&:hover": {
+                              backgroundColor: "#a78bfa",
+                              color: "white",
                             },
                           }),
                         }}
@@ -714,16 +786,16 @@ const CreateTask = () => {
                         styles={{
                           control: (base) => ({
                             ...base,
-                            borderColor: '#d1d5db',
-                            boxShadow: 'none',
-                            '&:hover': {
-                              borderColor: '#a78bfa',
+                            borderColor: "#d1d5db",
+                            boxShadow: "none",
+                            "&:hover": {
+                              borderColor: "#a78bfa",
                             },
                           }),
                           option: (base, state) => ({
                             ...base,
-                            backgroundColor: state.isFocused ? '#e0e7ff' : null,
-                            color: '#374151',
+                            backgroundColor: state.isFocused ? "#e0e7ff" : null,
+                            color: "#374151",
                           }),
                         }}
                       />
@@ -735,7 +807,9 @@ const CreateTask = () => {
                       </label>
                       <Select
                         options={statusOptions}
-                        value={statusOptions.find((option) => option.value === formData.status)}
+                        value={statusOptions.find(
+                          (option) => option.value === formData.status
+                        )}
                         onChange={(selected) =>
                           setFormData({ ...formData, status: selected.value })
                         }
@@ -744,16 +818,16 @@ const CreateTask = () => {
                         styles={{
                           control: (base) => ({
                             ...base,
-                            borderColor: '#d1d5db',
-                            boxShadow: 'none',
-                            '&:hover': {
-                              borderColor: '#a78bfa',
+                            borderColor: "#d1d5db",
+                            boxShadow: "none",
+                            "&:hover": {
+                              borderColor: "#a78bfa",
                             },
                           }),
                           option: (base, state) => ({
                             ...base,
-                            backgroundColor: state.isFocused ? '#e0e7ff' : null,
-                            color: '#374151',
+                            backgroundColor: state.isFocused ? "#e0e7ff" : null,
+                            color: "#374151",
                           }),
                         }}
                       />
@@ -790,31 +864,31 @@ const CreateTask = () => {
                         styles={{
                           control: (base) => ({
                             ...base,
-                            borderColor: '#d1d5db',
-                            boxShadow: 'none',
-                            '&:hover': {
-                              borderColor: '#a78bfa',
+                            borderColor: "#d1d5db",
+                            boxShadow: "none",
+                            "&:hover": {
+                              borderColor: "#a78bfa",
                             },
                           }),
                           option: (base, state) => ({
                             ...base,
-                            backgroundColor: state.isFocused ? '#e0e7ff' : null,
-                            color: '#374151',
+                            backgroundColor: state.isFocused ? "#e0e7ff" : null,
+                            color: "#374151",
                           }),
                           multiValue: (base) => ({
                             ...base,
-                            backgroundColor: '#e0e7ff',
+                            backgroundColor: "#e0e7ff",
                           }),
                           multiValueLabel: (base) => ({
                             ...base,
-                            color: '#4338ca',
+                            color: "#4338ca",
                           }),
                           multiValueRemove: (base) => ({
                             ...base,
-                            color: '#4338ca',
-                            '&:hover': {
-                              backgroundColor: '#a78bfa',
-                              color: 'white',
+                            color: "#4338ca",
+                            "&:hover": {
+                              backgroundColor: "#a78bfa",
+                              color: "white",
                             },
                           }),
                         }}

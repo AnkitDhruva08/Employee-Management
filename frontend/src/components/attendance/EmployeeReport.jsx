@@ -258,9 +258,9 @@ const EmployeeReport = ({ employees, attendanceRecords, selectedMonth, selectedY
             Daily Attendance Details
           </h4>
           {filteredRecords.length > 0 ? (
-            <div className="overflow-x-auto max-h-80 custom-scrollbar pr-2">
-              <table className="min-w-full divide-y divide-gray-200 rounded-lg overflow-hidden">
-                <thead className="bg-gray-100">
+             <div className="overflow-x-auto p-4">
+               <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
+               <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider rounded-tl-lg">Date</th>
                     <th className="px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">Check-In</th>

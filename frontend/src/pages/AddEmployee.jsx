@@ -55,7 +55,6 @@ const AddEmployee = () => {
       setQuickLinks(links.data || links);
       setDashboardData(dashboard);
       setRoles(userRoles);
-      console.log("employeeList", employeeList);
       setEmployees(employeeList.employees || []);
     } catch (error) {
       console.error("Error fetching initial data:", error);
@@ -733,7 +732,9 @@ const AddEmployee = () => {
                   value={formData.reporting_to}
                   onChange={handleChange}
                   className={`w-full px-4 py-2 bg-white border ${
-                    formErrors.reporting_to ? "border-red-500" : "border-gray-300"
+                    formErrors.reporting_to
+                      ? "border-red-500"
+                      : "border-gray-300"
                   } rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:outline-none appearance-none transition-all duration-200`}
                 >
                   <option value="">-- Select Reporting Manager --</option>

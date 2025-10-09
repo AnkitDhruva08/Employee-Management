@@ -1,4 +1,10 @@
-import React, { useEffect, useState, useRef, useCallback, useMemo } from "react";
+import React, {
+  useEffect,
+  useState,
+  useRef,
+  useCallback,
+  useMemo,
+} from "react";
 import { useParams } from "react-router-dom";
 import Header from "../components/header/Header";
 import NavigationTabs from "../components/board/NavigationTabs";
@@ -11,9 +17,12 @@ import TaskModal from "../components/board/TaskModal";
 import Swal from "sweetalert2";
 import CalendarKanbanView from "../components/board/CalendarKanbanView";
 
-
 import { BoardProvider } from "../utils/context/BoardContext";
-import { fetchKanbanColumn, fetchTasksWithFilters, fetchProjectById } from "../utils/api";
+import {
+  fetchKanbanColumn,
+  fetchTasksWithFilters,
+  fetchProjectById,
+} from "../utils/api";
 import { ChevronUp, ChevronDown, ArrowUpDown, X } from "lucide-react";
 
 const KanbanBoardContent = () => {
@@ -112,7 +121,8 @@ const KanbanBoardContent = () => {
       );
 
       const columnsData = await fetchKanbanColumn(token, id);
-      const tasksData = await fetchTasksWithFilters(token, id, cleanFilters);
+      const tasksFilteredData = await fetchTasksWithFilters(token, id, cleanFilters);
+      const tasksData = tasksFilteredData.results || [];
       const projectData = await fetchProjectById(token, id);
       setHeaderTitle(projectData.project_name);
 
@@ -217,8 +227,7 @@ const KanbanBoardContent = () => {
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () =>
-      document.removeEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   // ==================== SORTING ====================
@@ -255,13 +264,9 @@ const KanbanBoardContent = () => {
 
       if (sortColumn === "assignee") {
         aValue =
-          a.assignees && a.assignees.length > 0
-            ? a.assignees[0].username
-            : "";
+          a.assignees && a.assignees.length > 0 ? a.assignees[0].username : "";
         bValue =
-          b.assignees && b.assignees.length > 0
-            ? b.assignees[0].username
-            : "";
+          b.assignees && b.assignees.length > 0 ? b.assignees[0].username : "";
       }
 
       if (sortColumn === "priority") {
@@ -303,8 +308,8 @@ const KanbanBoardContent = () => {
     );
   };
 
-    // Check if any filters are active
-    const hasActiveFilters =
+  // Check if any filters are active
+  const hasActiveFilters =
     searchTerm ||
     selectedAssignee !== "All" ||
     selectedPriority !== "All" ||
@@ -335,18 +340,18 @@ const KanbanBoardContent = () => {
         <Header
           title={
             <div className="text-center sm:text-left">
-              <span className="block text-2xl font-bold bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-transparent bg-clip-text">
-                Project: {headerTitle}
-              </span>
-              <span className="text-sm text-blue-400 tracking-wide">
-                ✦ Kanban Board ✦
+              <span className="text-2xl text-blue-400 tracking-wide">
+                ✦ {headerTitle} ✦
               </span>
             </div>
           }
         />
 
         <main className="flex-1 overflow-x-auto mt-2 p-4">
-          <NavigationTabs activeView={activeView} setActiveView={setActiveView} />
+          <NavigationTabs
+            activeView={activeView}
+            setActiveView={setActiveView}
+          />
 
           {activeView === "List" && <TaskList tasks={getSortedTasks} />}
           {activeView === "Board" && (
@@ -370,135 +375,145 @@ const KanbanBoardContent = () => {
                 <BoardControls onClearFilters={handleClearAllFilters} />
               </div>
               {/* Active Filters Display */}
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            {hasActiveFilters && (
-                              <>
-                                <span className="text-sm text-gray-600 font-medium">
-                                  Active filters:
-                                </span>
-              
-                                {searchTerm && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-                                    Search: "{searchTerm}"
-                                    <button
-                                      onClick={() => handleRemoveFilter("search")}
-                                      className="ml-1 hover:text-blue-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {selectedAssignee !== "All" && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                                    Assignee: {selectedAssignee}
-                                    <button
-                                      onClick={() => handleRemoveFilter("assignee")}
-                                      className="ml-1 hover:text-green-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {selectedPriority !== "All" && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
-                                    Priority: {selectedPriority}
-                                    <button
-                                      onClick={() => handleRemoveFilter("priority")}
-                                      className="ml-1 hover:text-yellow-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {selectedStatus !== "All" && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
-                                    Status: {selectedStatus}
-                                    <button
-                                      onClick={() => handleRemoveFilter("status")}
-                                      className="ml-1 hover:text-purple-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {selectedWorkType !== "All" && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-indigo-100 text-indigo-800">
-                                    Work Type: {selectedWorkType}
-                                    <button
-                                      onClick={() => handleRemoveFilter("workType")}
-                                      className="ml-1 hover:text-indigo-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {selectedLabel !== "All" && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-pink-100 text-pink-800">
-                                    Label: {selectedLabel}
-                                    <button
-                                      onClick={() => handleRemoveFilter("label")}
-                                      className="ml-1 hover:text-pink-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                {(dateRange.from || dateRange.to) && (
-                                  <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-orange-100 text-orange-800">
-                                    Date:{" "}
-                                    {dateRange.from
-                                      ? new Date(dateRange.from).toLocaleDateString()
-                                      : "Any"}{" "}
-                                    -{" "}
-                                    {dateRange.to
-                                      ? new Date(dateRange.to).toLocaleDateString()
-                                      : "Any"}
-                                    <button
-                                      onClick={() => handleRemoveFilter("dateRange")}
-                                      className="ml-1 hover:text-orange-900"
-                                    >
-                                      <X size={14} />
-                                    </button>
-                                  </span>
-                                )}
-              
-                                <button
-                                  onClick={handleClearAllFilters}
-                                  className="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 hover:bg-red-50 rounded"
-                                >
-                                  Clear All
-                                </button>
-                              </>
-                            )}
-                          </div>
-              
-                          <div className="text-sm text-gray-500">
-                            {isLoading ? (
-                              <span className="animate-pulse">Loading tasks...</span>
-                            ) : (
-                              `${getSortedTasks.length} task${
-                                getSortedTasks.length !== 1 ? "s" : ""
-                              } found`
-                            )}
-                          </div>
-                        </div>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 flex-wrap">
+                  {hasActiveFilters && (
+                    <>
+                      <span className="text-sm text-gray-600 font-medium">
+                        Active filters:
+                      </span>
 
-              <KanbanBoardView setTaskModal={setTaskModal} tasks={getSortedTasks} />
+                      {searchTerm && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+                          Search: "{searchTerm}"
+                          <button
+                            onClick={() => handleRemoveFilter("search")}
+                            className="ml-1 hover:text-blue-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {selectedAssignee !== "All" && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                          Assignee: {selectedAssignee}
+                          <button
+                            onClick={() => handleRemoveFilter("assignee")}
+                            className="ml-1 hover:text-green-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {selectedPriority !== "All" && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                          Priority: {selectedPriority}
+                          <button
+                            onClick={() => handleRemoveFilter("priority")}
+                            className="ml-1 hover:text-yellow-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {selectedStatus !== "All" && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
+                          Status: {selectedStatus}
+                          <button
+                            onClick={() => handleRemoveFilter("status")}
+                            className="ml-1 hover:text-purple-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {selectedWorkType !== "All" && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-indigo-100 text-indigo-800">
+                          Work Type: {selectedWorkType}
+                          <button
+                            onClick={() => handleRemoveFilter("workType")}
+                            className="ml-1 hover:text-indigo-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {selectedLabel !== "All" && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-pink-100 text-pink-800">
+                          Label: {selectedLabel}
+                          <button
+                            onClick={() => handleRemoveFilter("label")}
+                            className="ml-1 hover:text-pink-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      {(dateRange.from || dateRange.to) && (
+                        <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-orange-100 text-orange-800">
+                          Date:{" "}
+                          {dateRange.from
+                            ? new Date(dateRange.from).toLocaleDateString()
+                            : "Any"}{" "}
+                          -{" "}
+                          {dateRange.to
+                            ? new Date(dateRange.to).toLocaleDateString()
+                            : "Any"}
+                          <button
+                            onClick={() => handleRemoveFilter("dateRange")}
+                            className="ml-1 hover:text-orange-900"
+                          >
+                            <X size={14} />
+                          </button>
+                        </span>
+                      )}
+
+                      <button
+                        onClick={handleClearAllFilters}
+                        className="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 hover:bg-red-50 rounded"
+                      >
+                        Clear All
+                      </button>
+                    </>
+                  )}
+                </div>
+
+                <div className="text-sm text-gray-500">
+                  {isLoading ? (
+                    <span className="animate-pulse">Loading tasks...</span>
+                  ) : (
+                    `${getSortedTasks.length} task${
+                      getSortedTasks.length !== 1 ? "s" : ""
+                    } found`
+                  )}
+                </div>
+              </div>
+
+              <KanbanBoardView
+                setTaskModal={setTaskModal}
+                tasks={getSortedTasks}
+              />
 
               {taskModal && (
-                <TaskModal task={taskModal} onClose={() => setTaskModal(null)} />
+                <TaskModal
+                  task={taskModal}
+                  onClose={() => setTaskModal(null)}
+                />
               )}
             </div>
           )}
 
-          {activeView === "Calendar" && <div><CalendarKanbanView/></div>}
+          {activeView === "Calendar" && (
+            <div>
+              <CalendarKanbanView />
+            </div>
+          )}
           {activeView === "Timeline" && <div>Timeline View</div>}
           {activeView === "Pages" && <div>Pages View</div>}
           {activeView === "Forms" && <div>Forms View</div>}

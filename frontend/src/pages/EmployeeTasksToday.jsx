@@ -51,7 +51,6 @@ const EmployeeTasksToday = () => {
       const dashboard = await fetchDashboard(token);
       const tags = await loadTaskTags(token);
       const allEmployees = await fetchEmployees(token);
-      console.log('allEmployees =<<<>>>', allEmployees)
       const tasks = await fecthTasks(
         token,
         filterTagId,
@@ -60,8 +59,6 @@ const EmployeeTasksToday = () => {
         filterEndDate,
         filterMonth
       );
-
-      console.log('tasks ==<>>>', tasks)
 
       setQuickLinks(dashboardLinks);
       setDashboardData(dashboard);
@@ -81,7 +78,13 @@ const EmployeeTasksToday = () => {
       return;
     }
     fetchData();
-  }, [filterTagId, filterEmployeeId, filterStartDate, filterEndDate, filterMonth]);
+  }, [
+    filterTagId,
+    filterEmployeeId,
+    filterStartDate,
+    filterEndDate,
+    filterMonth,
+  ]);
 
   const clearFilters = () => {
     setFilterTagId("");
@@ -120,7 +123,9 @@ const EmployeeTasksToday = () => {
             </h2>
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-gray-700 mb-1">Stage/Tag</label>
+                <label className="text-sm font-medium text-gray-700 mb-1">
+                  Stage/Tag
+                </label>
                 <select
                   value={filterTagId}
                   onChange={(e) => setFilterTagId(e.target.value)}
@@ -128,14 +133,18 @@ const EmployeeTasksToday = () => {
                 >
                   <option value="">All Stages/Tags</option>
                   {taskTags.map(({ id, name }) => (
-                    <option key={id} value={id}>{name}</option>
+                    <option key={id} value={id}>
+                      {name}
+                    </option>
                   ))}
                 </select>
               </div>
 
               {(roleId === 1 || roleId === 2 || isCompany) && (
                 <div className="flex flex-col">
-                  <label className="text-sm font-medium text-gray-700 mb-1">Employee</label>
+                  <label className="text-sm font-medium text-gray-700 mb-1">
+                    Employee
+                  </label>
                   <select
                     value={filterEmployeeId}
                     onChange={(e) => setFilterEmployeeId(e.target.value)}
@@ -143,14 +152,18 @@ const EmployeeTasksToday = () => {
                   >
                     <option value="">All Employees</option>
                     {employees.map(({ id, username }) => (
-                      <option key={id} value={id}>{username}</option>
+                      <option key={id} value={id}>
+                        {username}
+                      </option>
                     ))}
                   </select>
                 </div>
               )}
 
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                <label className="text-sm font-medium text-gray-700 mb-1">
+                  Start Date
+                </label>
                 <input
                   type="date"
                   value={filterStartDate}
@@ -160,7 +173,9 @@ const EmployeeTasksToday = () => {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-gray-700 mb-1">End Date</label>
+                <label className="text-sm font-medium text-gray-700 mb-1">
+                  End Date
+                </label>
                 <input
                   type="date"
                   value={filterEndDate}
@@ -170,14 +185,18 @@ const EmployeeTasksToday = () => {
               </div>
 
               <div className="flex flex-col">
-                <label className="text-sm font-medium text-gray-700 mb-1">Month</label>
+                <label className="text-sm font-medium text-gray-700 mb-1">
+                  Month
+                </label>
                 <select
                   value={filterMonth}
                   onChange={(e) => setFilterMonth(e.target.value)}
                   className="p-2 border rounded-lg"
                 >
                   {monthOptions.map((month) => (
-                    <option key={month.value} value={month.value}>{month.label}</option>
+                    <option key={month.value} value={month.value}>
+                      {month.label}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -194,9 +213,9 @@ const EmployeeTasksToday = () => {
           </div>
 
           {/* Tasks Table */}
-          <div className="overflow-x-auto">
-            <table className="min-w-full bg-white shadow rounded-lg">
-              <thead className="bg-gray-100 text-gray-600 uppercase text-sm">
+          <div className="overflow-x-auto p-4">
+                     <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
+                    <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
                 <tr>
                   <th className="py-3 px-6 text-left">Employee</th>
                   <th className="py-3 px-6 text-left">Project</th>
@@ -221,7 +240,10 @@ const EmployeeTasksToday = () => {
                     : [];
 
                   return memberNames.map((member, idx) => (
-                    <tr key={`${task.id}-member-${idx}`} className="border-b border-gray-200 hover:bg-gray-100">
+                    <tr
+                      key={`${task.id}-member-${idx}`}
+                      className="border-b border-gray-200 hover:bg-gray-100"
+                    >
                       <td className="py-3 px-6 flex items-center">
                         <div className="bg-indigo-500 text-white rounded-full w-8 h-8 flex items-center justify-center font-semibold mr-3">
                           {member
@@ -250,7 +272,6 @@ const EmployeeTasksToday = () => {
                   ));
                 })}
               </tbody>
-
             </table>
           </div>
         </main>

@@ -80,9 +80,7 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
       }
 
       setEmployees(employeesArray);
-      console.log("roleData:", roleData);
-      console.log("employeeList:", employeeList);
-      console.log("processed employees:", employeesArray);
+    
     } catch (error) {
       console.error("Error fetching data:", error);
       setRoles([]);
@@ -111,7 +109,6 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
         if (!response.ok) throw new Error("Failed to fetch employee");
 
         const emp = await response.json();
-        console.log("Employee Data:", emp);
 
         if (emp && emp.id) {
           setHeaderContent("UPDATE EMPLOYEE RECORDS");
@@ -221,7 +218,6 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
       return;
     }
 
-    console.log("Id in submit:", id);
     const method = id ? "PUT" : "POST";
     const url = id
       ? `http://localhost:8000/api/employees/${id}/`
@@ -239,7 +235,6 @@ export default function PersonalInfoForm({ onNext, onPrev }) {
 
       if (response.ok) {
         const result = await response.json();
-        console.log("Success:", result);
 
         if (isCompany) {
           Swal.fire({

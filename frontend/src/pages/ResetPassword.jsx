@@ -1,14 +1,18 @@
-import { useState } from 'react';
-import { Lock, Eye, EyeOff } from 'lucide-react';
-import Swal from 'sweetalert2';
-import { useNavigate } from 'react-router-dom';
+import { useState } from "react";
+import { Lock, Eye, EyeOff } from "lucide-react";
+import Swal from "sweetalert2";
+import { useNavigate } from "react-router-dom";
 
 const ResetPassword = () => {
   const navigate = useNavigate();
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [show, setShow] = useState({ current: false, password: false, confirm: false });
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [show, setShow] = useState({
+    current: false,
+    password: false,
+    confirm: false,
+  });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [success, setSuccess] = useState(false);
@@ -18,17 +22,22 @@ const ResetPassword = () => {
   const handleChangePassword = async (e) => {
     e.preventDefault();
     setErrors({});
-    
+
     const newErrors = {};
 
     // Validation
-    if (!currentPassword) newErrors.currentPassword = 'Current password is required';
-    if (!password) newErrors.password = 'New password is required';
-    else if (!validatePassword(password)) newErrors.password = 'Password must be at least 8 characters';
-    if (!confirmPassword) newErrors.confirmPassword = 'Confirm your new password';
-    else if (password !== confirmPassword) newErrors.confirmPassword = 'Passwords do not match';
+    if (!currentPassword)
+      newErrors.currentPassword = "Current password is required";
+    if (!password) newErrors.password = "New password is required";
+    else if (!validatePassword(password))
+      newErrors.password = "Password must be at least 8 characters";
+    if (!confirmPassword)
+      newErrors.confirmPassword = "Confirm your new password";
+    else if (password !== confirmPassword)
+      newErrors.confirmPassword = "Passwords do not match";
     if (currentPassword && password && currentPassword === password)
-      newErrors.password = 'New password must be different from current password';
+      newErrors.password =
+        "New password must be different from current password";
 
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors);
@@ -38,47 +47,50 @@ const ResetPassword = () => {
     setLoading(true);
 
     try {
-      const response = await fetch('http://localhost:8000/api/change-password/', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token')}`, // Logged-in user token
-        },
-        body: JSON.stringify({ currentPassword, password, confirmPassword }),
-      });
+      const response = await fetch(
+        "http://localhost:8000/api/change-password/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("token")}`, // Logged-in user token
+          },
+          body: JSON.stringify({ currentPassword, password, confirmPassword }),
+        }
+      );
 
       const data = await response.json();
       setLoading(false);
 
       if (response.ok) {
         Swal.fire({
-          icon: 'success',
-          title: 'Password Updated!',
-          text: data.message || 'Your password has been updated successfully.',
+          icon: "success",
+          title: "Password Updated!",
+          text: data.message || "Your password has been updated successfully.",
           timer: 2000,
           showConfirmButton: false,
         });
-        navigate('/dashboard');
+        navigate("/dashboard");
 
         // Reset form
-        setCurrentPassword('');
-        setPassword('');
-        setConfirmPassword('');
+        setCurrentPassword("");
+        setPassword("");
+        setConfirmPassword("");
         setErrors({});
       } else {
         Swal.fire({
-          icon: 'error',
-          title: 'Update Failed',
-          text: data.error || 'Could not update password. Please try again.',
+          icon: "error",
+          title: "Update Failed",
+          text: data.error || "Could not update password. Please try again.",
         });
       }
     } catch (err) {
       setLoading(false);
-      console.error('Change Password error:', err);
+      console.error("Change Password error:", err);
       Swal.fire({
-        icon: 'error',
-        title: 'Error',
-        text: 'An error occurred. Please try again later.',
+        icon: "error",
+        title: "Error",
+        text: "An error occurred. Please try again later.",
       });
     }
   };
@@ -91,10 +103,12 @@ const ResetPassword = () => {
             <Lock className="w-8 h-8 text-white" />
           </div>
           <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            {success ? 'Password Updated!' : 'Reset/Change Password'}
+            {success ? "Password Updated!" : "Reset/Change Password"}
           </h2>
           <p className="text-gray-600">
-            {success ? 'Your password has been updated successfully.' : 'Enter your current password and choose a new one.'}
+            {success
+              ? "Your password has been updated successfully."
+              : "Enter your current password and choose a new one."}
           </p>
         </div>
 
@@ -102,75 +116,113 @@ const ResetPassword = () => {
           <>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Current Password</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Current Password
+                </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
-                    type={show.current ? 'text' : 'password'}
+                    type={show.current ? "text" : "password"}
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="Enter current password"
                     className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.currentPassword ? 'border-red-500' : 'border-gray-300'
+                      errors.currentPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
                     }`}
                   />
                   <button
                     type="button"
-                    onClick={() => setShow((s) => ({ ...s, current: !s.current }))}
+                    onClick={() =>
+                      setShow((s) => ({ ...s, current: !s.current }))
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    {show.current ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {show.current ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
                   </button>
                 </div>
-                {errors.currentPassword && <p className="mt-1 text-sm text-red-600">{errors.currentPassword}</p>}
+                {errors.currentPassword && (
+                  <p className="mt-1 text-sm text-red-600">
+                    {errors.currentPassword}
+                  </p>
+                )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">New Password</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  New Password
+                </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
-                    type={show.password ? 'text' : 'password'}
+                    type={show.password ? "text" : "password"}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter new password"
                     className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.password ? 'border-red-500' : 'border-gray-300'
+                      errors.password ? "border-red-500" : "border-gray-300"
                     }`}
                   />
                   <button
                     type="button"
-                    onClick={() => setShow((s) => ({ ...s, password: !s.password }))}
+                    onClick={() =>
+                      setShow((s) => ({ ...s, password: !s.password }))
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    {show.password ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {show.password ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
                   </button>
                 </div>
-                {errors.password && <p className="mt-1 text-sm text-red-600">{errors.password}</p>}
+                {errors.password && (
+                  <p className="mt-1 text-sm text-red-600">{errors.password}</p>
+                )}
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Confirm Password</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Confirm Password
+                </label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                   <input
-                    type={show.confirm ? 'text' : 'password'}
+                    type={show.confirm ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     placeholder="Confirm new password"
                     className={`w-full pl-10 pr-12 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                      errors.confirmPassword ? 'border-red-500' : 'border-gray-300'
+                      errors.confirmPassword
+                        ? "border-red-500"
+                        : "border-gray-300"
                     }`}
                   />
                   <button
                     type="button"
-                    onClick={() => setShow((s) => ({ ...s, confirm: !s.confirm }))}
+                    onClick={() =>
+                      setShow((s) => ({ ...s, confirm: !s.confirm }))
+                    }
                     className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
                   >
-                    {show.confirm ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                    {show.confirm ? (
+                      <EyeOff className="w-5 h-5" />
+                    ) : (
+                      <Eye className="w-5 h-5" />
+                    )}
                   </button>
                 </div>
-                {errors.confirmPassword && <p className="mt-1 text-sm text-red-600">{errors.confirmPassword}</p>}
+                {errors.confirmPassword && (
+                  <p className="mt-1 text-sm text-red-600">
+                    {errors.confirmPassword}
+                  </p>
+                )}
               </div>
 
               <button
@@ -184,7 +236,7 @@ const ResetPassword = () => {
                     Updating Password...
                   </div>
                 ) : (
-                  'Update Password'
+                  "Update Password"
                 )}
               </button>
             </div>
@@ -205,7 +257,6 @@ const ResetPassword = () => {
       </div>
     </div>
   );
-}
-
+};
 
 export default ResetPassword;

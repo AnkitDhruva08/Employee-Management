@@ -34,8 +34,8 @@ const FilterSection = ({
     assignees: availableFilters.assignees || ["All"],
     statuses: availableFilters.statuses || ["All"],
     priorities: availableFilters.priorities || ["All", "High", "Medium", "Low"],
-    workTypes: availableFilters.workTypes || ["All", "Bug", "Feature", "Improvement"],
-    labels: availableFilters.labels || ["All", "Frontend", "Backend", "DevOps", "Research"],
+    // workTypes: availableFilters.workTypes || ["All", "Bug", "Feature", "Improvement"],
+    // labels: availableFilters.labels || ["All", "Frontend", "Backend", "DevOps", "Research"],
   };
 
   // Handle selecting a filter

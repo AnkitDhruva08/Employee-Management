@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from django.forms.models import model_to_dict
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
+from django.core.paginator import Paginator, EmptyPage
 from django.db import DatabaseError
 from core.models import Company, Project, Employee, Bug, Notification, KanbanColumn, KanbanTask
 from core.serializers import EmployeeProjectSerializer, ProjectSerializer, BugSerializer, KanbanColumnSerializer, KanbanTaskSerializer
@@ -321,70 +322,105 @@ class KanbanTasksViews(APIView):
 
     def get(self, request, project_id=None, column_id=None, task_id=None, *args, **kwargs):
         """
-        Fetch Kanban tasks with filters.
+        Fetch Kanban tasks with filters, role-based access, and pagination.
         """
         try:
-            # Start with active tasks
+            user = request.user
             tasks = KanbanTask.objects.filter(is_active=True)
-            
-            # Print for debugging
+            company_id = None
+            employee_data = None
+
+            # 🔍 Identify user type and access
+            if getattr(user, "is_company", False):
+                company_data = Company.objects.filter(email=user.email).first()
+                if not company_data:
+                    return Response({"detail": "Company data not found."}, status=status.HTTP_404_NOT_FOUND)
+                company_id = company_data.id
+                tasks = tasks.filter(company_id=company_id)
+
+            elif getattr(user, "is_employee", False):
+                employee_data = Employee.objects.filter(company_email=user.email).first()
+                if not employee_data:
+                    return Response({"detail": "Employee data not found."}, status=status.HTTP_404_NOT_FOUND)
+                company_id = employee_data.company_id
+
+                if employee_data.role_id in [1, 2]:  # Admin/Manager
+                    tasks = tasks.filter(company_id=company_id)
+                elif employee_data.role_id == 3:  # Regular employee
+                    tasks = tasks.filter(company_id=company_id, assignees__in=[employee_data])
+                else:
+                    return Response({"detail": "Unauthorized role."}, status=status.HTTP_403_FORBIDDEN)
+            else:
+                return Response({"detail": "Unauthorized user type."}, status=status.HTTP_403_FORBIDDEN)
+
+            # Apply filters
             print('📊 Query Params:', dict(request.query_params))
-            print('📋 GET Params:', dict(request.GET))
-            
-            # Apply common filters BEFORE project filter
             tasks = apply_common_filters(tasks, request)
-            
             print('✅ Tasks after filter:', tasks.count(), 'tasks')
 
-            # Validate and apply project filter
+            # Project filter if provided
             if project_id:
                 if not Project.objects.filter(id=project_id).exists():
-                    return Response(
-                        {"detail": f"Project with id {project_id} not found."},
-                        status=status.HTTP_404_NOT_FOUND,
-                    )
+                    return Response({"detail": f"Project with id {project_id} not found."}, status=status.HTTP_404_NOT_FOUND)
                 tasks = tasks.filter(project_id=project_id)
 
-            # Apply column filter if provided
+            # Column filter if provided
             if column_id:
                 if not KanbanColumn.objects.filter(id=column_id, is_active=True).exists():
-                    return Response(
-                        {"detail": f"Column with id {column_id} not found or inactive."},
-                        status=status.HTTP_404_NOT_FOUND,
-                    )
+                    return Response({"detail": f"Column with id {column_id} not found or inactive."}, status=status.HTTP_404_NOT_FOUND)
                 tasks = tasks.filter(column_id=column_id)
 
-            # Apply task filter if provided
+            # Task ID filter
             if task_id:
                 task = tasks.filter(id=task_id).first()
                 if not task:
-                    return Response(
-                        {"detail": f"Task with id {task_id} not found or inactive."},
-                        status=status.HTTP_404_NOT_FOUND,
-                    )
+                    return Response({"detail": f"Task with id {task_id} not found or inaccessible."}, status=status.HTTP_404_NOT_FOUND)
                 serializer = KanbanTaskSerializer(task)
                 return Response(serializer.data, status=status.HTTP_200_OK)
 
-            # Serialize and return all tasks
-            serializer = KanbanTaskSerializer(tasks, many=True)
-            print(f'📤 Returning {len(serializer.data)} tasks')
-            return Response(serializer.data, status=status.HTTP_200_OK)
+            # 🔄 Pagination
+            page = request.query_params.get('page', 1)
+            page_size = request.query_params.get('page_size', 10)
+
+            try:
+                page = int(page)
+                page_size = int(page_size)
+            except ValueError:
+                page, page_size = 1, 10
+
+            if page < 1:
+                page = 1
+            if page_size not in [10, 25, 50, 100]:
+                page_size = 10
+
+            paginator = Paginator(tasks.distinct(), page_size)
+            try:
+                paginated_tasks = paginator.page(page)
+            except EmptyPage:
+                paginated_tasks = paginator.page(paginator.num_pages)
+
+            serializer = KanbanTaskSerializer(paginated_tasks, many=True)
+            response_data = {
+                'count': paginator.count,
+                'total_pages': paginator.num_pages,
+                'current_page': page,
+                'page_size': page_size,
+                'results': serializer.data
+            }
+
+            print('📤 Returning data:', response_data)
+            return Response(response_data, status=status.HTTP_200_OK)
 
         except DatabaseError as db_err:
             print(f'❌ Database Error: {str(db_err)}')
-            return Response(
-                {"error": f"Database error: {str(db_err)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
+            return Response({"error": f"Database error: {str(db_err)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         except Exception as e:
-            print(f'❌ Unexpected Error: {str(e)}')
             import traceback
             traceback.print_exc()
-            return Response(
-                {"error": f"Unexpected error: {str(e)}"},
-                status=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            )
-        
+            print(f'❌ Unexpected Error: {str(e)}')
+            return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
 
     def post(self, request):
         """
@@ -439,11 +475,136 @@ class KanbanTasksViews(APIView):
             )
         
 
+    # def put(self, request, task_id=None):
+    #     """
+    #     Update an existing Kanban task, including assignees, priority, and comments.
+    #     """
+
+    #     if not task_id:
+    #         return Response({"detail": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #     try:
+    #         task = KanbanTask.objects.filter(id=task_id, is_active=True).first()
+    #         if not task:
+    #             return Response({"detail": f"Task with ID {task_id} not found."}, status=status.HTTP_404_NOT_FOUND)
+
+    #         user = request.user
+    #         company_id = None
+
+    #         # Permission check
+    #         if getattr(user, "is_employee", False):
+    #             try:
+    #                 employee_data = Employee.objects.get(company_email=user.email)
+    #                 role_id = employee_data.role_id
+    #                 company_id = employee_data.company_id
+
+    #                 if role_id != 1:
+    #                     return Response({"detail": "Unauthorized - insufficient role"}, status=status.HTTP_403_FORBIDDEN)
+    #             except Employee.DoesNotExist:
+    #                 return Response({"detail": "Employee data not found"}, status=status.HTTP_404_NOT_FOUND)
+
+    #         elif getattr(user, "is_company", False):
+    #             try:
+    #                 company_data = Company.objects.get(email=user.email)
+    #                 company_id = company_data.id
+    #             except Company.DoesNotExist:
+    #                 return Response({"detail": "Company data not found"}, status=status.HTTP_404_NOT_FOUND)
+    #         else:
+    #             return Response({"detail": "Unauthorized user type"}, status=status.HTTP_403_FORBIDDEN)
+
+    #         data = request.data.copy()
+    #         data["company"] = company_id
+    #         data["updated_by"] = user.id
+
+    #         # Validate status/column
+    #         if "status" in data and "column_id" in data:
+    #             column_id = data["column_id"]
+    #             if not KanbanColumn.objects.filter(id=column_id, active=True).exists():
+    #                 return Response({"detail": f"Column with ID {column_id} not found or inactive."}, status=status.HTTP_404_NOT_FOUND)
+    #             data["column"] = column_id
+
+    #         # Validate description
+    #         if "description" in data and not data["description"].strip():
+    #             return Response({"detail": "Description cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #         # Validate priority
+    #         if "priority" in data:
+    #             valid_priorities = ["low", "medium", "high"]
+    #             if data["priority"] not in valid_priorities:
+    #                 return Response({"detail": f"Invalid priority. Must be one of: {', '.join(valid_priorities)}."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #         # Validate assignee IDs
+    #         assignee_ids = data.get("assignee")
+    #         if assignee_ids is not None:
+    #             if not isinstance(assignee_ids, list):
+    #                 return Response({"detail": "Assignee must be a list of employee IDs."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #         # Validate comments (JSON array)
+    #         new_comments = data.get("comments")
+    #         print('new_comments ==<<<<>>>', new_comments)
+    #         if new_comments is not None:
+    #             if not isinstance(new_comments, list):
+    #                 return Response({"detail": "Comments must be a JSON array."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #             existing_comments = task.comments if task.comments else []
+
+    #             for comment in new_comments:
+    #                 # If comment has "id", it's a reply to an existing comment
+    #                 if "id" in comment:
+    #                     parent_comment = next((c for c in existing_comments if c["id"] == comment["id"]), None)
+    #                     if parent_comment:
+    #                         reply_obj = {
+    #                             "id": str(uuid.uuid4()),
+    #                             "text": comment.get("text", ""),
+    #                             "user_name": getattr(user, "username", str(user.id)),
+    #                             "timestamp": timezone.now().isoformat()
+    #                         }
+    #                         parent_comment.setdefault("replies", []).append(reply_obj)
+    #                 else:  # New comment
+    #                     comment_obj = {
+    #                         "id": str(uuid.uuid4()),
+    #                         "text": comment.get("text", ""),
+    #                         "user_name": getattr(user, "username", str(user.id)),
+    #                         "timestamp": timezone.now().isoformat(),
+    #                         "replies": []
+    #                     }
+    #                     existing_comments.append(comment_obj)
+
+    #             data["comments"] = existing_comments
+            
+            
+
+    #         # # Validate tags (JSON array)
+    #         # tags = data.get("tags")
+    #         # if tags is not None:
+    #         #     if not isinstance(tags, list):
+    #         #         return Response({"detail": "Tags must be a JSON array."}, status=status.HTTP_400_BAD_REQUEST)
+
+    #         # Update task atomically
+    #         with transaction.atomic():
+    #             serializer = KanbanTaskSerializer(task, data=data, partial=True)
+    #             if serializer.is_valid():
+    #                 serializer.save()
+
+    #                 # Update ManyToMany assignees if provided
+    #                 if assignee_ids is not None:
+    #                     employees = Employee.objects.filter(id__in=assignee_ids)
+    #                     task.assignee.set(employees)
+
+    #                 return Response(serializer.data, status=status.HTTP_200_OK)
+    #             else:
+    #                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+    #     except DatabaseError as db_err:
+    #         return Response({"error": f"Database error: {str(db_err)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    #     except Exception as e:
+    #         return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+    
+
     def put(self, request, task_id=None):
         """
-        Update an existing Kanban task, including assignees, priority, and comments.
+        Update an existing Kanban task and notify assigned members + admins.
         """
-
         if not task_id:
             return Response({"detail": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -455,15 +616,17 @@ class KanbanTasksViews(APIView):
             user = request.user
             company_id = None
 
+            # -------------------
             # Permission check
+            # -------------------
             if getattr(user, "is_employee", False):
                 try:
                     employee_data = Employee.objects.get(company_email=user.email)
                     role_id = employee_data.role_id
                     company_id = employee_data.company_id
 
-                    if role_id != 1:
-                        return Response({"detail": "Unauthorized - insufficient role"}, status=status.HTTP_403_FORBIDDEN)
+                    # if role_id not in [1, 2]:
+                    #     return Response({"detail": "Unauthorized - insufficient role"}, status=status.HTTP_403_FORBIDDEN)
                 except Employee.DoesNotExist:
                     return Response({"detail": "Employee data not found"}, status=status.HTTP_404_NOT_FOUND)
 
@@ -480,32 +643,35 @@ class KanbanTasksViews(APIView):
             data["company"] = company_id
             data["updated_by"] = user.id
 
-            # Validate status/column
+            # -------------------
+            # Column validation
+            # -------------------
             if "status" in data and "column_id" in data:
                 column_id = data["column_id"]
                 if not KanbanColumn.objects.filter(id=column_id, active=True).exists():
                     return Response({"detail": f"Column with ID {column_id} not found or inactive."}, status=status.HTTP_404_NOT_FOUND)
                 data["column"] = column_id
 
-            # Validate description
-            if "description" in data and not data["description"].strip():
-                return Response({"detail": "Description cannot be empty."}, status=status.HTTP_400_BAD_REQUEST)
-
-            # Validate priority
+            # -------------------
+            # Priority validation
+            # -------------------
             if "priority" in data:
                 valid_priorities = ["low", "medium", "high"]
                 if data["priority"] not in valid_priorities:
                     return Response({"detail": f"Invalid priority. Must be one of: {', '.join(valid_priorities)}."}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Validate assignee IDs
+            # -------------------
+            # Assignee validation
+            # -------------------
             assignee_ids = data.get("assignee")
             if assignee_ids is not None:
                 if not isinstance(assignee_ids, list):
                     return Response({"detail": "Assignee must be a list of employee IDs."}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Validate comments (JSON array)
+            # -------------------
+            # Handle comments
+            # -------------------
             new_comments = data.get("comments")
-            print('new_comments ==<<<<>>>', new_comments)
             if new_comments is not None:
                 if not isinstance(new_comments, list):
                     return Response({"detail": "Comments must be a JSON array."}, status=status.HTTP_400_BAD_REQUEST)
@@ -513,8 +679,7 @@ class KanbanTasksViews(APIView):
                 existing_comments = task.comments if task.comments else []
 
                 for comment in new_comments:
-                    # If comment has "id", it's a reply to an existing comment
-                    if "id" in comment:
+                    if "id" in comment:  # reply
                         parent_comment = next((c for c in existing_comments if c["id"] == comment["id"]), None)
                         if parent_comment:
                             reply_obj = {
@@ -524,7 +689,7 @@ class KanbanTasksViews(APIView):
                                 "timestamp": timezone.now().isoformat()
                             }
                             parent_comment.setdefault("replies", []).append(reply_obj)
-                    else:  # New comment
+                    else:  # new comment
                         comment_obj = {
                             "id": str(uuid.uuid4()),
                             "text": comment.get("text", ""),
@@ -535,35 +700,96 @@ class KanbanTasksViews(APIView):
                         existing_comments.append(comment_obj)
 
                 data["comments"] = existing_comments
-            
-            
 
-            # # Validate tags (JSON array)
-            # tags = data.get("tags")
-            # if tags is not None:
-            #     if not isinstance(tags, list):
-            #         return Response({"detail": "Tags must be a JSON array."}, status=status.HTTP_400_BAD_REQUEST)
-
-            # Update task atomically
+            # -------------------
+            # Update task
+            # -------------------
             with transaction.atomic():
                 serializer = KanbanTaskSerializer(task, data=data, partial=True)
-                if serializer.is_valid():
-                    serializer.save()
-
-                    # Update ManyToMany assignees if provided
-                    if assignee_ids is not None:
-                        employees = Employee.objects.filter(id__in=assignee_ids)
-                        task.assignee.set(employees)
-
-                    return Response(serializer.data, status=status.HTTP_200_OK)
-                else:
+                if not serializer.is_valid():
                     return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+
+                updated_task = serializer.save()
+
+                # Update assignees if provided
+                new_assignees = []
+                if assignee_ids is not None:
+                    employees = Employee.objects.filter(id__in=assignee_ids)
+                    updated_task.assignee.set(employees)
+                    new_assignees = list(employees)
+
+                # -------------------
+                # Notification logic
+                # -------------------
+
+                # Identify all admin users (role_id 1 and 2)
+                admin_employees = Employee.objects.filter(company_id=company_id, role_id__in=[1, 2])
+
+                # Deduplicate users
+                notify_users = set()
+                for emp in new_assignees + list(admin_employees):
+                    if emp.user:
+                        notify_users.add(emp.user)
+
+                # Messages
+                message_for_assignment = f"You have been assigned to task: '{updated_task.title}' by {user.username}."
+                message_for_update = f"Task '{updated_task.title}' was updated by {user.username}."
+                comment_message = f"New comment added to task '{updated_task.title}' by {user.username}."
+
+                # Notify assignees for assignment
+                for emp in new_assignees:
+                    if emp.user:
+                        Notification.objects.create(
+                            user=emp.user,
+                            message=message_for_assignment,
+                            notification_type="task",
+                            url=f"/kanban-board/{updated_task.id}/"
+                        )
+                        send_to_kafka('notifications', {
+                            "user_id": emp.user.id,
+                            "message": message_for_assignment,
+                            "type": "task",
+                            "url": f"/kanban-board/{updated_task.project_id}/"
+                        })
+
+                # Notify admins for task update
+                for admin_emp in admin_employees:
+                    if admin_emp.user:
+                        Notification.objects.create(
+                            user=admin_emp.user,
+                            message=message_for_update,
+                            notification_type="task",
+                            url=f"/kanban-board/{updated_task.project_id}/"
+                        )
+                        send_to_kafka('notifications', {
+                            "user_id": admin_emp.user.id,
+                            "message": message_for_update,
+                            "type": "task",
+                            "url": f"/kanban-board/{updated_task.project_id}/"
+                        })
+
+                # Notify all assignees + admins if comments added
+                if new_comments:
+                    for emp_user in notify_users:
+                        Notification.objects.create(
+                            user=emp_user,
+                            message=comment_message,
+                            notification_type="task",
+                            url=f"/task-dashboard/{updated_task.id}/"
+                        )
+                        send_to_kafka('notifications', {
+                            "user_id": emp_user.id,
+                            "message": comment_message,
+                            "type": "task",
+                            "url": f"/task-dashboard/{updated_task.id}/"
+                        })
+
+                return Response(serializer.data, status=status.HTTP_200_OK)
 
         except DatabaseError as db_err:
             return Response({"error": f"Database error: {str(db_err)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         except Exception as e:
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-        
 
     def delete(self, request, task_id=None):
         """

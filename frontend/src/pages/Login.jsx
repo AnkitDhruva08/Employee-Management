@@ -47,7 +47,6 @@ const Login = () => {
       });
 
       const data = await response.json();
-      console.log("data ===<<>>", data);
 
       if (data.status === 200 && data.tokens?.access) {
         localStorage.setItem("token", data.tokens.access);

@@ -127,6 +127,7 @@ class ProjectManagement(APIView):
         print('user_details user name ==<<>', user_details.username)
         company_id = None
 
+        # 1️⃣ Identify user type and company
         if hasattr(user_details, 'is_employee') and user_details.is_employee:
             try:
                 employee_data = Employee.objects.get(company_email=user_details.email)
@@ -144,13 +145,25 @@ class ProjectManagement(APIView):
             return Response({"detail": "Unauthorized user type"}, status=status.HTTP_403_FORBIDDEN)
 
         try:
+            # 2️⃣ Prevent duplicate project names (case-insensitive, per company)
+            project_name = request.data.get('project_name', '').strip()
+            if Project.objects.filter(
+                Q(company_id=company_id) & Q(project_name__iexact=project_name)
+            ).exists():
+                return Response(
+                    {"detail": f"A project named '{project_name}' already exists for this company."},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+
+            # 3️⃣ Parse boolean
             design_available = request.data.get('designAvailable', False)
             if isinstance(design_available, str):
                 design_available = design_available.lower() == 'true'
 
+            # 4️⃣ Create project
             project = Project.objects.create(
                 company_id=company_id,
-                project_name=request.data.get('project_name'),
+                project_name=project_name,
                 description=request.data.get('description'),
                 start_date=request.data.get('startDate'),
                 end_date=request.data.get('endDate'),
@@ -163,12 +176,14 @@ class ProjectManagement(APIView):
                 updated_by=user_details,
             )
 
+            # 5️⃣ Handle file uploads
             if request.FILES.get('srsFile') and request.FILES['srsFile'].name != 'null':
                 project.srs_file = request.FILES['srsFile']
             if request.FILES.get('wireframeFile') and request.FILES['wireframeFile'].name != 'null':
                 project.wireframe_file = request.FILES['wireframeFile']
             project.save()
 
+            # 6️⃣ Assign employees
             assigned_to_raw = request.data.getlist('assignedTo') or request.data.getlist('assignedTo[]')
             if assigned_to_raw:
                 assigned_to_ids = [int(item) for item in assigned_to_raw if item.isdigit()]
@@ -180,22 +195,23 @@ class ProjectManagement(APIView):
                     if emp.user:
                         print(f"✅ Sending notification to {emp.company_email} for project '{project.project_name}'")
                         send_to_kafka('notifications', {
-                        "user_id": emp.user.id,
-                        "message": f"You have been assigned to project: '{project.project_name}' by {user_data.username}",
-                        "type": "project",
-                        "url": f"/projects/{project.id}/"
-                    })
-                        print(f"✅ Notification sent to {emp.company_email}")
+                            "user_id": emp.user.id,
+                            "message": f"You have been assigned to project: '{project.project_name}' by {user_data.username}",
+                            "type": "project",
+                            "url": f"/projects/{project.id}/"
+                        })
                     else:
                         print(f"⚠️ Skipping {emp.company_email} — No linked User object.")
-                
 
             serializer = ProjectSerializer(project)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
         except Exception as e:
             print("Error creating project:", e)
-            return Response({"detail": "Internal Server Error", "error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(
+                {"detail": "Internal Server Error", "error": str(e)},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
 
 # function to update project
     def put(self, request, pk):

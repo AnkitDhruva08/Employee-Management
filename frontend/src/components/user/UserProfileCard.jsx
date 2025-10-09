@@ -66,7 +66,6 @@ export default function UserProfilePage() {
     const fetchData = async () => {
       try {
         const profileData = await fetchUserProfile(token);
-        console.log("profileData ==<<<>>", profileData);
         setUserProfile(profileData.data || profileData);
         setRoleName(profileData.role_name);
         setLoading(false);
@@ -90,14 +89,11 @@ export default function UserProfilePage() {
 
   if (userProfile) {
     if (isCompany) {
-      console.log("yes its a company");
       // Company case
       const rawPath = userProfile?.profile_image;
-      console.log('rawPath ==<<>>', rawPath);
 
       if (rawPath) {
         displayImageUrl = getImageUrl(rawPath);
-        console.log('displayImageUrl ==<<>>', displayImageUrl);
       }
 
       profileName = userProfile.company_name || "Company";

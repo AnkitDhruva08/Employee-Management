@@ -21,6 +21,7 @@ import * as XLSX from "xlsx";
 import { saveAs } from "file-saver";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import Input from "../components/input/Input";
+import BugAnalytics from "../components/BugAnalytics";
 
 const statusColors = {
   Open: "bg-red-500",
@@ -516,7 +517,6 @@ const BugTracker = () => {
   const openModal = (mode, bug) => {
     setModalMode(mode);
     setSelectedBug(bug);
-    console.log("bug ==<<>", bug);
     if ((mode === "edit" || mode === "view") && bug) {
       setFormData({
         title: bug.title,
@@ -561,156 +561,218 @@ const BugTracker = () => {
       </aside>
 
       <div className="flex-1 flex flex-col">
-        <Header title="Bug Tracker" />
+        <Header
+          title={
+            <div className="text-center sm:text-left">
+              <span className="block text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-purple-600">
+                Bug Tracker Reports
+              </span>
+              <span className="block text-sm text-gray-600 mt-1">
+                Track, manage, and resolve issues efficiently
+              </span>
+            </div>
+          }
+        />
 
-        <main className="flex-1  p-6 space-y-6">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => openModal("add", null)}
-              className="ml-auto px-4 py-2 bg-blue-600 text-white rounded"
-            >
-              Add Bug
-            </button>
-
-            <button
-              onClick={() => exportToExcel(bugs)}
-              className="ml-4 px-4 py-2 bg-green-600 text-white rounded"
-            >
-              Export to Excel
-            </button>
-          </div>
-          {/* Filters & Buttons */}
-          <div className="flex flex-col lg:flex-row justify-between gap-4">
-            <Select
-              className="w-full lg:w-1/3"
-              options={projects.map((p) => ({
-                value: p.id,
-                label: p.project_name,
-              }))}
-              onChange={(opt) => setSelectedProjectId(opt?.value)}
-              isClearable
-              placeholder="Filter by Project"
-            />
-            <Select
-              className="w-full lg:w-1/4"
-              options={statusOptions}
-              onChange={setStatusFilter}
-              isClearable
-              placeholder="Filter by Status"
-            />
-            <Select
-              className="w-full lg:w-1/4"
-              options={priorityOptions}
-              onChange={setPriorityFilter}
-              isClearable
-              placeholder="Filter by Priority"
-            />
-          </div>
-
-          {/* Analytics */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-            {Object.entries(statusCounts).map(([status, count]) => (
-              <div
-                key={status}
-                className={`rounded-lg text-white p-4 font-semibold ${statusColors[status]}`}
-              >
-                {status}: {count}
+        <main className="flex-1 p-6 space-y-6 overflow-y-auto">
+          {/* Analytics Section */}
+          <BugAnalytics bugs={bugs} />
+          {/* Filter Section */}
+          <div className="bg-white/80 backdrop-blur-sm p-6 rounded-3xl shadow-xl border border-indigo-100 mt-6">
+            {/* Header */}
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b bg-[#2b4d76] p-4 rounded-xl">
+              <div className="p-2 bg-[#2b4d76] rounded-xl">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+                </svg>
               </div>
-            ))}
+              <h2 className="text-2xl font-bold text-white/90">Bugs Filters</h2>
+            </div>
+
+            {/* Filter Fields */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+              {/* Project Filter */}
+              <div className="flex flex-col group">
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-indigo-500 rounded-full"></span>
+                  Filter by Project
+                </label>
+                <Select
+                  options={projects.map((p) => ({
+                    value: p.id,
+                    label: p.project_name,
+                  }))}
+                  onChange={(opt) => setSelectedProjectId(opt?.value || null)}
+                  isClearable
+                  placeholder="Select Project"
+                />
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex flex-col group">
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                  Filter by Status
+                </label>
+                <Select
+                  options={statusOptions}
+                  onChange={setStatusFilter}
+                  isClearable
+                  placeholder="Select Status"
+                />
+              </div>
+
+              {/* Priority Filter */}
+              <div className="flex flex-col group">
+                <label className="text-sm font-semibold text-gray-700 mb-2 flex items-center gap-2">
+                  <span className="w-2 h-2 bg-red-500 rounded-full"></span>
+                  Filter by Priority
+                </label>
+                <Select
+                  options={priorityOptions}
+                  onChange={setPriorityFilter}
+                  isClearable
+                  placeholder="Select Priority"
+                />
+              </div>
+            </div>
           </div>
 
-          <div className="border border-gray-300 rounded overflow-hidden">
-            <div className="max-h-[400px] overflow-y-auto">
-              <table className="min-w-full border-collapse table-fixed text-sm">
-                {/* Table Header */}
-                <thead className="bg-blue-200 sticky top-0">
-                  <tr>
-                    <th className="p-3 border border-gray-300 w-16">Index</th>
-                    <th className="p-3 border border-gray-300">Title</th>
-                    <th className="p-3 border border-gray-300">Status</th>
-                    <th className="p-3 border border-gray-300">Priority</th>
-                    <th className="p-3 border border-gray-300">Assigned To</th>
-                    <th className="p-3 border border-gray-300">Project</th>
-                    <th className="p-3 border border-gray-300">Created</th>
-                    <th className="p-3 border border-gray-300">Actions</th>
-                  </tr>
-                </thead>
+          {/* Bugs Table Section */}
+          <div className="mx-4 bg-[#2b4d76] text-white px-6 py-5 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 rounded-xl mt-6 shadow-lg">
+            {/* Title Section */}
+            <h2 className="text-2xl font-bold flex items-center gap-2">Bugs</h2>
 
-                {/* Table Body */}
-                <tbody>
-                  {bugs.length === 0 ? (
-                    <tr>
-                      <td colSpan="8" className="text-center p-4 text-gray-500">
-                        No bug reports found.
+            {/* Right Section */}
+            <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto items-start sm:items-center">
+              {/* Add Bugs and Export Excel Button */}
+
+              <button
+                onClick={() => openModal("add", null)}
+                className="bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 whitespace-nowrap"
+              >
+                Add Bug
+              </button>
+
+              <button
+                onClick={() => exportToExcel(bugs)}
+                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 whitespace-nowrap"
+              >
+                Export to Excel
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto p-4">
+            <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
+              {/* Table Header */}
+              <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
+                <tr>
+                  <th className="p-3 border text-left">
+                    Index
+                  </th>
+                  <th className="p-3 border text-left">
+                    Title
+                  </th>
+                  <th className="p-3 border text-left">
+                    Status
+                  </th>
+                  <th className="p-3 border text-left">
+                    Priority
+                  </th>
+                  <th className="p-3 border text-left">
+                    Assigned To
+                  </th>
+                  <th className="p-3 border text-left">
+                    Project
+                  </th>
+                  <th className="p-3 border text-left">
+                    Created
+                  </th>
+                  <th className="p-3 border text-left">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+
+              {/* Table Body */}
+              <tbody>
+                {bugs.length === 0 ? (
+                  <tr>
+                    <td colSpan="8" className="text-center p-4 text-gray-500">
+                      No bug reports found.
+                    </td>
+                  </tr>
+                ) : (
+                  bugs.map((bug, index) => (
+                    <tr key={bug.id} className="border-b hover:bg-gray-50">
+                      <td className="p-3 border border-gray-300 w-16">
+                        #{index + 1}
+                      </td>
+                      <td className="p-3 border border-gray-300 font-medium text-gray-800">
+                        {bug.title}
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        <span
+                          className={`px-2 py-1 text-white text-xs font-semibold whitespace-nowrap ${
+                            statusColors[bug.status]
+                          }`}
+                        >
+                          {bug.status}
+                        </span>
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        <span
+                          className={`px-2 py-1 text-white text-xs font-semibold ${
+                            priorityColors[bug.priority]
+                          }`}
+                        >
+                          {bug.priority}
+                        </span>
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        {bug.assigned_to_name || "Unassigned"}
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        {bug.project_name}
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        {new Date(bug.created).toLocaleDateString()}
+                      </td>
+                      <td className="p-3 border border-gray-300">
+                        <div className="flex items-center space-x-2">
+                          <button
+                            onClick={() => openModal("view", bug)}
+                            className="text-blue-600 hover:text-blue-800"
+                            title="View"
+                          >
+                            <Eye size={18} />
+                          </button>
+                          <button
+                            onClick={() => openModal("edit", bug)}
+                            className="text-green-600 hover:text-green-800"
+                            title="Edit"
+                          >
+                            <Pencil size={18} />
+                          </button>
+                          <button
+                            onClick={() => handleDelete(bug.id)}
+                            className="text-red-600 hover:text-red-800"
+                            title="Delete"
+                          >
+                            <Trash2 size={18} />
+                          </button>
+                        </div>
                       </td>
                     </tr>
-                  ) : (
-                    bugs.map((bug, index) => (
-                      <tr key={bug.id} className="border-b hover:bg-gray-50">
-                        <td className="p-3 border border-gray-300 w-16">
-                          #{index + 1}
-                        </td>
-                        <td className="p-3 border border-gray-300 font-medium text-gray-800">
-                          {bug.title}
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          <span
-                            className={`px-2 py-1 text-white text-xs font-semibold whitespace-nowrap ${
-                              statusColors[bug.status]
-                            }`}
-                          >
-                            {bug.status}
-                          </span>
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          <span
-                            className={`px-2 py-1 text-white text-xs font-semibold ${
-                              priorityColors[bug.priority]
-                            }`}
-                          >
-                            {bug.priority}
-                          </span>
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          {bug.assigned_to_name || "Unassigned"}
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          {bug.project_name}
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          {new Date(bug.created).toLocaleDateString()}
-                        </td>
-                        <td className="p-3 border border-gray-300">
-                          <div className="flex items-center space-x-2">
-                            <button
-                              onClick={() => openModal("view", bug)}
-                              className="text-blue-600 hover:text-blue-800"
-                              title="View"
-                            >
-                              <Eye size={18} />
-                            </button>
-                            <button
-                              onClick={() => openModal("edit", bug)}
-                              className="text-green-600 hover:text-green-800"
-                              title="Edit"
-                            >
-                              <Pencil size={18} />
-                            </button>
-                            <button
-                              onClick={() => handleDelete(bug.id)}
-                              className="text-red-600 hover:text-red-800"
-                              title="Delete"
-                            >
-                              <Trash2 size={18} />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
         </main>
       </div>
@@ -738,13 +800,17 @@ const BugTracker = () => {
 
               {/* Helpers */}
               {(() => {
-                const isReadOnly = modalMode === "view" ;
+                const isReadOnly = modalMode === "view";
 
                 return (
                   <>
                     {/* Title */}
-                    <Input
-                      label="Title"
+                    <label className="block font-medium mb-1">
+                      Title <span className="text-red-700"> * </span>
+                    </label>
+                    <input
+                      type="text"
+                      className="w-full border border-gray-300 rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                       name="title"
                       value={formData.title}
                       onChange={(e) =>
@@ -756,7 +822,7 @@ const BugTracker = () => {
                     {/* Project */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Project *
+                        Project <span className="text-red-700"> * </span>
                       </label>
                       <Select
                         options={projects.map((p) => ({
@@ -785,7 +851,9 @@ const BugTracker = () => {
 
                     {/* Status */}
                     <div>
-                      <label className="block font-medium mb-1">Status *</label>
+                      <label className="block font-medium mb-1">
+                        Status <span className="text-red-700"> * </span>{" "}
+                      </label>
                       <Select
                         options={statusOptions}
                         value={
@@ -796,7 +864,7 @@ const BugTracker = () => {
                         onChange={(opt) =>
                           setFormData({ ...formData, status: opt?.value || "" })
                         }
-                        isDisabled={modalMode === "view"} 
+                        isDisabled={modalMode === "view"}
                         placeholder="Select Status"
                       />
                     </div>
@@ -804,7 +872,7 @@ const BugTracker = () => {
                     {/* Priority */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Priority *
+                        Priority <span className="text-red-700"> * </span>
                       </label>
                       <Select
                         options={priorityOptions}
@@ -827,7 +895,7 @@ const BugTracker = () => {
                     {/* Assigned To */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Assigned To
+                        Assigned To <span className="text-red-700"> * </span>
                       </label>
                       <Select
                         options={
@@ -854,7 +922,7 @@ const BugTracker = () => {
                     {/* Description */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Description
+                        Description <span className="text-red-700"> * </span>
                       </label>
                       <CkEditor
                         value={formData.description}
@@ -905,8 +973,7 @@ const BugTracker = () => {
                         </button>
 
                         {/* Role 3 (Dev) can only update, not add */}
-                        {(modalMode === "add" ) ||
-                        modalMode === "edit" ? (
+                        {modalMode === "add" || modalMode === "edit" ? (
                           <button
                             onClick={
                               modalMode === "add"

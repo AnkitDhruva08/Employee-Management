@@ -72,21 +72,22 @@ const Header = ({ title }) => {
 
   if (error) return <div className="text-red-600 text-center">{error}</div>;
   if (!userData) return <div className="text-center">Loading...</div>;
-
   const role = userData?.role;
   const isCompany = userData?.is_company;
   const isSuperUser = userData?.is_superuser;
+  const employee = userData?.employee_details?.[0];
+  
   const displayName = isSuperUser
-    ? "Superuser"
+    ? userData?.username || "SuperUser"
     : userData?.role_id === 1
     ? userData?.designation || "Admin"
     : userData?.role_id === 2
     ? userData?.designation || "HR"
     : userData?.role_id === 3
-    ? userData?.designation 
+    ? employee?.designation || `${employee?.first_name || ""} ${employee?.last_name || ""}`.trim() || "Employee"
     : isCompany
     ? userData?.company
-    : userData?.employee_details?.[0]?.first_name || "User";
+    : "User";
 
   const email = userData?.email || "example@example.com";
   const firstLetter = displayName?.charAt(0)?.toUpperCase();
@@ -162,7 +163,7 @@ const Header = ({ title }) => {
         >
           <div className="text-right hidden sm:block">
             <h4 className="font-semibold text-gray-800">
-              {role} || {displayName}
+               {displayName} || {role} 
             </h4>
             <p className="text-sm text-gray-500">{email}</p>
           </div>

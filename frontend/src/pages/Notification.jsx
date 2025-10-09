@@ -37,64 +37,63 @@ const Notification = () => {
     ? "Admin Notification Dashboard"
     : "Notification Dashboard";
 
-    useEffect(() => {
-      const fetchLinks = async () => {
-        try {
-          if (!isSuperUser) {
-            const links = await fetchDashboardLink(token);
-            setQuickLinks(links.data || links);
-          }
-          const empDashboard = await fetchDashboard(token);
-          setDashboardData(empDashboard);
-        } catch (err) {
-          console.error("Error fetching dashboard:", err);
-          localStorage.removeItem("token");
-          sessionStorage.clear();
-          navigate("/login");
+  useEffect(() => {
+    const fetchLinks = async () => {
+      try {
+        if (!isSuperUser) {
+          const links = await fetchDashboardLink(token);
+          setQuickLinks(links.data || links);
         }
-      };
-    
-      const loadNotifications = async () => {
-        setLoading(true);
-        setError(null);
-    
-        try {
-          if (id) {
-            const detail = await fetchNotificationById(token, id);
-            setNotificationDetail(detail);
-    
-            await fetch(
-              `http://localhost:8000/api/notifications/${id}/mark-read/`,
-              {
-                method: "POST",
-                headers: {
-                  Authorization: `Bearer ${token}`,
-                  "Content-Type": "application/json",
-                },
-              }
-            );
-    
-            setNotifications((prev) =>
-              prev.map((n) =>
-                n.id === parseInt(id) ? { ...n, is_read: true } : n
-              )
-            );
-          } else {
-            const data = await fetchNotifications(token);
-            setNotifications(data);
-          }
-        } catch (err) {
-          console.error("Error loading notifications:", err);
-          setError("Failed to load notifications.");
-        } finally {
-          setLoading(false);
+        const empDashboard = await fetchDashboard(token);
+        setDashboardData(empDashboard);
+      } catch (err) {
+        console.error("Error fetching dashboard:", err);
+        localStorage.removeItem("token");
+        sessionStorage.clear();
+        navigate("/login");
+      }
+    };
+
+    const loadNotifications = async () => {
+      setLoading(true);
+      setError(null);
+
+      try {
+        if (id) {
+          const detail = await fetchNotificationById(token, id);
+          setNotificationDetail(detail);
+
+          await fetch(
+            `http://localhost:8000/api/notifications/${id}/mark-read/`,
+            {
+              method: "POST",
+              headers: {
+                Authorization: `Bearer ${token}`,
+                "Content-Type": "application/json",
+              },
+            }
+          );
+
+          setNotifications((prev) =>
+            prev.map((n) =>
+              n.id === parseInt(id) ? { ...n, is_read: true } : n
+            )
+          );
+        } else {
+          const data = await fetchNotifications(token);
+          setNotifications(data);
         }
-      };
-    
-      loadNotifications();
-      fetchLinks();
-    }, [id, token, isSuperUser, navigate]);
-    
+      } catch (err) {
+        console.error("Error loading notifications:", err);
+        setError("Failed to load notifications.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadNotifications();
+    fetchLinks();
+  }, [id, token, isSuperUser, navigate]);
 
   if (loading) {
     return (

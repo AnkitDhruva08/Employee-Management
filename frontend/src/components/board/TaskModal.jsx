@@ -82,19 +82,20 @@ const TaskModal = ({ task, modalRef }) => {
       setEmployeeList(employees || []);
 
       const taskData = await fetchKanbanTaskById(token, taskId);
-      setDescription(taskData[0].description || "");
-      setTitle(taskData[0].title || "");
-      setPriority(taskData[0].priority || "medium");
-      setDueDate(taskData[0].due_date?.slice(0, 10) || "");
+      console.log('taskData ==<<<>>', taskData)
+      setDescription(taskData.description || "");
+      setTitle(taskData.title || "");
+      setPriority(taskData.priority || "medium");
+      setDueDate(taskData.due_date?.slice(0, 10) || "");
 
-      setAssignee(taskData[0].assignee || []);
-      setTags(taskData[0].tags || []);
-      setCreatedBy(taskData[0].created_by_name || "");
-      setCreatedAt(taskData[0].created_at || "");
-      setUpdatedAt(taskData[0].updated_at || "");
-      setCommentsData(taskData[0].comments || []);
+      setAssignee(taskData.assignee || []);
+      setTags(taskData.tags || []);
+      setCreatedBy(taskData.created_by_name || "");
+      setCreatedAt(taskData.created_at || "");
+      setUpdatedAt(taskData.updated_at || "");
+      setCommentsData(taskData.comments || []);
 
-      setUpdatedBy(taskData[0].updated_by_name || "");
+      setUpdatedBy(taskData.updated_by_name || "");
 
       // Setup statusOptions from columns
       const options = columnsData.map((col) => ({

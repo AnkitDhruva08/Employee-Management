@@ -6,7 +6,7 @@ from core.views.common_views import TagListCreateView, get_user_avatar
 from core.utils.drop_down_utils import EmployeeDropDownView, ProjectDropDownView
 from core.views.role_views import RoleViews
 from core.views.employee_views import CurrentEmployeeView, EmployeeReportingDropDown, EmployeeViewSet, EmployeeProfileViewSet, EmployeeFormViews, EmployeeBankDetailsView, NomineeDetailsView, EmployeeDocumentUploadView, EmployeeEmergencyContactView, ProfileImageUploadView
-from core.views.leave_views import LeaveRequestViewSet
+from core.views.leave_views import LeaveRequestViewSet, LeaveTypeAPIView, EmployeeLeaveRequestView, EmployeeLeaveSummaryView
 from core.views.employee_report_views import EmployeePDFReportView
 from core.views.event_views import EventViewSet
 from core.views.auth_views import LoginLogoutView, CompanyRegisterView, ForgotPasswordView, ChangePasswordView
@@ -43,7 +43,8 @@ urlpatterns = [
     path('register/', CompanyRegisterView.as_view(), name='company-register'),
 
 
-    # Employee Dashboard
+    # dashboard 
+    path('dashboard/',DashboardView.as_view(), name='dashboard'),
     path('dashboard-link/', DashboardLinkViewSet.as_view(), name='dashboard-link'),
     # ADD Empolyees
     path('reporting-employees/', EmployeeReportingDropDown.as_view(), name='reporting-employee'),
@@ -66,8 +67,7 @@ urlpatterns = [
     path('current-user-profile/', CurrentEmployeeView.as_view(), name='current-user-profile'),
 
 
-    # dashboard 
-    path('dashboard/',DashboardView.as_view(), name='dashboard'),
+    
     # Employee Bank Details
     path('employee-bank-details/', EmployeeBankDetailsView.as_view(), name='employee-bank-details'),
     path('employee-bank-details/<int:pk>/', EmployeeBankDetailsView.as_view(), name='employee-bank-detail'),
@@ -172,6 +172,11 @@ urlpatterns = [
     path("kanban-tasks/project/<int:project_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-project"),
     path("kanban-tasks/task/<int:task_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-project"),
     path("kanban-tasks/column/<int:column_id>/", KanbanTasksViews.as_view(), name="kanban-tasks-by-column"),
+
+    # url for leave tyepes
+    path('leave-types/', LeaveTypeAPIView.as_view(), name='leave-types'),
+    path('leave-requests-deatails/', EmployeeLeaveRequestView.as_view(), name='leave-request-detail'),
+    path('leave-balance-deatails/', EmployeeLeaveSummaryView.as_view(), name='leave-balance-deatails'),
 ]
 
 if settings.DEBUG is True:

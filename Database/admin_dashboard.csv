@@ -7,4 +7,4 @@
 7,Attendance Overview,/attendance-module,red,FaUserPlus,t
 10,Apply Leave,/leave-details,red,FaCalendarAlt,t
 8,Projects,/projects,indigo,FaProjectDiagram,f
-9,Create Tasks,/create-task,blue,FaTasks,f
+9,Tasks Dashboard,/task-dashboard,blue,FaTasks,t

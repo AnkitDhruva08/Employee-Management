@@ -109,7 +109,8 @@ const TaskList = () => {
       );
 
       const columnsData = await fetchKanbanColumn(token, id);
-      const tasksData = await fetchTasksWithFilters(token, id, cleanFilters);
+      const tasksFilteredData = await fetchTasksWithFilters(token, id, cleanFilters);
+      const tasksData = tasksFilteredData.results || [];
 
       const sortedColumns = columnsData
         .slice()

@@ -1,12 +1,11 @@
-import { useState } from 'react';
-import { Mail, ArrowLeft } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import Swal from 'sweetalert2';
-
+import { useState } from "react";
+import { Mail, ArrowLeft } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
 
 const ForgetPassword = () => {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({});
   const [sent, setSent] = useState(false);
@@ -16,26 +15,29 @@ const ForgetPassword = () => {
   const handleSendResetLink = async (e) => {
     e.preventDefault();
     setErrors({});
-  
+
     // Basic validation
     if (!email) return setErrors({ email: "Email is required" });
-    if (!validateEmail(email)) return setErrors({ email: "Please enter a valid email" });
-  
+    if (!validateEmail(email))
+      return setErrors({ email: "Please enter a valid email" });
+
     setLoading(true); // Optional: show loading spinner
-  
+
     try {
-      const response = await fetch("http://localhost:8000/api/forgot-password/", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ email }),
-      });
-  
+      const response = await fetch(
+        "http://localhost:8000/api/forgot-password/",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email }),
+        }
+      );
+
       const data = await response.json();
-      console.log('data ==<<>>', data)
       setLoading(false);
-  
+
       if (response.ok) {
         // Success notification
         await Swal.fire({
@@ -45,8 +47,7 @@ const ForgetPassword = () => {
           timer: 2000,
           showConfirmButton: false,
         });
-        navigate('/login')
-
+        navigate("/login");
       } else {
         // Error from backend
         Swal.fire({
@@ -65,7 +66,7 @@ const ForgetPassword = () => {
       });
     }
   };
-  
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-purple-100 p-4">
       <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-8 border border-gray-100">
@@ -73,7 +74,9 @@ const ForgetPassword = () => {
           <div className="w-16 h-16 bg-gradient-to-br from-green-500 to-teal-600 rounded-full flex items-center justify-center mx-auto mb-4">
             <Mail className="w-8 h-8 text-white" />
           </div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Forgot Password?</h2>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Forgot Password?
+          </h2>
           <p className="text-gray-600">
             Enter your email address and we'll send you a reset link.
           </p>
@@ -82,7 +85,9 @@ const ForgetPassword = () => {
         {!sent ? (
           <>
             <div className="mb-4">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Email Address</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Email Address
+              </label>
               <div className="relative">
                 <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
                 <input
@@ -91,11 +96,13 @@ const ForgetPassword = () => {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Enter your email"
                   className={`w-full pl-10 pr-4 py-3 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent ${
-                    errors.email ? 'border-red-500' : 'border-gray-300'
+                    errors.email ? "border-red-500" : "border-gray-300"
                   }`}
                 />
               </div>
-              {errors.email && <p className="mt-1 text-sm text-red-600">{errors.email}</p>}
+              {errors.email && (
+                <p className="mt-1 text-sm text-red-600">{errors.email}</p>
+              )}
             </div>
 
             <button
@@ -109,16 +116,16 @@ const ForgetPassword = () => {
                   Sending Reset Link...
                 </div>
               ) : (
-                'Send Reset Link'
+                "Send Reset Link"
               )}
             </button>
 
             <button
-      onClick={() => navigate('/login')}
-      className="flex items-center text-gray-600 hover:text-gray-800 text-sm font-medium mt-4"
-    >
-      <ArrowLeft className="w-4 h-4 mr-2" /> Back to Sign In
-    </button>
+              onClick={() => navigate("/login")}
+              className="flex items-center text-gray-600 hover:text-gray-800 text-sm font-medium mt-4"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" /> Back to Sign In
+            </button>
           </>
         ) : (
           <div className="text-center py-8">
@@ -126,7 +133,11 @@ const ForgetPassword = () => {
               Reset link sent! Check your email.
             </p>
             <button
-              onClick={() => { setSent(false); setEmail(''); setErrors({}); }}
+              onClick={() => {
+                setSent(false);
+                setEmail("");
+                setErrors({});
+              }}
               className="w-full bg-gradient-to-r from-green-500 to-teal-600 text-white py-3 px-6 rounded-lg font-medium hover:opacity-90 transition duration-200"
             >
               Send Again
@@ -136,7 +147,6 @@ const ForgetPassword = () => {
       </div>
     </div>
   );
-}
-
+};
 
 export default ForgetPassword;

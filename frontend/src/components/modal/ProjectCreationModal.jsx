@@ -48,7 +48,6 @@ const ProjectCreationModal = ({
   }));
 
 
-  console.log('employeeOptions ==<<<>>', employeeOptions)
 
   function getInitialFormData(data = null, isEdit = false) {
     if (isEdit && data) {
@@ -264,13 +263,38 @@ const ProjectCreationModal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4">
-      <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6 animate-fade-in">
-        <h2 className="text-2xl font-bold mb-6 text-gray-900">
-          {isEditMode ? "Edit Project" : "Create New Project"}
-        </h2>
-
-        <div className="space-y-6">
+    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+      <div className="bg-gradient-to-br from-white to-gray-50/80 w-full max-w-4xl max-h-[95vh] overflow-y-auto rounded-3xl shadow-2xl border border-gray-200/60 animate-scale-in">
+      {/* Header */}
+      <div className="bg-[#2b4d76] p-6 rounded-t-3xl">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
+                <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25A2.25 2.25 0 015.25 3h13.5A2.25 2.25 0 0121 5.25z" />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">
+                  {isEditMode ? "Edit Project" : "Create New Project"}
+                </h2>
+                <p className="text-blue-100 text-sm mt-1">
+                  {isEditMode ? "Update project details and progress" : "Start a new project journey"}
+                </p>
+              </div>
+            </div>
+            <button
+              onClick={onClose}
+              className="p-2 hover:bg-white/20 rounded-xl transition-all duration-200 group"
+            >
+              <svg className="w-5 h-5 text-white group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      {/* Form Content */}
+        <div className="p-8 space-y-8">
           <div>
             <label className="block font-medium mb-1">
               Project Name <span className="text-red-500">*</span>

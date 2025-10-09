@@ -382,8 +382,52 @@ const getAvatarUrl = async (memberId) => {
 // Main function to generate task cards
 
 
+// export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => {
+//   const allCards = [];
+
+//   // 🔒 Handle null/undefined or non-array data
+//   if (!taskData) return allCards;
+
+//   // 👇 Normalize to array if it's a single task object
+//   const tasks = Array.isArray(taskData) ? taskData : [taskData];
+
+//   for (const task of tasks) {
+//     const memberNames = task.member_names?.split(',').map(name => name.trim()) || [];
+
+//     for (let i = 0; i < task.members.length; i++) {
+//       const memberId = task.members[i];
+
+//       // ✅ Skip if filter is applied and this member doesn't match
+//       if (filterEmployeeId && parseInt(filterEmployeeId) !== memberId) continue;
+
+//       const name = memberNames[i] || `Member ${memberId}`;
+//       const avatar = await getAvatarUrl(memberId);
+
+//       const matchedTag = tagList.find(tag => tag.id === task.status);
+//       const tagName = matchedTag ? matchedTag.name : "Unknown";
+
+//       const card = {
+//         id: task.id,
+//         employee: name,
+//         memberId,
+//         avatar,
+//         title: task.task_name,
+//         description: task.description?.replace(/<\/?[^>]+(>|$)/g, "") || "",
+//         date: new Date(task.created_at).toISOString().split('T')[0],
+//         tags: [tagName],
+//       };
+
+//       allCards.push(card);
+//     }
+//   }
+
+//   return allCards;
+// };
+
 export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => {
   const allCards = [];
+
+  console.log("taskData Api  ===<<<>>>", taskData);
 
   // 🔒 Handle null/undefined or non-array data
   if (!taskData) return allCards;
@@ -392,28 +436,34 @@ export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => 
   const tasks = Array.isArray(taskData) ? taskData : [taskData];
 
   for (const task of tasks) {
-    const memberNames = task.member_names?.split(',').map(name => name.trim()) || [];
+    // 👇 Extract member IDs and names
+    const memberIds = task.assignee || []; // e.g. [107, 103]
+    const memberObjs = task.assignees || []; // e.g. [{id, name}, ...]
 
-    for (let i = 0; i < task.members.length; i++) {
-      const memberId = task.members[i];
+    for (let i = 0; i < memberIds.length; i++) {
+      const memberId = memberIds[i];
 
       // ✅ Skip if filter is applied and this member doesn't match
       if (filterEmployeeId && parseInt(filterEmployeeId) !== memberId) continue;
 
-      const name = memberNames[i] || `Member ${memberId}`;
+      // 👇 Match name from `assignees` array, fallback to generic name
+      const memberObj = memberObjs.find((m) => m.id === memberId);
+      const name = memberObj ? memberObj.username : `Member ${memberId}`;
+
       const avatar = await getAvatarUrl(memberId);
 
-      const matchedTag = tagList.find(tag => tag.id === task.status);
-      const tagName = matchedTag ? matchedTag.name : "Unknown";
+      // 👇 Match status from tagList
+      const matchedTag = tagList.find((tag) => tag.id === task.status || tag.name === task.status);
+      const tagName = matchedTag ? matchedTag.name : task.status || "Unknown";
 
       const card = {
         id: task.id,
         employee: name,
         memberId,
         avatar,
-        title: task.task_name,
+        title: task.title,
         description: task.description?.replace(/<\/?[^>]+(>|$)/g, "") || "",
-        date: new Date(task.created_at).toISOString().split('T')[0],
+        date: new Date(task.created_at).toISOString().split("T")[0],
         tags: [tagName],
       };
 
@@ -423,7 +473,6 @@ export const generateTaskCards = async (taskData, tagList, filterEmployeeId) => 
 
   return allCards;
 };
-
 
 
 
@@ -492,25 +541,22 @@ export const fetchTaskStatuses = async (token) => {
 };
 
 
-// function for crete filter url
-const createFilteredUrl = (baseUrl, filters = {}) => {
-  const params = new URLSearchParams();
-
+// Helper function to create filtered URL
+export const createFilteredUrl = (baseUrl, filters = {}) => {
+  const url = new URL(baseUrl);
+  
   Object.entries(filters).forEach(([key, value]) => {
-    if (value && value !== "All") {
-      params.append(key, value);
+    if (value !== undefined && value !== null && value !== "") {
+      if (Array.isArray(value)) {
+        value.forEach(v => url.searchParams.append(key, v));
+      } else {
+        url.searchParams.append(key, value);
+      }
     }
   });
-
-  const queryString = params.toString();
-  const finalUrl = queryString ? `${baseUrl}?${queryString}` : baseUrl;
-
-  console.log("Filter Query String:", queryString);
-  console.log("Final URL:", finalUrl);
-
-  return finalUrl;
+  
+  return url.toString();
 };
-
 
 export const fetchTasksWithFilters = async (token, projectId, filters = {}) => {
   const url = createFilteredUrl(
@@ -532,14 +578,22 @@ export const fetchTasksWithFilters = async (token, projectId, filters = {}) => {
 
 
 // function for fetch filter task 
-export const fetchAllTasksWithFilters = async(token, filters) => {
-  const res = await fetch(`${API_BASE_URL}/kanban-tasks/`, {
+export const fetchAllTasksWithFilters = async (token, filters = {}) => {
+  console.log('filters in api.js ==>>', filters);
+  const url = createFilteredUrl(`${API_BASE_URL}/kanban-tasks/`, filters);
+  
+  console.log("url<<<>>", url);
+  
+  const res = await fetch(url, {
     method: "GET",
     headers: getAuthHeaders(token),
   });
+  
   const data = await handleResponse(res);
+  console.log(`✅ Fetched ${data.count || data.length} tasks`);
   return data;
 };
+
 
 
 
@@ -579,3 +633,48 @@ export const fetchKanbanTaskById = async(token, taskId) => {
   const data = await handleResponse(res);
   return data;
 }
+
+
+export const fetchLeaveTypes = async(token) => {
+  const res = await fetch(`${API_BASE_URL}/leave-types/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+}
+
+export const fetchLeaveRequests = async(token) => {
+  const res = await fetch(`${API_BASE_URL}/leave-requests/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data.data || [];;
+}
+
+
+export const fetchEmployeeLeaveRequest = async(token) => {
+  const res = await fetch(`${API_BASE_URL}/leave-requests-deatails/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+}
+
+export const fetchEmployeeLeaveBalance = async(token) => {
+  const res = await fetch(`${API_BASE_URL}/leave-balance-deatails/`, {
+    method: "GET",
+    headers: getAuthHeaders(token),
+  });
+  const data = await handleResponse(res);
+  return data;
+}
+
+
+
+
+
+
+

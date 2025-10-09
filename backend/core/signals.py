@@ -1,6 +1,6 @@
 from django.db.models.signals import post_save, post_delete, m2m_changed
 from django.dispatch import receiver
-from core.models import Project, Task, Bug, Notification, Employee
+from core.models import Project, Task, Bug, Notification, Employee, KanbanTask
 from django.contrib.auth import get_user_model
 # from core.utils.kafka_producer import send_employee_event
 
@@ -60,12 +60,49 @@ def notify_on_project_assigned_to_changed(sender, instance, action, pk_set, **kw
 
 
 
+# 🔔 Notify on task creation
+@receiver(post_save, sender=KanbanTask)
+def notify_on_task_create(sender, instance, created, **kwargs):
+    if created:
+        assignees = instance.assignee.all()
+        project_id = instance.project.id if instance.project else None
+        print(f"📦 New Task Created: {instance.title}, notifying {len(assignees)} assignees...")
 
-# @receiver(post_save, sender=Employee)
-# def handle_employee_save(sender, instance, created, **kwargs):
-#     event_type = 'create' if created else 'update'
-#     send_employee_event(event_type, instance.id, instance.user.email)
+        if assignees and project_id:
+            notify_users(
+                assignees,
+                f"You have been assigned to task: '{instance.title}' by {instance.company.company_name}.",
+                "task",
+                f"/kanban-board/{project_id}/"
+            )
 
-# @receiver(post_delete, sender=Employee)
-# def handle_employee_delete(sender, instance, **kwargs):
-#     send_employee_event('delete', instance.id, instance.user.email)
+
+# 🔔 Notify when task assignees are changed
+@receiver(m2m_changed, sender=KanbanTask.assignee.through)
+def notify_on_task_assignee_changed(sender, instance, action, pk_set, **kwargs):
+    project_id = instance.project.id if instance.project else None
+
+    if action == "post_add":  # New assignees added
+        employees = Employee.objects.filter(pk__in=pk_set)
+        print(f"🧩 Assignees added to Task '{instance.title}': {employees}")
+
+        if employees and project_id:
+            notify_users(
+                employees,
+                f"You have been assigned to task: '{instance.title}' by {instance.company.company_name}.",
+                "task",
+                f"/kanban-board/{project_id}/"
+            )
+
+    elif action == "post_remove":  # Assignees removed
+        employees = Employee.objects.filter(pk__in=pk_set)
+        print(f"🚫 Assignees removed from Task '{instance.title}': {employees}")
+
+        if employees and project_id:
+            notify_users(
+                employees,
+                f"You have been unassigned from task: '{instance.title}'.",
+                "task",
+                f"/kanban-board/{project_id}/"
+            )
+

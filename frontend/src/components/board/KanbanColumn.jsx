@@ -7,7 +7,7 @@ import ColumnHeader from "./ColumnHeader";
 import TaskModal from "./TaskModal";
 import { BoardContext } from "../../utils/context/BoardContext";
 
-const KanbanColumn = ({ column, index, tasks }) => {
+const KanbanColumn = ({ column, index }) => {
   const {
     columns,
     id: projectId,
@@ -20,21 +20,14 @@ const KanbanColumn = ({ column, index, tasks }) => {
     deleteTask,
   } = useContext(BoardContext);
 
+  // ✅ Use the latest column data from context
+  const updatedColumn = columns.find((c) => c.id === column.id) || column;
+  const columnTasks = updatedColumn.tasks || [];
 
-  // Modal state
   const [selectedTask, setSelectedTask] = useState(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isAddingTask, setIsAddingTask] = useState(false);
 
-  // Filter tasks for this specific column
-  const columnTasks = tasks.filter(task => task.column === column.id);
-
-  // Hide column if no tasks after filtering
-  // if (columnTasks.length === 0 && !isAddingTask) {
-  //   return null; // This will hide the entire column
-  // }
-
-  // Modal handlers
   const openTaskModal = (task) => {
     setSelectedTask(task);
     setIsModalOpen(true);
@@ -45,10 +38,9 @@ const KanbanColumn = ({ column, index, tasks }) => {
     setIsModalOpen(false);
   };
 
-  // Task handlers
-  const handleAddTask = (taskData) => {
+  const handleAddTask = async (taskData) => {
     if (taskData) {
-      addTask(column.id, taskData);
+      await addTask(column.id, taskData);
     }
     setIsAddingTask(false);
   };
@@ -57,7 +49,7 @@ const KanbanColumn = ({ column, index, tasks }) => {
     const fromColumnId = column.id;
     const targetColumn = columns.find((c) => c.name === newStatusName);
     if (targetColumn) {
-      const task = columnTasks.find(t => t.id === taskId);
+      const task = columnTasks.find((t) => t.id === taskId);
       if (task) {
         updateTaskStatusAndColumn(task, fromColumnId, targetColumn.id);
       }
@@ -67,17 +59,15 @@ const KanbanColumn = ({ column, index, tasks }) => {
   return (
     <>
       <div className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
-        {/* Column Header */}
-        <ColumnHeader index={index} column={column} />
+        <ColumnHeader index={index} column={updatedColumn} />
 
-        {/* Tasks Container */}
         <div
           className="min-h-[400px] group"
           onDragOver={handleTaskDragOver}
           onDrop={(e) => handleTaskDrop(e, column.id)}
         >
           <div className="space-y-3">
-            {/* Render filtered tasks for this column */}
+            {/* ✅ Automatically re-renders when addTask updates context */}
             {columnTasks.map((task) => (
               <TaskCard
                 key={task.id}
@@ -92,7 +82,6 @@ const KanbanColumn = ({ column, index, tasks }) => {
               />
             ))}
 
-            {/* Add Task Section */}
             {isAddingTask ? (
               <TaskForm
                 onAdd={handleAddTask}
@@ -105,7 +94,9 @@ const KanbanColumn = ({ column, index, tasks }) => {
                   className="flex items-center gap-2 px-4 py-2 hover:bg-blue-50 rounded-lg transition"
                 >
                   <Plus className="w-4 h-4 text-gray-800" />
-                  <span className="text-base font-bold text-gray-800">Create</span>
+                  <span className="text-base font-bold text-gray-800">
+                    Create
+                  </span>
                 </button>
               </div>
             )}
@@ -113,12 +104,12 @@ const KanbanColumn = ({ column, index, tasks }) => {
         </div>
       </div>
 
-      {/* Task Modal */}
       {isModalOpen && selectedTask && (
         <TaskModal task={selectedTask} onClose={closeTaskModal} />
       )}
     </>
   );
 };
+
 
 export default KanbanColumn;

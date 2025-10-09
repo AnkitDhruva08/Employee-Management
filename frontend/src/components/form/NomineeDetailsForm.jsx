@@ -42,7 +42,6 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
           const data = await response.json();
           if (data.length > 0) {
             const nominee = data[0];
-            console.log('Fetched nominee data:', nominee);
             
             setNomineeData({
               employee_id: id,
@@ -129,7 +128,6 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
 
     setLoading(true);
     try {
-      console.log('Submitting nominee data:', nomineeData);
 
       // Use JSON instead of FormData for better debugging
       const payload = {
@@ -140,7 +138,6 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
         nominee_relation: nomineeData.nominee_relation,
       };
 
-      console.log('Payload:', payload);
       
       const url = isUpdating
         ? `http://localhost:8000/api/employee-nominee-details/${id}/`
@@ -156,7 +153,6 @@ export default function NomineeDetailsForm({ onNext, onPrev }) {
       });
 
       const responseData = await response.json();
-      console.log('Response:', responseData);
 
       if (!response.ok) {
         throw new Error(responseData?.error || responseData?.detail || "Failed to submit nominee details.");

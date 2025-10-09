@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from bs4 import BeautifulSoup
+
 from .models import (AttendanceSession, Company, Employee, Notification, Role, Event, Holiday,
                       LeaveRequest, BankDetails,NomineeDetails,EmployeeDocument, EmergencyContact,
                         CompanyDashboardLink, EmployeeDashboardLink, HrDashboardLink, AdminDashboardLink,
@@ -95,22 +97,56 @@ class HolidaySerializer(serializers.ModelSerializer):
         model = Holiday
         fields = '__all__'
 
-from bs4 import BeautifulSoup
 
 class LeaveRequestSerializer(serializers.ModelSerializer):
+    employee_name = serializers.SerializerMethodField()
+    total_days = serializers.ReadOnlyField()  # Add this field
+    leave_type_name = serializers.CharField(source='leave_type.name', read_only=True)
+
     class Meta:
         model = LeaveRequest
         fields = '__all__'
-    
-    # Custom validation for reason to strip HTML (optional)
-    def validate_reason(self, value):
-        return BeautifulSoup(value, "html.parser").get_text()  # Strips HTML tags
 
-    # Ensure the to_date is set correctly if the duration is 'Single day'
+    def get_employee_name(self, obj):
+        """Return full employee name"""
+        return f"{obj.employee.first_name} {obj.employee.last_name}"
+
+    def validate_reason(self, value):
+        """Strip HTML tags from reason field"""
+        return BeautifulSoup(value, "html.parser").get_text() if value else value
+
     def validate(self, data):
-        if data.get('duration') == 'Single day' and data.get('to_date') != data.get('from_date'):
+        """Enhanced validation for leave requests"""
+        duration = data.get('duration')
+        from_date = data.get('from_date')
+        to_date = data.get('to_date')
+        half_day_period = data.get('half_day_period')
+
+        # Validate single day leave
+        if duration == 'Single day' and from_date and to_date and from_date != to_date:
             raise serializers.ValidationError("For a single day leave, from_date and to_date must be the same.")
+
+        # Validate half day period
+        if duration == 'Half day' and not half_day_period:
+            raise serializers.ValidationError("Half day period is required for half day leaves.")
+
+        # Clear half_day_period if not half day
+        if duration != 'Half day' and half_day_period:
+            data['half_day_period'] = None
+
+        # Validate multiple days
+        if duration == 'Multiple days':
+            if not to_date:
+                raise serializers.ValidationError("To date is required for multiple days leave.")
+            if from_date and to_date and to_date < from_date:
+                raise serializers.ValidationError("To date cannot be before from date.")
+
+        # Auto-set to_date for single day
+        if duration == 'Single day' and from_date and not to_date:
+            data['to_date'] = from_date
+
         return data
+
 
 
 

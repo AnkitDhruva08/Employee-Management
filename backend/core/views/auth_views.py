@@ -1,4 +1,6 @@
+from django.conf import settings
 from itertools import count
+import re
 from django.db import transaction
 from rest_framework.views import APIView
 from rest_framework.response import Response
@@ -6,7 +8,6 @@ from rest_framework import status
 import uuid
 import string
 import random
-from django.conf import settings
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.hashers import make_password
 from rest_framework.permissions import AllowAny, IsAuthenticated
@@ -346,23 +347,20 @@ class ForgotPasswordView(APIView):
             {"message": "Temporary password has been sent to your email."}, status=200
         )
 
+
 class ChangePasswordView(APIView):
     """
-    Allows authenticated users to change their password.
+    Allows authenticated users to change their password with validation rules.
     """
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        print('Data comming for upadte the password ==<<<>>', request.data)
         user = request.user
-        print('user ==<<>>', user)
         current_password = request.data.get("currentPassword")
-        print('current_password ==<<<>>', current_password)
         new_password = request.data.get("password")
-        print('new_password ==<<<>>', new_password)
         confirm_password = request.data.get("confirmPassword")
-        print('confirm_password ==<<<>>', confirm_password)
 
+        # Basic checks
         if not current_password:
             return Response({"error": "Current password is required"}, status=400)
         if not new_password:
@@ -375,6 +373,18 @@ class ChangePasswordView(APIView):
             return Response({"error": "Current password is incorrect"}, status=400)
         if current_password == new_password:
             return Response({"error": "New password must be different from current password"}, status=400)
+
+        # Password complexity rules
+        if len(new_password) < 8:
+            return Response({"error": "Password must be at least 8 characters long"}, status=400)
+        if not re.search(r"[A-Z]", new_password):
+            return Response({"error": "Password must contain at least one uppercase letter"}, status=400)
+        if not re.search(r"[a-z]", new_password):
+            return Response({"error": "Password must contain at least one lowercase letter"}, status=400)
+        if not re.search(r"[0-9]", new_password):
+            return Response({"error": "Password must contain at least one number"}, status=400)
+        if not re.search(r"[!@#$%^&*(),.?\":{}|<>]", new_password):
+            return Response({"error": "Password must contain at least one special character"}, status=400)
 
         # Update password
         user.password = make_password(new_password)

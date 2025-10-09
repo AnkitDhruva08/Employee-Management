@@ -354,9 +354,7 @@ const HoliDays = () => {
       <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
         <div className="flex items-center space-x-3 mb-6">
           {dashboardData && (
-            <CompanyLogo
-              logoPath={dashboardData.company_logo}
-            />
+            <CompanyLogo logoPath={dashboardData.company_logo} />
           )}
         </div>
         <div className="flex justify-center mb-8">
@@ -365,7 +363,16 @@ const HoliDays = () => {
       </div>
 
       <div className="flex-1 flex flex-col">
-        <Header title={HeaderTitle} />
+        <Header
+          title={
+            <div className="text-center sm:text-left">
+              <span className="block text-2xl font-bold text-blue-400 ">
+              ✦ {HeaderTitle}✦
+              </span>
+            
+            </div>
+          }
+        />
 
         <div className="p-6 overflow-y-auto flex-1">
           <div className="p-6">
@@ -468,14 +475,15 @@ const HoliDays = () => {
                 className="w-full border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
                 required
               />
-              <input
-                type="date"
-                name="date"
-                value={isEditing ? currentHoliday.date : newHoliday.date}
-                onChange={handleHolidayFormChange}
-                className="w-full border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
-                required
-              />
+             <input
+              type="date"
+              name="date"
+              min={new Date().toISOString().split("T")[0]} 
+              value={isEditing ? currentHoliday.date : newHoliday.date}
+              onChange={handleHolidayFormChange}
+              className="w-full border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
+              required
+            />
               <input
                 type="text"
                 name="day_name"

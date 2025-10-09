@@ -170,7 +170,16 @@ const Role = () => {
       </aside>
 
       <main className="flex-1 flex flex-col overflow-y-auto">
-        <Header title={HeaderTitle} />
+      <Header
+          title={
+            <div className="text-center sm:text-left">
+              <span className="block text-2xl font-bold text-blue-400 ">
+              ✦ {HeaderTitle} ✦
+              </span>
+            
+            </div>
+          }
+        />
 
         <div className="mx-[10px] bg-[#2b4d76] text-white px-6 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 rounded-t mt-6 mb-0">
           <h2 className="text-xl font-semibold">
@@ -239,7 +248,7 @@ const Role = () => {
             </div>
           ) : (
             <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-              <thead className="bg-gray-100 text-gray-700">
+                    <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
                 <tr>
                   <th className="p-3 border text-left">Sr no.</th>
                   <th className="p-3 border text-left">Role Name</th>

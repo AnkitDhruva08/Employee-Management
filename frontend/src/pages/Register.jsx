@@ -217,14 +217,14 @@ const Register = () => {
           localStorage.setItem("is_company", "true");
         }
 
-        let countdown = 5; 
+        let countdown = 5;
         let timerInterval;
         Swal.fire({
           icon: "success",
           title: `Registration Successful!!`,
           html: `Redirecting in <strong>${countdown}</strong> seconds`,
-          toast: true,                  
-          position: "top-end",          
+          toast: true,
+          position: "top-end",
           timer: countdown * 1000,
           timerProgressBar: true,
           showConfirmButton: false,
@@ -232,7 +232,8 @@ const Register = () => {
             const content = Swal.getHtmlContainer();
             timerInterval = setInterval(() => {
               countdown -= 1;
-              if (content) content.querySelector("strong").textContent = countdown;
+              if (content)
+                content.querySelector("strong").textContent = countdown;
             }, 1000);
           },
           willClose: () => {

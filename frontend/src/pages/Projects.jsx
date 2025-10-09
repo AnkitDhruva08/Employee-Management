@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Header from "../components/header/Header";
-import FileUpload from "../components/File/FileUpload"; 
+import FileUpload from "../components/File/FileUpload";
 import Sidebar from "../components/sidebar/Sidebar";
 import { Eye, Pencil, Trash2 } from "lucide-react";
 import Select from "react-select";
-import ProjectCreationModal from '../components/modal/ProjectCreationModal';
+import ProjectCreationModal from "../components/modal/ProjectCreationModal";
 import CompanyLogo from "../components/CompanyLogo";
 import {
   fetchDashboard,
@@ -79,16 +79,16 @@ const Projects = () => {
   };
 
   const HeaderTitle = isSuperUser
-    ? "Superuser Dashboard"
-    : isCompany
-    ? "Company Projects"
-    : roleId === 3
-    ? "Employee Projects"
-    : roleId === 2
-    ? "HR Projects"
-    : roleId === 1
-    ? "Admin Projects"
-    : "Projects";
+  ? "Superuser Project Hub"
+  : isCompany
+  ? "Company Projects Overview"
+  : roleId === 3
+  ? "My Projects & Tasks"
+  : roleId === 2
+  ? "HR Project Tracker"
+  : roleId === 1
+  ? "Admin Project Control"
+  : "Projects Workspace";
 
   // Using useCallback to memoize fetchData and prevent unnecessary re-renders
   const fetchData = useCallback(async () => {
@@ -97,10 +97,12 @@ const Projects = () => {
       const empDashboard = await fetchDashboard(token);
       const employeesData = await fetchEmployees(token);
       const projectDropdownResponse = await fetchProjectDropdown(token);
-      const links = await fetchDashboardLink(token)
+      const links = await fetchDashboardLink(token);
       setQuickLinks(links.data || links);
       setDashboardData(empDashboard);
-      setEmployees(Array.isArray(employeesData) ? employeesData : [employeesData]);
+      setEmployees(
+        Array.isArray(employeesData) ? employeesData : [employeesData]
+      );
 
       // Assuming projectDropdownResponse contains a 'projects' array
       setProjectDropdownOptions(
@@ -157,7 +159,15 @@ const Projects = () => {
       localStorage.removeItem("token");
       sessionStorage.clear();
     }
-  }, [token, navigate, currentPage, pageSize, statusFilter, selectedProjectId, id]);
+  }, [
+    token,
+    navigate,
+    currentPage,
+    pageSize,
+    statusFilter,
+    selectedProjectId,
+    id,
+  ]);
 
   useEffect(() => {
     if (!token) return;
@@ -173,7 +183,7 @@ const Projects = () => {
       if (formData[key] instanceof File) {
         data.append(key, formData[key]);
       } else if (Array.isArray(formData[key])) {
-        formData[key].forEach(item => data.append(`${key}`, item));
+        formData[key].forEach((item) => data.append(`${key}`, item));
       } else {
         data.append(key, formData[key]);
       }
@@ -195,7 +205,9 @@ const Projects = () => {
       if (!response.ok) {
         const errorData = await response.json();
         console.error("API Error:", errorData);
-        throw new Error(errorData.detail || errorData.message || JSON.stringify(errorData));
+        throw new Error(
+          errorData.detail || errorData.message || JSON.stringify(errorData)
+        );
       }
 
       Swal.fire(
@@ -209,7 +221,6 @@ const Projects = () => {
 
       // Re-fetch all data after successful add/update
       fetchData();
-
     } catch (err) {
       Swal.fire("Error", err.message, "error");
     }
@@ -232,8 +243,8 @@ const Projects = () => {
   const normalizedProjects = Array.isArray(projects)
     ? projects
     : projects && typeof projects === "object"
-      ? [projects]
-      : [];
+    ? [projects]
+    : [];
 
   const statusDistribution = Object.keys(statusColors).map((status) => ({
     name: status,
@@ -249,13 +260,13 @@ const Projects = () => {
 
   const handleDelete = async (projectId) => {
     Swal.fire({
-      title: 'Are you sure?',
+      title: "Are you sure?",
       text: "You won't be able to revert this!",
-      icon: 'warning',
+      icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: '#3085d6',
-      cancelButtonColor: '#d33',
-      confirmButtonText: 'Yes, delete it!'
+      confirmButtonColor: "#3085d6",
+      cancelButtonColor: "#d33",
+      confirmButtonText: "Yes, delete it!",
     }).then(async (result) => {
       if (result.isConfirmed) {
         try {
@@ -280,9 +291,9 @@ const Projects = () => {
           );
           // Re-fetch data after successful deletion
           if (id) {
-            navigate('/projects'); 
+            navigate("/projects");
           } else {
-            fetchData(); 
+            fetchData();
           }
         } catch (err) {
           Swal.fire("Error", err.message, "error");
@@ -295,45 +306,60 @@ const Projects = () => {
   const filteredProjects = id
     ? normalizedProjects
     : normalizedProjects.filter((project) => {
-      const matchesProject =
-        !selectedProjectId || project.id === selectedProjectId;
-      const matchesStatus =
-        !statusFilter || project.status === statusFilter.value;
-      return matchesProject && matchesStatus;
-    });
+        const matchesProject =
+          !selectedProjectId || project.id === selectedProjectId;
+        const matchesStatus =
+          !statusFilter || project.status === statusFilter.value;
+        return matchesProject && matchesStatus;
+      });
 
   return (
     <div className="flex h-screen bg-gray-100 overflow-hidden">
       <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto">
-      {dashboardData && (
-          <CompanyLogo
-            logoPath={dashboardData.company_logo}
-          />
-        )}
+        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
         <Sidebar quickLinks={quickLinks} />
       </aside>
 
       <div className="flex flex-col flex-1">
-        <Header title={HeaderTitle} />
+        <Header
+          title={
+            <div className="text-center sm:text-left">
+              <span className="block text-2xl font-bold text-blue-400 ">
+              ✦ {HeaderTitle} ✦
+              </span>
+            
+            </div>
+          }
+        />
 
         <main className="flex-1 overflow-y-auto p-6">
-          <h2 className="text-2xl font-bold mb-6 text-indigo-700">
-            Projects Overview
-          </h2>
+          
 
-          {/* Dashboard cards - Only show if not viewing a single project */}
-          {!id && (
-            <div className="grid grid-cols-1 whitespace-nowrap md:grid-cols-4 gap-4 mb-6">
-              {["Total", "In Progress", "Done", "Blocked", "Planned", "On Hold"].map((label, idx) => (
-                <div key={idx} className="bg-white p-5 shadow rounded">
-                  <p className="text-sm text-gray-500">{label} Projects</p>
-                  <h3 className="text-2xl font-bold text-indigo-700">
-                    {projectStatusCounts[label]}
-                  </h3>
-                </div>
-              ))}
-            </div>
-          )}
+   {/* Dashboard cards - Only show if not viewing a single project */}
+{!id && (
+  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
+    {[
+      { label: "Total Projects", value: projectStatusCounts["Total"], color: "from-[#f43f5e] to-[#f97316]", icon: "👥" },
+      { label: "In Progress", value: projectStatusCounts["In Progress"], color: "from-[#10b981] to-[#06b6d4]", icon: "⏳" },
+      { label: "Done", value: projectStatusCounts["Done"], color: "from-[#6366f1] to-[#3b82f6]", icon: "✅" },
+      { label: "Blocked", value: projectStatusCounts["Blocked"], color: "from-[#ec4899] to-[#8b5cf6]", icon: "🚫" },
+      { label: "Planned", value: projectStatusCounts["Planned"], color: "from-[#22c55e] to-[#84cc16]", icon: "📝" },
+      { label: "On Hold", value: projectStatusCounts["On Hold"], color: "from-[#f43f5e] to-[#ef4444]", icon: "⏸️" },
+    ].map((card, idx) => (
+      <div
+        key={idx}
+        className={`flex flex-col justify-between rounded-2xl p-5 text-white shadow-lg bg-gradient-to-r ${card.color} transform transition-all duration-300 hover:scale-[1.03]`}
+      >
+        <div className="flex justify-between items-center mb-2">
+          <p className="text-sm font-medium opacity-90">{card.label}</p>
+          <span className="text-2xl">{card.icon}</span>
+        </div>
+        <h3 className="text-4xl font-extrabold">{card.value ?? 0}</h3>
+      </div>
+    ))}
+  </div>
+)}
+
 
           {/* Charts */}
           <div className="grid md:grid-cols-2 gap-6 mb-8">
@@ -377,50 +403,67 @@ const Projects = () => {
             </div>
           </div>
 
-          <div className="flex flex-col lg:flex-row items-center justify-between gap-4 mb-4">
-            {/* Add Project Button */}
-            {(roleId === 1 || isCompany) && (
-              <button
-                className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 whitespace-nowrap"
-                onClick={openAddModal}
-              >
-                + Add Project
-              </button>
-            )}
+          <div className="mx-4 bg-[#2b4d76] text-white px-6 py-5 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 rounded-xl mt-6 shadow-lg">
+  {/* Title Section */}
+  <h2 className="text-2xl font-bold flex items-center gap-2">
+    Projects
+  </h2>
 
-            {/* Filters - Only show if not viewing a single project */}
-            {!id && (
-              <div className="flex flex-wrap gap-4 lg:gap-6 items-center flex-1 lg:justify-end">
-                <Select
-                  className="w-full sm:w-48 lg:w-60"
-                  options={projectDropdownOptions} 
-                  onChange={(opt) => setSelectedProjectId(opt?.value || null)} 
-                  isClearable
-                  placeholder="Filter by Project"
-                  value={selectedProjectId ? projectDropdownOptions.find(p => p.value === selectedProjectId) : null} 
-                />
-                <Select
-                  className="w-full sm:w-48 lg:w-60"
-                  options={[
-                    { value: "In Progress", label: "In Progress" },
-                    { value: "Done", label: "Done" },
-                    { value: "Blocked", label: "Blocked" },
-                    { value: "Planned", label: "Planned" },
-                    { value: "On Hold", label: "On Hold" },
-                  ]}
-                  onChange={setStatusFilter}
-                  isClearable
-                  placeholder="Filter by Status"
-                  value={statusFilter}
-                />
-              </div>
-            )}
-          </div>
+  {/* Right Section */}
+  <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto items-start sm:items-center">
+    {/* Add Project Button */}
+    {(roleId === 1 || isCompany) && (
+      <button
+        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 whitespace-nowrap"
+        onClick={openAddModal}
+      >
+        + Add Project
+      </button>
+    )}
+
+    {/* Filters */}
+    {!id && (
+      <div className="flex flex-wrap gap-4 lg:gap-6 items-center flex-1 lg:justify-end">
+        {/* Project Dropdown */}
+        <Select
+          className="w-full sm:w-48 lg:w-60 text-gray-700"
+          options={projectDropdownOptions}
+          onChange={(opt) => setSelectedProjectId(opt?.value || null)}
+          isClearable
+          value={
+            selectedProjectId
+              ? projectDropdownOptions.find(
+                  (p) => p.value === selectedProjectId
+                )
+              : null
+          }
+        />
+
+        {/* Status Dropdown */}
+        <Select
+          className="w-full sm:w-48 lg:w-60 text-gray-700"
+          options={[
+            { value: "In Progress", label: "In Progress" },
+            { value: "Done", label: "Done" },
+            { value: "Blocked", label: "Blocked" },
+            { value: "Planned", label: "Planned" },
+            { value: "On Hold", label: "On Hold" },
+          ]}
+          onChange={setStatusFilter}
+          isClearable
+          placeholder="Filter by Status"
+          value={statusFilter}
+        />
+      </div>
+    )}
+  </div>
+</div>
+
 
           {/* Project Table */}
-          <div className="bg-white rounded-xl shadow-md overflow-x-auto">
-            <table className="min-w-full text-sm text-gray-700">
-              <thead className="bg-blue-50 text-gray-600 uppercase text-xs tracking-wider">
+          <div className="overflow-x-auto p-4">
+          <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
+          <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
                 <tr>
                   <th className="px-6 py-4 text-left">Project Name</th>
                   <th className="px-6 py-4 text-left">Started Date</th>
@@ -499,27 +542,31 @@ const Projects = () => {
                         >
                           <Eye size={18} />
                         </button>
-                          <button
-                            className="text-green-500 hover:text-green-700 transition"
-                            onClick={() => openEditModal(project)}
-                          >
-                            <Pencil size={18} />
-                          </button>
-                        {roleId === 1 || isCompany && (
-                          <button
-                            className="text-red-500 hover:text-red-700 transition"
-                            onClick={() => handleDelete(project.id)}
-                            title="Delete"
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        )}
+                        <button
+                          className="text-green-500 hover:text-green-700 transition"
+                          onClick={() => openEditModal(project)}
+                        >
+                          <Pencil size={18} />
+                        </button>
+                        {roleId === 1 ||
+                          (isCompany && (
+                            <button
+                              className="text-red-500 hover:text-red-700 transition"
+                              onClick={() => handleDelete(project.id)}
+                              title="Delete"
+                            >
+                              <Trash2 size={18} />
+                            </button>
+                          ))}
                       </td>
                     </tr>
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={roleId === 3 ? 7 : 5} className="px-6 py-4 text-center text-gray-500">
+                    <td
+                      colSpan={roleId === 3 ? 7 : 5}
+                      className="px-6 py-4 text-center text-gray-500"
+                    >
                       No projects found.
                     </td>
                   </tr>
@@ -575,19 +622,26 @@ const Projects = () => {
           {viewModalOpen && viewProject && (
             <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4">
               <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6 animate-fade-in">
-                <h2 className="text-2xl font-bold mb-6 text-gray-900 border-b pb-3">Project Details</h2>
+                <h2 className="text-2xl font-bold mb-6 text-gray-900 border-b pb-3">
+                  Project Details
+                </h2>
                 <div className="space-y-5 text-gray-800">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
-                      <p className="font-semibold text-gray-700">Project Name:</p>
-                      <p className="ml-2 text-gray-900">{viewProject.project_name}</p>
+                      <p className="font-semibold text-gray-700">
+                        Project Name:
+                      </p>
+                      <p className="ml-2 text-gray-900">
+                        {viewProject.project_name}
+                      </p>
                     </div>
                     <div>
                       <p className="font-semibold text-gray-700">Status:</p>
                       <span
                         className="inline-block px-3 py-1 rounded-full text-white text-sm font-medium ml-2"
                         style={{
-                          backgroundColor: statusColors[viewProject.status] || "#9CA3AF",
+                          backgroundColor:
+                            statusColors[viewProject.status] || "#9CA3AF",
                         }}
                       >
                         {viewProject.status}
@@ -595,83 +649,131 @@ const Projects = () => {
                     </div>
                     <div>
                       <p className="font-semibold text-gray-700">Start Date:</p>
-                      <p className="ml-2 text-gray-900">{viewProject.start_date}</p>
+                      <p className="ml-2 text-gray-900">
+                        {viewProject.start_date}
+                      </p>
                     </div>
                     <div>
                       <p className="font-semibold text-gray-700">End Date:</p>
-                      <p className="ml-2 text-gray-900">{viewProject.end_date}</p>
+                      <p className="ml-2 text-gray-900">
+                        {viewProject.end_date}
+                      </p>
                     </div>
                     {viewProject.phase && (
                       <div>
                         <p className="font-semibold text-gray-700">Phase:</p>
-                        <p className="ml-2 text-gray-900">{viewProject.phase}</p>
+                        <p className="ml-2 text-gray-900">
+                          {viewProject.phase}
+                        </p>
                       </div>
                     )}
                     {viewProject.company && (
                       <div>
-                        <p className="font-semibold text-gray-700">Company Name:</p>
-                        <p className="ml-2 text-gray-900">{viewProject.company}</p>
+                        <p className="font-semibold text-gray-700">
+                          Company Name:
+                        </p>
+                        <p className="ml-2 text-gray-900">
+                          {viewProject.company}
+                        </p>
                       </div>
                     )}
                     {viewProject.client_name && (
                       <div>
-                        <p className="font-semibold text-gray-700">Client Name:</p>
-                        <p className="ml-2 text-gray-900">{viewProject.client_name}</p>
+                        <p className="font-semibold text-gray-700">
+                          Client Name:
+                        </p>
+                        <p className="ml-2 text-gray-900">
+                          {viewProject.client_name}
+                        </p>
                       </div>
                     )}
                     <div>
-                      <p className="font-semibold text-gray-700">Design Available:</p>
-                      <p className="ml-2 text-gray-900">{viewProject.design_available ? "Yes" : "No"}</p>
+                      <p className="font-semibold text-gray-700">
+                        Design Available:
+                      </p>
+                      <p className="ml-2 text-gray-900">
+                        {viewProject.design_available ? "Yes" : "No"}
+                      </p>
                     </div>
                   </div>
 
                   <div className="pt-4 border-t">
-                    <p className="font-semibold text-gray-700 mb-2">Description:</p>
+                    <p className="font-semibold text-gray-700 mb-2">
+                      Description:
+                    </p>
                     <div
                       className="prose prose-sm max-w-none p-3 border rounded-lg bg-gray-50 overflow-auto max-h-48 text-gray-800"
-                      dangerouslySetInnerHTML={{ __html: viewProject.description }}
+                      dangerouslySetInnerHTML={{
+                        __html: viewProject.description,
+                      }}
                     />
                   </div>
 
                   {/* Enhanced Assigned To section */}
-                  {viewProject.assigned_to && viewProject.assigned_to.length > 0 && (
-                    <div className="pt-4 border-t">
-                      <p className="font-semibold text-gray-700 mb-3">Assigned Employees:</p>
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        {viewProject.assigned_to.map((employee, index) => (
-                          <div key={employee.id || index} className="bg-blue-50 p-4 rounded-lg shadow-sm">
-                            <p className="font-medium text-blue-800">{employee.first_name} {employee.middle_name} {employee.last_name}</p>
-                            {employee.role_name && <p className="text-sm text-gray-600">Role: {employee.role_name}</p>}
-                            {employee.company_email && <p className="text-sm text-gray-600">Email: {employee.company_email}</p>}
-                            {employee.contact_number && <p className="text-sm text-gray-600">Contact: {employee.contact_number}</p>}
-                          </div>
-                        ))}
+                  {viewProject.assigned_to &&
+                    viewProject.assigned_to.length > 0 && (
+                      <div className="pt-4 border-t">
+                        <p className="font-semibold text-gray-700 mb-3">
+                          Assigned Employees:
+                        </p>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                          {viewProject.assigned_to.map((employee, index) => (
+                            <div
+                              key={employee.id || index}
+                              className="bg-blue-50 p-4 rounded-lg shadow-sm"
+                            >
+                              <p className="font-medium text-blue-800">
+                                {employee.first_name} {employee.middle_name}{" "}
+                                {employee.last_name}
+                              </p>
+                              {employee.role_name && (
+                                <p className="text-sm text-gray-600">
+                                  Role: {employee.role_name}
+                                </p>
+                              )}
+                              {employee.company_email && (
+                                <p className="text-sm text-gray-600">
+                                  Email: {employee.company_email}
+                                </p>
+                              )}
+                              {employee.contact_number && (
+                                <p className="text-sm text-gray-600">
+                                  Contact: {employee.contact_number}
+                                </p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   {/* File Uploads for View Mode */}
                   <div className="pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-4">
                     {viewProject.srs_file && (
                       <div>
-                        <p className="font-semibold text-gray-700 mb-2">SRS Document:</p>
+                        <p className="font-semibold text-gray-700 mb-2">
+                          SRS Document:
+                        </p>
                         <FileUpload
-                          isView={true} 
+                          isView={true}
                           initialFiles={[viewProject.srs_file]}
-                          onFilesSelected={() => {}} 
+                          onFilesSelected={() => {}}
                         />
                       </div>
                     )}
-                    {viewProject.wireframe_file && viewProject.design_available && (
-                      <div>
-                        <p className="font-semibold text-gray-700 mb-2">Wireframe Document:</p>
-                        <FileUpload
-                          isView={true} 
-                          initialFiles={[viewProject.wireframe_file]}
-                          onFilesSelected={() => {}} 
-                        />
-                      </div>
-                    )}
+                    {viewProject.wireframe_file &&
+                      viewProject.design_available && (
+                        <div>
+                          <p className="font-semibold text-gray-700 mb-2">
+                            Wireframe Document:
+                          </p>
+                          <FileUpload
+                            isView={true}
+                            initialFiles={[viewProject.wireframe_file]}
+                            onFilesSelected={() => {}}
+                          />
+                        </div>
+                      )}
                   </div>
                 </div>
 

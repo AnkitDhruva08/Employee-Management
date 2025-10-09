@@ -20,17 +20,18 @@ class DashboardView(APIView):
 
     def get(self, request, *args, **kwargs):
         user = request.user
+        print('user')
         email = user.email
 
         if user.is_superuser:
-            return self._superuser_dashboard(user.email)
+            return self._superuser_dashboard(user.email, user.username)
 
         if user.is_company:
             return self._company_dashboard(user, email)
 
         return self._employee_dashboard(user, email)
 
-    def _superuser_dashboard(self, super_user_email):
+    def _superuser_dashboard(self, super_user_email, username ):
         try:
             companies_with_teams = User.objects.filter(is_company=True).annotate(
                 team_size=Count('company__employees', filter=Q(company__employees__active=True))
@@ -57,9 +58,11 @@ class DashboardView(APIView):
                     }
 
                     company_size = company_obj.team_size
+                    company_id = company_obj.company_id
 
                     companies_data.append({
-                        "company_id": company.id,
+                        "id": company.id,
+                        "company_id" : company_id,
                         "company_name": company.get_full_name() or company.username,
                         "company_email": company.email,
                         "team_size": company.team_size,
@@ -75,6 +78,7 @@ class DashboardView(APIView):
             return Response({
                 "is_superuser": True,
                 "email": super_user_email,
+                "username": username,
                 "role": "is_superuser",
                 "companies": companies_data
             }, status=status.HTTP_200_OK)
