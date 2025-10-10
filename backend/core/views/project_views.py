@@ -1,12 +1,11 @@
 from rest_framework.views import APIView
 from rest_framework.response import Response
+from django.db.models import Q, Count
 from rest_framework.permissions import IsAuthenticated
 from rest_framework import status
 from core.models import Company, Project, Employee, Bug, Notification
 from core.serializers import EmployeeProjectSerializer, ProjectSerializer, BugSerializer
 from django.contrib.auth import get_user_model
-from django.db.models.functions import Concat
-from django.db.models import Q, Avg, Max, F, Value, CharField
 from core.utils.pagination import CustomPagination
 from core.utils.filter_utils import apply_common_filters
 from django.db import transaction
@@ -456,9 +455,11 @@ class ProjectManagement(APIView):
 # For Bugs Report
 class BugsReportsA(APIView):
     permission_classes = [IsAuthenticated]
+
     def get(self, request, pk=None):
         user = request.user
 
+        # ✅ Fetch user
         try:
             user_data = User.objects.get(email=user.email)
         except User.DoesNotExist:
@@ -467,8 +468,9 @@ class BugsReportsA(APIView):
         company_id = None
         role_id = None
         employee_data = None
+        paginator = CustomPagination()
 
-        # Determine user type and access scope
+        # ✅ Determine access
         if user_data.is_employee:
             try:
                 employee_data = Employee.objects.get(company_email=user.email)
@@ -483,60 +485,78 @@ class BugsReportsA(APIView):
         else:
             return Response({"detail": "Unauthorized user type"}, status=status.HTTP_403_FORBIDDEN)
 
-        # ✅ IF pk is provided: Return a single bug if accessible
+        # ✅ Single Bug fetch if pk is given
         if pk is not None:
             try:
                 bug = Bug.objects.select_related('project', 'company').get(id=pk, active=True)
 
+                # Employee Access Control
                 if user_data.is_employee:
+                    # Role 3: Assigned user only
                     if role_id == 3:
                         if bug.assigned_to.filter(id=employee_data.id).exists():
                             serializer = BugSerializer(bug)
-                            return Response(serializer.data, status=status.HTTP_200_OK)
-                        else:
-                            return Response({"detail": "Access denied to this bug"}, status=status.HTTP_403_FORBIDDEN)
+                            return Response(serializer.data)
+                        return Response({"detail": "Access denied"}, status=status.HTTP_403_FORBIDDEN)
 
+                    # Role 1: Admin of same company
                     elif role_id == 1:
                         if bug.company_id == company_id:
                             serializer = BugSerializer(bug)
-                            return Response(serializer.data, status=status.HTTP_200_OK)
-                        else:
-                            return Response({"detail": "Bug does not belong to your company"}, status=status.HTTP_403_FORBIDDEN)
+                            return Response(serializer.data)
+                        return Response({"detail": "Bug does not belong to your company"}, status=status.HTTP_403_FORBIDDEN)
 
                     else:
                         return Response({"detail": "Unauthorized role"}, status=status.HTTP_403_FORBIDDEN)
 
+                # Company Access
                 elif user_data.is_company:
                     if bug.company_id == company_id:
                         serializer = BugSerializer(bug)
-                        return Response(serializer.data, status=status.HTTP_200_OK)
-                    else:
-                        return Response({"detail": "Bug does not belong to your company"}, status=status.HTTP_403_FORBIDDEN)
+                        return Response(serializer.data)
+                    return Response({"detail": "Bug does not belong to your company"}, status=status.HTTP_403_FORBIDDEN)
 
             except Bug.DoesNotExist:
                 return Response({"detail": "Bug not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        # ✅ ELSE: Return list of bugs
+        # ✅ Multiple Bugs fetch
         if user_data.is_employee and role_id == 3:
-            bugs = Bug.objects.filter(
+            base_queryset = Bug.objects.filter(
                 active=True,
                 company__active=True,
-                project__active=True,
+                project__active=True
             ).filter(
                 Q(assigned_to=employee_data) | Q(created_by=user_data)
-            ).select_related('project', 'company').order_by('-id')
-
-            print('bugs ==<<>>', bugs)
-
+            ).select_related('project', 'company')
         else:
-            bugs = Bug.objects.filter(
+            base_queryset = Bug.objects.filter(
                 active=True,
                 company_id=company_id
-            ).select_related('project', 'company').order_by('-id')
+            ).select_related('project', 'company')
 
-        bugs_filtered = apply_common_filters(bugs, request)
-        serializer = BugSerializer(bugs_filtered, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+        base_queryset = base_queryset.order_by('-id')
+
+        # ✅ Apply filters (if any)
+        filtered_queryset = apply_common_filters(base_queryset, request)
+
+        # ✅ Counts
+        total_count = base_queryset.count()
+        filtered_count = filtered_queryset.count()
+        status_counts = filtered_queryset.values('status').annotate(count=Count('id'))
+
+        # ✅ Pagination
+        paginated_queryset = paginator.paginate_queryset(filtered_queryset, request)
+        serializer = BugSerializer(paginated_queryset, many=True)
+
+        # ✅ Final response with stats
+        paginated_response = paginator.get_paginated_response(serializer.data)
+        paginated_response.data.update({
+            "total_count": total_count,
+            "filtered_count": filtered_count,
+            "status_counts": {item['status']: item['count'] for item in status_counts}
+        })
+
+        return paginated_response
 
     def post(self, request, *args, **kwargs):
         user = request.user

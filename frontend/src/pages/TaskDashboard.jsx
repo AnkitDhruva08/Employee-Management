@@ -333,8 +333,8 @@ const TaskDashboard = () => {
           }
         />
 
-        <div className="flex flex-col h-screen text-gray-700 p-4">
-          <div className="bg-white p-6 rounded-2xl shadow-xl mb-8 border border-gray-100">
+        <div className="flex-1 overflow-y-auto  text-gray-700 p-4">
+          <div className="bg-white p-6 rounded-2xl shadow-xl mb-6 border border-gray-100">
             {/* Filter Section */}
             <div className="flex items-center gap-3 mb-6 pb-4 border-b bg-[#2b4d76] p-4 rounded-xl">
               <div className="p-2 bg-[#2b4d76] rounded-xl">

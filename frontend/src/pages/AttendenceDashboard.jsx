@@ -329,15 +329,14 @@ const Attendance = () => {
           title={
             <div className="text-center sm:text-left">
               <span className="block text-2xl font-bold text-blue-400 ">
-              ✦ Attendance Activities Board ✦
+                ✦ Attendance Activities Board ✦
               </span>
-            
             </div>
           }
         />
 
         <div className="flex flex-col h-screen text-blue-500 p-4">
-          <header className="bg-[#2b4d76] p-4 rounded-lg shadow-xl mb-4 flex justify-between items-center text-blue-500 border-gray-200">
+          {/* <header className="bg-[#2b4d76] p-4 rounded-lg shadow-xl mb-4 flex justify-between items-center text-blue-500 border-gray-200">
             <nav className="flex space-x-4">
               <button
                 className={`py-2 px-4 rounded-md font-medium transition-colors duration-200
@@ -373,19 +372,24 @@ const Attendance = () => {
                 Employee Reports
               </button>
             </nav>
-          </header>
+          </header> */}
 
           <div className="bg-white p-6 rounded-2xl shadow-xl mb-8 border border-gray-100">
-            <h2 className="text-2xl font-semibold text-gray-800 mb-6 flex items-center gap-2">
-              <svg
-                className="w-6 h-6 text-indigo-500"
-                fill="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
-              </svg>
-              <span>Filter Attendance</span>
-            </h2>
+            {/* Filter Section */}
+            <div className="flex items-center gap-3 mb-6 pb-4 border-b bg-[#2b4d76] p-4 rounded-xl">
+              <div className="p-2 bg-[#2b4d76] rounded-xl">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-bold text-white/90">
+                Filter Attendance
+              </h2>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-4 gap-6">
               <div className="flex flex-col gap-1">
@@ -522,7 +526,21 @@ const Attendance = () => {
                   ) : (
                     <>
                       {/* Charts Section */}
+                         {/* Filter Section */}
+               <div className="flex items-center gap-3 mb-6 pb-4 border-b bg-[#2b4d76] p-4 rounded-xl">
+              <div className="p-2 bg-[#2b4d76] rounded-xl">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z" />
+                </svg>
+              </div>
+              <h2 className="text-2xl font-bold text-white/90"> Attendance Analysis</h2>
+            </div>
                       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 p-6 mb-4">
+                        
                         <div className="bg-gradient-to-br from-blue-50 to-indigo-50 p-5 rounded-xl shadow-sm border border-blue-100">
                           <h3 className="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2">
                             <div className="w-8 h-8 bg-blue-500 rounded-lg flex items-center justify-center">
@@ -878,7 +896,7 @@ const Attendance = () => {
                       </div>
 
                       {/* Pagination */}
-                      <div class="flex flex-col sm:flex-row justify-between items-center px-6 py-4 bg-white mx-4 rounded-b-xl shadow-md text-sm gap-2">
+                      <div className="flex flex-col sm:flex-row justify-between items-center px-6 py-4 bg-white mx-4 rounded-b-xl shadow-md text-sm gap-2">
                         <div className="flex items-center gap-2 text-sm text-gray-700">
                           <span className="font-medium">
                             Showing {startIndex + 1} to{" "}
@@ -948,7 +966,7 @@ const Attendance = () => {
               )}
             </div>
 
-            {activeTab === "salary" && (
+            {/* {activeTab === "salary" && (
               <SalaryCalculator
                 attendanceRecords={attendanceRecords}
                 employees={employees}
@@ -961,7 +979,7 @@ const Attendance = () => {
                 selectedMonth={selectedMonth}
                 selectedYear={selectedYear}
               />
-            )}
+            )} */}
           </main>
         </div>
       </div>

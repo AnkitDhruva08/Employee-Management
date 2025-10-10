@@ -579,7 +579,7 @@ const Projects = () => {
           {!id && (
             <div className="flex justify-between items-center mt-4 px-6 py-2 bg-gray-100 rounded-b">
               <div className="text-sm text-gray-600">
-                Page {currentPage} of {Math.ceil(totalCount / pageSize)}
+                Showing {currentPage} out of {Math.ceil(totalCount / pageSize)} entries
               </div>
               <div className="flex space-x-2">
                 <button
@@ -593,6 +593,19 @@ const Projects = () => {
                 >
                   Previous
                 </button>
+                {Array.from({ length: totalCount }, (_, i) => (
+                        <button
+                          key={i + 1}
+                          onClick={() => setCurrentPage(i + 1)}
+                          className={`px-3 py-1 rounded border ${
+                            currentPage === i + 1
+                              ? "bg-blue-500 text-white"
+                              : "bg-white hover:bg-gray-100"
+                          }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
                 <button
                   onClick={() => {
                     if (currentPage < Math.ceil(totalCount / pageSize)) {

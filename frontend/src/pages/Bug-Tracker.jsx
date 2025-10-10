@@ -64,6 +64,12 @@ const BugTracker = () => {
   const [selectedBug, setSelectedBug] = useState(null);
   const [quickLinks, setQuickLinks] = useState([]);
   const [fileError, setFileError] = useState("");
+  // ==================== PAGINATION ====================
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [totalCount, setTotalCount] = useState(0);
+  const [totalPages, setTotalPages] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
 
   const roleId = parseInt(localStorage.getItem("role_id"));
   const isCompany = localStorage.getItem("is_company") === "true";
@@ -101,8 +107,8 @@ const BugTracker = () => {
       );
 
       if (id) {
-        const bugDetails = await fetchBugDetails(token, id);
-        setBugs([bugDetails]);
+        const bugDetails = await fetchBugDetails(token, id);      
+        setBugs(bugDetails.results);
       } else {
         const bugsData = await fetchBugsReports(
           token,
@@ -111,7 +117,10 @@ const BugTracker = () => {
           selectedProjectId || ""
         );
 
-        setBugs(bugsData);
+        setTotalCount(bugsData.total_count);
+        setTotalPages(page);
+
+        setBugs(bugsData.results);
       }
     } catch (err) {
       console.error("Error:", err);
@@ -389,7 +398,7 @@ const BugTracker = () => {
       const cellAddress = XLSX.utils.encode_cell({ c: index, r: 0 });
       if (!worksheet[cellAddress]) return;
 
-      worksheet[cellAddress].v = header.label; // Set header label
+      worksheet[cellAddress].v = header.label; 
       worksheet[cellAddress].s = {
         font: { bold: true, sz: 14, color: { rgb: "FFFFFFFF" } },
         alignment: {
@@ -509,10 +518,10 @@ const BugTracker = () => {
     saveAs(blob, `Defect_Tracker_Report.xlsx`);
   };
 
-  const statusCounts = bugs.reduce((acc, bug) => {
-    acc[bug.status] = (acc[bug.status] || 0) + 1;
-    return acc;
-  }, {});
+  // const statusCounts = bugs.reduce((acc, bug) => {
+  //   acc[bug.status] = (acc[bug.status] || 0) + 1;
+  //   return acc;
+  // }, {});
 
   const openModal = (mode, bug) => {
     setModalMode(mode);
@@ -551,6 +560,11 @@ const BugTracker = () => {
     }
 
     setShowModal(true);
+  };
+
+
+  const handlePageChange = (newPage) => {
+    setPage(newPage);
   };
 
   return (
@@ -673,7 +687,7 @@ const BugTracker = () => {
               <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
                 <tr>
                   <th className="p-3 border text-left">
-                    Index
+                    Sr No.
                   </th>
                   <th className="p-3 border text-left">
                     Title
@@ -711,7 +725,7 @@ const BugTracker = () => {
                   bugs.map((bug, index) => (
                     <tr key={bug.id} className="border-b hover:bg-gray-50">
                       <td className="p-3 border border-gray-300 w-16">
-                        #{index + 1}
+                        {index + 1}
                       </td>
                       <td className="p-3 border border-gray-300 font-medium text-gray-800">
                         {bug.title}
@@ -774,55 +788,132 @@ const BugTracker = () => {
               </tbody>
             </table>
           </div>
+
+            {/* Simple Pagination */}
+            <div className="flex flex-col sm:flex-row justify-between items-center px-6 py-4 bg-white mx-4 rounded-b-xl shadow-md text-sm gap-2">
+                    <span className="text-gray-700">
+                      Showing {page} out of {totalPages} entries
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => handlePageChange(page - 1)}
+                        className="px-3 py-1 rounded bg-white border hover:bg-gray-100"
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: totalPages }, (_, i) => (
+                        <button
+                          key={i + 1}
+                          onClick={() => setCurrentPage(i + 1)}
+                          className={`px-3 py-1 rounded border ${
+                            currentPage === i + 1
+                              ? "bg-blue-500 text-white"
+                              : "bg-white hover:bg-gray-100"
+                          }`}
+                        >
+                          {i + 1}
+                        </button>
+                      ))}
+                      <button
+                        onClick={() =>
+                          setCurrentPage((p) => Math.min(p + 1, totalPages))
+                        }
+                        className="px-3 py-1 rounded bg-white border hover:bg-gray-100"
+                      >
+                        Next
+                      </button>
+                    </div>
+                  </div>
         </main>
       </div>
 
       {/* Modal for Add/Edit/View Bug */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div className="relative w-full max-w-2xl mx-4 bg-white rounded-2xl shadow-xl overflow-hidden">
-            <div className="max-h-[90vh] overflow-y-auto p-6 space-y-6">
-              <button
-                className="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-xl"
-                onClick={resetForm}
-                aria-label="Close modal"
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 animate-fade-in">
+        <div className="bg-gradient-to-br from-white to-gray-50/80 w-full max-w-5xl max-h-[95vh] overflow-y-auto rounded-3xl shadow-2xl border border-gray-200/60 animate-scale-in relative">
+          
+          {/* Header */}
+          <div className="bg-[#2b4d76] p-6 rounded-t-3xl flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <div className="p-2 bg-white/20 rounded-xl backdrop-blur-sm">
+                <svg
+                  className="w-6 h-6 text-white"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25A2.25 2.25 0 015.25 3h13.5A2.25 2.25 0 0121 5.25z"
+                  />
+                </svg>
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-white">
+                  {modalMode === "add" ? "Add Bug" : modalMode === "edit" ? "Edit Bug" : "View Bug"}
+                </h2>
+                <p className="text-blue-100 text-sm mt-1">
+                  {modalMode === "add"
+                    ? "Log a new bug to track and fix"
+                    : modalMode === "edit"
+                    ? "Update bug details and progress"
+                    : "View bug details"}
+                </p>
+              </div>
+            </div>
+      
+            <button
+              onClick={resetForm}
+              className="p-2 hover:bg-white/20 rounded-xl transition-all duration-200 group"
+            >
+              <svg
+                className="w-5 h-5 text-white group-hover:scale-110 transition-transform"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
               >
-                ✕
-              </button>
-
-              <h2 className="text-2xl font-bold text-gray-800">
-                {modalMode === "add"
-                  ? "Add Bug"
-                  : modalMode === "edit"
-                  ? "Edit Bug"
-                  : "View Bug"}
-              </h2>
-
-              {/* Helpers */}
-              {(() => {
-                const isReadOnly = modalMode === "view";
-
-                return (
-                  <>
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M6 18L18 6M6 6l12 12"
+                />
+              </svg>
+            </button>
+          </div>
+      
+          {/* Content */}
+          <div className="p-6 space-y-6">
+            {(() => {
+              const isReadOnly = modalMode === "view";
+      
+              return (
+                <>
+                  {/* 2–3 Inputs Per Row */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {/* Title */}
-                    <label className="block font-medium mb-1">
-                      Title <span className="text-red-700"> * </span>
-                    </label>
-                    <input
-                      type="text"
-                      className="w-full border border-gray-300 rounded px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                      name="title"
-                      value={formData.title}
-                      onChange={(e) =>
-                        setFormData({ ...formData, title: e.target.value })
-                      }
-                      readOnly={isReadOnly}
-                    />
-
+                    <div>
+                      <label className="block font-medium mb-1">
+                        Title <span className="text-red-700">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        className="w-full border border-gray-300 rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                        name="title"
+                        value={formData.title}
+                        onChange={(e) =>
+                          setFormData({ ...formData, title: e.target.value })
+                        }
+                        readOnly={isReadOnly}
+                      />
+                    </div>
+      
                     {/* Project */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Project <span className="text-red-700"> * </span>
+                        Project <span className="text-red-700">*</span>
                       </label>
                       <Select
                         options={projects.map((p) => ({
@@ -835,24 +926,20 @@ const BugTracker = () => {
                               value: p.id,
                               label: p.project_name,
                             }))
-                            .find((opt) => opt.value === formData.projectId) ||
-                          null
+                            .find((opt) => opt.value === formData.projectId) || null
                         }
                         onChange={(opt) =>
-                          setFormData({
-                            ...formData,
-                            projectId: opt?.value || "",
-                          })
+                          setFormData({ ...formData, projectId: opt?.value || "" })
                         }
                         isDisabled={isReadOnly}
                         placeholder="Select Project"
                       />
                     </div>
-
+      
                     {/* Status */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Status <span className="text-red-700"> * </span>{" "}
+                        Status <span className="text-red-700">*</span>
                       </label>
                       <Select
                         options={statusOptions}
@@ -864,15 +951,15 @@ const BugTracker = () => {
                         onChange={(opt) =>
                           setFormData({ ...formData, status: opt?.value || "" })
                         }
-                        isDisabled={modalMode === "view"}
+                        isDisabled={isReadOnly}
                         placeholder="Select Status"
                       />
                     </div>
-
+      
                     {/* Priority */}
                     <div>
                       <label className="block font-medium mb-1">
-                        Priority <span className="text-red-700"> * </span>
+                        Priority <span className="text-red-700">*</span>
                       </label>
                       <Select
                         options={priorityOptions}
@@ -882,20 +969,17 @@ const BugTracker = () => {
                           ) || null
                         }
                         onChange={(opt) =>
-                          setFormData({
-                            ...formData,
-                            priority: opt?.value || "",
-                          })
+                          setFormData({ ...formData, priority: opt?.value || "" })
                         }
                         isDisabled={isReadOnly}
                         placeholder="Select Priority"
                       />
                     </div>
-
+      
                     {/* Assigned To */}
-                    <div>
+                    <div className="md:col-span-2 lg:col-span-2">
                       <label className="block font-medium mb-1">
-                        Assigned To <span className="text-red-700"> * </span>
+                        Assigned To <span className="text-red-700">*</span>
                       </label>
                       <Select
                         options={
@@ -909,90 +993,81 @@ const BugTracker = () => {
                         isMulti
                         value={formData.assignedTo}
                         onChange={(selected) =>
-                          setFormData({
-                            ...formData,
-                            assignedTo: selected || [],
-                          })
+                          setFormData({ ...formData, assignedTo: selected || [] })
                         }
                         isDisabled={isReadOnly}
                         placeholder="Select Employees"
                       />
                     </div>
-
-                    {/* Description */}
-                    <div>
-                      <label className="block font-medium mb-1">
-                        Description <span className="text-red-700"> * </span>
-                      </label>
-                      <CkEditor
-                        value={formData.description}
-                        onChange={(data) =>
-                          setFormData({ ...formData, description: data })
+                  </div>
+      
+                  {/* Description */}
+                  <div>
+                    <label className="block font-medium mb-1">
+                      Description <span className="text-red-700">*</span>
+                    </label>
+                    <CkEditor
+                      value={formData.description}
+                      onChange={(data) =>
+                        setFormData({ ...formData, description: data })
+                      }
+                      readOnly={isReadOnly}
+                    />
+                  </div>
+      
+                  {/* Resolution Comments */}
+                  <div>
+                    <label className="block font-medium mb-1">
+                      Resolution Comments
+                    </label>
+                    <CkEditor
+                      value={formData.resolutionComments}
+                      onChange={(data) =>
+                        setFormData({ ...formData, resolutionComments: data })
+                      }
+                      readOnly={isReadOnly}
+                    />
+                  </div>
+      
+                  {/* Attachment */}
+                  <div>
+                    <label className="block font-medium mb-1">Attachment</label>
+                    <FileUpload
+                      isView={isReadOnly}
+                      isCombine={false}
+                      initialFiles={
+                        formData.bugAttachment ? [formData.bugAttachment] : []
+                      }
+                      onFilesSelected={handleFileChange}
+                    />
+                  </div>
+      
+                  {/* Submit Button */}
+                  {modalMode !== "view" && (
+                    <div className="flex justify-end gap-3 pt-4">
+                      <button
+                        onClick={resetForm}
+                        className="px-5 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition"
+                      >
+                        Cancel
+                      </button>
+                      <button
+                        onClick={
+                          modalMode === "add" ? handleAddBug : handleUpdateBug
                         }
-                        readOnly={isReadOnly}
-                      />
+                        className="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
+                      >
+                        {modalMode === "add" ? "Add Bug" : "Update Bug"}
+                      </button>
                     </div>
-
-                    {/* Resolution Comments */}
-                    <div>
-                      <label className="block font-medium mb-1">
-                        Resolution Comments
-                      </label>
-                      <CkEditor
-                        value={formData.resolutionComments}
-                        onChange={(data) =>
-                          setFormData({ ...formData, resolutionComments: data })
-                        }
-                        readOnly={modalMode === "view"}
-                      />
-                    </div>
-
-                    {/* Attachment */}
-                    <div>
-                      <label className="block font-medium mb-1">
-                        Attachment
-                      </label>
-                      <FileUpload
-                        isView={modalMode === "view"}
-                        isCombine={false}
-                        initialFiles={
-                          formData.bugAttachment ? [formData.bugAttachment] : []
-                        }
-                        onFilesSelected={handleFileChange}
-                      />
-                    </div>
-
-                    {/* Submit Button */}
-                    {modalMode !== "view" && (
-                      <div className="flex justify-end gap-3 pt-4">
-                        <button
-                          onClick={resetForm}
-                          className="px-5 py-2 bg-red-600 text-white font-semibold rounded-lg hover:bg-red-700 transition"
-                        >
-                          Cancel
-                        </button>
-
-                        {/* Role 3 (Dev) can only update, not add */}
-                        {modalMode === "add" || modalMode === "edit" ? (
-                          <button
-                            onClick={
-                              modalMode === "add"
-                                ? handleAddBug
-                                : handleUpdateBug
-                            }
-                            className="px-5 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 transition"
-                          >
-                            {modalMode === "add" ? "Add Bug" : "Update Bug"}
-                          </button>
-                        ) : null}
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
+                  )}
+                </>
+              );
+            })()}
           </div>
         </div>
+      </div>
+      
       )}
     </div>
   );
