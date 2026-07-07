@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useContext, useCallback } from "react";
 import { Check, X } from "lucide-react";
 import { BoardContext } from "../../utils/context/BoardContext";
+import { toast } from "../Toast";
 
 const InlineColumnInput = () => {
   const { addColumn, setIsOpen } = useContext(BoardContext);
@@ -11,6 +12,7 @@ const InlineColumnInput = () => {
   const handleSubmit = useCallback(() => {
     if (value.trim() === "") return;
     addColumn(value.trim());
+    toast.success("Column Added", `"${value.trim()}" has been created.`);
     setValue("");
     setIsOpen(false);
   }, [value, addColumn, setIsOpen]);
@@ -20,12 +22,10 @@ const InlineColumnInput = () => {
     setIsOpen(false);
   }, [setIsOpen]);
 
-  // Auto focus on mount
   useEffect(() => {
     inputRef.current?.focus();
   }, []);
 
-  // Detect click outside
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (containerRef.current && !containerRef.current.contains(e.target)) {
@@ -33,10 +33,7 @@ const InlineColumnInput = () => {
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-    };
+    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, [handleCancel]);
 
   const handleKeyDown = (e) => {
@@ -55,31 +52,29 @@ const InlineColumnInput = () => {
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Enter column name"
-        className="w-full p-2 border border-blue-800 rounded mb-3 focus:outline-none focus:ring-2 focus:ring-blue-500 text-gray-700"
+        placeholder="Enter column name..."
+        className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all mb-3"
       />
 
       {/* Floating Buttons */}
-      <div className="absolute -bottom-10 right-0 flex space-x-1">
+      <div className="absolute -bottom-9 right-0 flex gap-1">
         <button
           onMouseDown={(e) => {
-            e.preventDefault(); // Prevent focus loss
-            if (value.trim()) {
-              handleSubmit();
-            }
+            e.preventDefault();
+            if (value.trim()) handleSubmit();
           }}
-          className="p-2 rounded shadow bg-white hover:bg-gray-100 border text-gray-700"
+          className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-400 hover:border-green-400 hover:text-green-600 shadow-sm transition"
         >
-          <Check size={16} className="text-gray-700" />
+          <Check size={12} />
         </button>
         <button
           onMouseDown={(e) => {
-            e.preventDefault(); // Prevent focus loss
+            e.preventDefault();
             handleCancel();
           }}
-          className="p-2 rounded shadow bg-white hover:bg-gray-100 border text-gray-700"
+          className="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 rounded-lg text-slate-400 hover:border-red-300 hover:text-red-500 shadow-sm transition"
         >
-          <X size={16} className="text-gray-700" />
+          <X size={12} />
         </button>
       </div>
     </div>

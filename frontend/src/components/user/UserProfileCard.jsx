@@ -180,10 +180,7 @@ export default function UserProfilePage() {
 
   return (
     <div className="flex min-h-screen bg-gray-50 font-sans">
-      <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col shadow-lg">
-        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
-        <Sidebar quickLinks={quickLinks} />
-      </div>
+      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
 
       <main className="flex-1 flex flex-col overflow-hidden">
         <Header title={isCompany ? "Company Profile" : "Employee Profile"} />

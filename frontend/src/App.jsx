@@ -27,6 +27,7 @@ import Messaging from './pages/Messaging';
 import KanbanBoard from './pages/KanbanBoard';
 import ResetPassword from './pages/ResetPassword';
 import ForgetPassword from './pages/ForgotPassword';
+import ToastContainer from './components/Toast';
 function App() {
   return (
     <Router>
@@ -68,6 +69,8 @@ function App() {
         <Route path="/kanban-board/:id" element={<KanbanBoard />} />
 
       </Routes>
+
+      <ToastContainer />
     </Router>
   );
 }

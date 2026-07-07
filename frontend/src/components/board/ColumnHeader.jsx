@@ -27,12 +27,8 @@ const ColumnHeader = ({ index, column }) => {
 
   if (!column || !columns) return null;
 
-  // Safe index checking
   const canMoveLeft = index > 0;
   const canMoveRight = index < columns.length - 1;
-  const columnsLength = columns?.length || 0;
-
-
 
   return (
     <div
@@ -41,8 +37,8 @@ const ColumnHeader = ({ index, column }) => {
       onMouseLeave={() => setHoveredColumn(null)}
     >
       <div className="flex items-center justify-between">
-        {/* ===== Column Title & Task Count ===== */}
-        <div className="flex items-center gap-3">
+        {/* Column Title & Task Count */}
+        <div className="flex items-center gap-2">
           {editingColumn === column.id ? (
             <ColumnEditor
               column={column}
@@ -52,95 +48,93 @@ const ColumnHeader = ({ index, column }) => {
           ) : (
             <>
               <h3
-                className="font-semibold text-gray-700 text-sm tracking-wide cursor-pointer"
+                className="text-xs font-black text-slate-700 uppercase tracking-wider cursor-pointer"
                 onClick={() => setEditingColumn(column.id)}
               >
-                <div className="flex items-center gap-3 group">
-                  <span className="text-gray-900 font-bold">{column.name}</span>
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200 cursor-pointer">
-                    <Edit3 className="w-4 h-4 text-gray-500 hover:text-gray-700" />
+                <div className="flex items-center gap-2 group">
+                  <span className="text-slate-800">{column.name}</span>
+                  <span className="opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                    <Edit3 className="w-3 h-3 text-slate-400 hover:text-blue-600" />
                   </span>
                 </div>
               </h3>
-              <span className="bg-gray-200 text-gray-700 text-xs px-2 py-1 rounded-full font-medium">
+              <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200/80">
                 {column.tasks?.length || 0}
               </span>
               {column.name.toLowerCase() === "done" && (
-                <CheckSquare className="w-4 h-4 text-green-600" />
+                <CheckSquare className="w-3.5 h-3.5 text-green-600" />
               )}
             </>
           )}
         </div>
 
-        {/* ===== Column Menu ===== */}
+        {/* Column Menu */}
         <div className="relative">
           <button
             onClick={() =>
               setActiveMenu(activeMenu === column.id ? null : column.id)
             }
-            className={`p-1 rounded hover:bg-gray-100 transition-all duration-200 ${
+            className={`w-6 h-6 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-600 transition ${
               hoveredColumn === column.id || activeMenu === column.id
                 ? "opacity-100 visible"
                 : "opacity-0 invisible"
             }`}
           >
-            <MoreHorizontal className="w-4 h-4 text-gray-500" />
+            <MoreHorizontal className="w-3.5 h-3.5" />
           </button>
 
           {activeMenu === column.id && (
             <div
               ref={menuRef}
-              className="absolute right-0 top-8 w-48 bg-white border border-gray-200 rounded-lg shadow-lg z-50"
+              className="absolute right-0 top-8 w-44 bg-white border border-slate-200/80 rounded-xl shadow-xl z-50 overflow-hidden"
             >
-              {/* Edit Column */}
               <button
                 onClick={() => {
                   setEditingColumn(column.id);
                   setActiveMenu(null);
                 }}
-                className="w-full flex items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-50 text-gray-700"
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
               >
-                <Edit3 className="w-4 h-4" />
+                <Edit3 className="w-3.5 h-3.5" />
                 Edit Column
               </button>
 
-              {/* Move Left - Fixed condition */}
               {canMoveLeft && (
                 <button
                   onClick={() => {
                     moveColumn(column.id, -1);
                     setActiveMenu(null);
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-50 text-gray-700"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  <ArrowLeft className="w-4 h-4" />
+                  <ArrowLeft className="w-3.5 h-3.5" />
                   Move Left
                 </button>
               )}
 
-              {/* Move Right - Fixed condition */}
               {canMoveRight && (
                 <button
                   onClick={() => {
                     moveColumn(column.id, 1);
                     setActiveMenu(null);
                   }}
-                  className="w-full flex items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-50 text-gray-700"
+                  className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
                 >
-                  <ArrowRight className="w-4 h-4" />
+                  <ArrowRight className="w-3.5 h-3.5" />
                   Move Right
                 </button>
               )}
 
-              {/* Delete Column */}
+              <div className="border-t border-slate-100" />
+
               <button
                 onClick={() => {
                   deleteColumn(column.id, column.name);
                   setActiveMenu(null);
                 }}
-                className="w-full flex items-center gap-2 px-4 py-2 text-left text-sm hover:bg-gray-50 text-red-600"
+                className="w-full flex items-center gap-2 px-3.5 py-2 text-left text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
               >
-                <Trash2 className="w-4 h-4" />
+                <Trash2 className="w-3.5 h-3.5" />
                 Delete Column
               </button>
             </div>

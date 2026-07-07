@@ -6,15 +6,9 @@ const detailData = [
     title: "Bank Details",
     content: (
       <>
-        <p>
-          <strong>Bank:</strong> National Bank
-        </p>
-        <p>
-          <strong>Account Number:</strong> 1234 5678 9012 3456
-        </p>
-        <p>
-          <strong>IFSC Code:</strong> NB00012345
-        </p>
+        <p><strong className="text-amber-400">Bank:</strong> National Bank</p>
+        <p><strong className="text-amber-400">Account Number:</strong> 1234 5678 9012 3456</p>
+        <p><strong className="text-amber-400">IFSC Code:</strong> NB00012345</p>
       </>
     ),
   },
@@ -23,15 +17,9 @@ const detailData = [
     title: "Nominee Details",
     content: (
       <>
-        <p>
-          <strong>Name:</strong> Jane Doe
-        </p>
-        <p>
-          <strong>Relationship:</strong> Spouse
-        </p>
-        <p>
-          <strong>Contact:</strong> +1 234 567 8901
-        </p>
+        <p><strong className="text-amber-400">Name:</strong> Jane Doe</p>
+        <p><strong className="text-amber-400">Relationship:</strong> Spouse</p>
+        <p><strong className="text-amber-400">Contact:</strong> +1 234 567 8901</p>
       </>
     ),
   },
@@ -39,10 +27,13 @@ const detailData = [
     id: "documentsDetails",
     title: "Documents",
     content: (
-      <ul className="list-disc list-inside space-y-1">
-        <li>Passport - Verified</li>
-        <li>Driving License - Verified</li>
-        <li>Employee ID - 945827</li>
+      <ul className="space-y-1">
+        {["Passport - Verified", "Driving License - Verified", "Employee ID - 945827"].map((doc) => (
+          <li key={doc} className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+            {doc}
+          </li>
+        ))}
       </ul>
     ),
   },
@@ -51,15 +42,9 @@ const detailData = [
     title: "Emergency Contact",
     content: (
       <>
-        <p>
-          <strong>Name:</strong> Mark Smith
-        </p>
-        <p>
-          <strong>Relationship:</strong> Brother
-        </p>
-        <p>
-          <strong>Phone:</strong> +1 987 654 3210
-        </p>
+        <p><strong className="text-amber-400">Name:</strong> Mark Smith</p>
+        <p><strong className="text-amber-400">Relationship:</strong> Brother</p>
+        <p><strong className="text-amber-400">Phone:</strong> +1 987 654 3210</p>
       </>
     ),
   },
@@ -68,15 +53,9 @@ const detailData = [
     title: "Office Details",
     content: (
       <>
-        <p>
-          <strong>Office Location:</strong> New York HQ
-        </p>
-        <p>
-          <strong>Department:</strong> Engineering
-        </p>
-        <p>
-          <strong>Extension:</strong> 4521
-        </p>
+        <p><strong className="text-amber-400">Office Location:</strong> New York HQ</p>
+        <p><strong className="text-amber-400">Department:</strong> Engineering</p>
+        <p><strong className="text-amber-400">Extension:</strong> 4521</p>
       </>
     ),
   },
@@ -90,56 +69,56 @@ export default function Profile() {
   }
 
   return (
-    <main className="max-w-xs mx-auto h-[600px] w-full bg-white rounded-xl shadow-lg flex flex-col select-none overflow-hidden">
-      <header className="text-center p-6 border-b border-gray-200">
-        <img
-          src="https://randomuser.me/api/portraits/men/75.jpg"
-          alt="User profile"
-          className="w-20 h-20 rounded-full mx-auto border-4 border-indigo-600 object-cover"
-        />
-        <h1 className="mt-3 text-2xl font-semibold text-gray-900">John Doe</h1>
-        <p className="mt-1 text-gray-500 text-sm">Senior Software Engineer</p>
+    <main className="max-w-xs mx-auto h-[600px] w-full bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl flex flex-col select-none overflow-hidden">
+      {/* Header */}
+      <header className="text-center p-6 border-b border-neutral-800">
+        <div className="relative inline-block">
+          <img
+            src="https://randomuser.me/api/portraits/men/75.jpg"
+            alt="User profile"
+            className="w-20 h-20 rounded-xl mx-auto border-2 border-amber-400 object-cover"
+          />
+          <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 border-2 border-neutral-900 rounded-full" />
+        </div>
+        <h1 className="mt-3 text-xl font-black text-white tracking-tight">John Doe</h1>
+        <p className="mt-1 text-neutral-500 text-sm">Senior Software Engineer</p>
       </header>
 
+      {/* Accordion sections */}
       <section
         aria-label="User detail sections"
-        className="flex-1 overflow-y-auto p-4 space-y-4"
+        className="flex-1 overflow-y-auto p-4 space-y-2"
       >
         {detailData.map(({ id, title, content }) => {
           const isOpen = openSection === id;
           return (
-            <article key={id} className="rounded-lg overflow-hidden shadow-sm">
+            <article key={id} className="rounded-xl overflow-hidden border border-neutral-800">
               <button
                 onClick={() => toggleSection(id)}
                 aria-expanded={isOpen}
                 aria-controls={id + "Content"}
-                className={`w-full flex justify-between items-center px-5 py-4 bg-indigo-50 hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-shadow ${
-                  isOpen ? "shadow-lg" : "shadow-sm"
-                } rounded-lg`}
+                className={`w-full flex justify-between items-center px-4 py-3 transition-all focus:outline-none ${
+                  isOpen
+                    ? "bg-amber-400 text-neutral-900"
+                    : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
+                }`}
               >
-                <span className="text-indigo-700 text-lg font-semibold">
-                  {title}
-                </span>
+                <span className="text-sm font-bold">{title}</span>
                 <svg
-                  className={`w-5 h-5 text-indigo-700 transform transition-transform duration-300 ${
-                    isOpen ? "rotate-90" : ""
-                  }`}
+                  className={`w-4 h-4 transform transition-transform duration-300 ${isOpen ? "rotate-90" : ""}`}
                   fill="none"
                   stroke="currentColor"
-                  strokeWidth="2"
+                  strokeWidth="2.5"
                   viewBox="0 0 24 24"
                 >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    d="M9 5l7 7-7 7"
-                  />
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
                 </svg>
               </button>
+
               {isOpen && (
                 <div
                   id={id + "Content"}
-                  className="bg-indigo-100 px-5 py-4 text-indigo-900 text-sm space-y-1"
+                  className="bg-neutral-800 border-t border-neutral-700 px-4 py-3 text-neutral-300 text-sm space-y-1.5"
                 >
                   {content}
                 </div>

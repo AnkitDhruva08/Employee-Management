@@ -1,37 +1,38 @@
-
-import React, { useState, useRef, useEffect, useContext } from "react";
-import { MoreHorizontal, ChevronDown, Grid3X3, Eye,} from "lucide-react";
+import React from "react";
+import { MoreHorizontal, ChevronDown, Grid3X3, Eye } from "lucide-react";
 import { BoardContext } from "../../utils/context/BoardContext";
+import { useContext } from "react";
 
 const BoardControls = () => {
-  const {groupBy, setGroupBy} = useState("Status");
-    return (
-      <div className="flex items-center gap-4">
-        {/* Group By */}
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-600">Group</span>
-          <button className="flex items-center gap-1 px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-50 text-gray-700">
-            {groupBy}
-            <ChevronDown className="w-4 h-4" />
-          </button>
-        </div>
-  
-        {/* View Options */}
-        <div className="flex items-center gap-1 border border-gray-300 rounded-lg p-1">
-          <button className="p-1.5 rounded text-gray-600 hover:bg-gray-100">
-            <Grid3X3 className="w-4 h-4" />
-          </button>
-          <button className="p-1.5 rounded text-gray-600 hover:bg-gray-100">
-            <Eye className="w-4 h-4" />
-          </button>
-        </div>
-  
-        {/* More Options */}
-        <button className="p-2 text-gray-600 hover:bg-gray-100 rounded-lg">
-          <MoreHorizontal className="w-4 h-4" />
+  const { groupBy, setGroupBy } = useContext(BoardContext);
+
+  return (
+    <div className="flex items-center gap-2">
+      {/* Group By */}
+      <div className="flex items-center gap-2">
+        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Group</span>
+        <button className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-600 hover:border-blue-400 hover:text-blue-600 transition">
+          {groupBy}
+          <ChevronDown className="w-3.5 h-3.5" />
         </button>
       </div>
-    );
-  };
+
+      {/* View Options */}
+      <div className="flex items-center gap-1 bg-slate-50 border border-slate-200/80 rounded-xl p-1">
+        <button className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-blue-600 hover:border hover:border-slate-200 transition">
+          <Grid3X3 className="w-3.5 h-3.5" />
+        </button>
+        <button className="w-7 h-7 flex items-center justify-center rounded-lg text-slate-400 hover:bg-white hover:text-blue-600 hover:border hover:border-slate-200 transition">
+          <Eye className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* More Options */}
+      <button className="w-7 h-7 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-xl text-slate-400 hover:border-blue-400 hover:text-blue-600 transition">
+        <MoreHorizontal className="w-3.5 h-3.5" />
+      </button>
+    </div>
+  );
+};
 
 export default BoardControls;

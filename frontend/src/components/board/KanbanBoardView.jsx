@@ -4,7 +4,7 @@ import { BoardContext } from "../../utils/context/BoardContext";
 import InlineColumnInput from "./InlineColumnInput";
 import KanbanColumn from "./KanbanColumn";
 
-const KanbanBoardView = ({tasks}) => {
+const KanbanBoardView = ({ tasks }) => {
   const {
     columns,
     editingColumn,
@@ -27,17 +27,22 @@ const KanbanBoardView = ({tasks}) => {
     setTaskModal,
   } = useContext(BoardContext);
 
- 
-
   return (
     <div className="p-4 lg:p-6">
-      <div className="flex gap-4 lg:gap-6 overflow-x-auto">
+      <div className="flex gap-4 lg:gap-5 overflow-x-auto pb-2">
         {/* Columns */}
         {columns.map((column, index) => (
-        <KanbanColumn key={column.id} column={column} index={index} setTaskModal={setTaskModal} tasks={tasks} />
-      ))}
+          <KanbanColumn
+            key={column.id}
+            column={column}
+            index={index}
+            setTaskModal={setTaskModal}
+            tasks={tasks}
+          />
+        ))}
 
         {/* Add Column */}
+         {/* Add Column */}
         <div className="flex-shrink-0 w-64 lg:w-80">
           {isAddColumnOpen ? (
             <InlineColumnInput
@@ -53,6 +58,7 @@ const KanbanBoardView = ({tasks}) => {
             </button>
           )}
         </div>
+
       </div>
     </div>
   );

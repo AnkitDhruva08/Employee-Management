@@ -8,9 +8,15 @@ import { fetchDashboardLink, fetchDashboard, fecthevents } from "../utils/api";
 import CompanyLogo from "../components/CompanyLogo";
 
 const statusStyles = {
-  upcoming: "bg-blue-100 text-blue-700",
-  completed: "bg-green-100 text-green-700",
-  cancelled: "bg-red-100 text-red-700",
+  upcoming: "bg-cyan-50 text-cyan-700 border border-cyan-200/60",
+  completed: "bg-emerald-50 text-emerald-700 border border-emerald-200/60",
+  cancelled: "bg-red-50 text-red-600 border border-red-200/60",
+};
+
+const statusDot = {
+  upcoming: "bg-cyan-500",
+  completed: "bg-emerald-500",
+  cancelled: "bg-red-500",
 };
 
 const Events = () => {
@@ -49,10 +55,7 @@ const Events = () => {
     : "Dashboard";
 
   useEffect(() => {
-    if (!token) {
-      navigate("/login");
-      return;
-    }
+    if (!token) { navigate("/login"); return; }
     fetchLinks();
   }, []);
 
@@ -85,8 +88,7 @@ const Events = () => {
     if (!newEvent.eventType) errors.eventType = "Event type is required.";
     if (!newEvent.eventDate) errors.eventDate = "Date is required.";
     if (!newEvent.eventTitle) errors.eventTitle = "Title is required.";
-    if (!newEvent.eventDescription)
-      errors.eventDescription = "Description is required.";
+    if (!newEvent.eventDescription) errors.eventDescription = "Description is required.";
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
@@ -94,9 +96,7 @@ const Events = () => {
   const handleAddEvent = async () => {
     if (!validateForm()) return;
 
-    const newId =
-      events.length > 0 ? Math.max(...events.map((e) => e.id)) + 1 : 1;
-
+    const newId = events.length > 0 ? Math.max(...events.map((e) => e.id)) + 1 : 1;
     const payload = {
       id: newId,
       eventType: newEvent.eventType,
@@ -107,235 +107,232 @@ const Events = () => {
     };
 
     try {
-      const token = localStorage.getItem("token"); // or use context/state
       const response = await fetch("http://localhost:8000/api/events/", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),
       });
 
       if (!response.ok) {
         const errorData = await response.json();
-        throw new Error(errorData.message || "Failed to add task.");
+        throw new Error(errorData.message || "Failed to add event.");
       }
 
-      const result = await response.json();
-
       setShowModal(false);
-      setNewEvent({
-        eventType: "",
-        eventDate: "",
-        eventTitle: "",
-        eventDescription: "",
-        eventStatus: "upcoming",
-      });
+      setNewEvent({ eventType: "", eventDate: "", eventTitle: "", eventDescription: "", eventStatus: "upcoming" });
       setFormErrors({});
 
-      Swal.fire({
-        icon: "success",
-        title: "Event Added!",
-        text: "The new event was successfully saved.",
-        timer: 2000,
-        showConfirmButton: false,
-      });
+      Swal.fire({ icon: "success", title: "Event Added!", text: "The new event was successfully saved.", timer: 2000, showConfirmButton: false });
       window.location.reload();
     } catch (error) {
       console.error("Add Event Error:", error);
-      Swal.fire({
-        icon: "error",
-        title: "Failed to Add Event",
-        text: error.message || "Something went wrong.",
-      });
+      Swal.fire({ icon: "error", title: "Failed to Add Event", text: error.message || "Something went wrong." });
     }
   };
 
-  if (error)
+  // ── Error State ──
+  if (error) {
     return (
-      <div className="text-red-600 text-center mt-10 text-xl">{error}</div>
-    );
-  if (!dashboardData)
-    return (
-      <div className="text-center mt-10 text-xl text-gray-500 animate-pulse">
-        Loading dashboard...
+      <div className="flex items-center justify-center min-h-screen bg-slate-50 p-4">
+        <div className="p-8 rounded-2xl text-center max-w-sm bg-white border border-red-100 shadow-xl shadow-red-500/5">
+          <p className="text-sm font-semibold text-slate-800 mb-1">Data Retrieval Failure</p>
+          <p className="text-xs text-red-500 font-medium">{error}</p>
+        </div>
       </div>
     );
+  }
+
+  // ── Loading State ──
+  if (!dashboardData) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen gap-3 bg-slate-50">
+        <div className="relative w-12 h-12">
+          <div className="absolute inset-0 rounded-full border-2 border-blue-500/10 border-t-blue-500 animate-spin" />
+          <div className="absolute inset-1.5 rounded-full border-2 border-cyan-500/10 border-b-cyan-500 animate-spin [animation-direction:reverse]" />
+        </div>
+        <p className="text-xs font-bold uppercase tracking-widest text-slate-400 mt-2">
+          Loading dashboard...
+        </p>
+      </div>
+    );
+  }
+
+  const inputBase = "w-full px-3.5 py-2.5 border bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 outline-none transition-all focus:bg-white focus:ring-4 focus:ring-blue-500/5";
+  const inputNormal = `${inputBase} border-slate-200 focus:border-blue-500/50`;
+  const inputError = `${inputBase} border-red-300 focus:border-red-400 focus:ring-red-500/5`;
+  const labelBase = "block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5";
 
   return (
-    <div className="flex h-screen bg-gray-100">
+    <div className="flex h-screen bg-slate-50">
+      {/* Sidebar */}
       {!isSuperUser && (
-        <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
-          {dashboardData && (
-            <CompanyLogo
-              companyName={dashboardData.company}
-              logoPath={dashboardData.company_logo}
-            />
-          )}
-          <Sidebar quickLinks={quickLinks} />
-        </div>
+        <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
       )}
-      <main className="flex-1 flex flex-col">
-      
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
         <Header
           title={
-            <div className="text-center sm:text-left">
-              <span className="block text-2xl font-bold text-blue-400 ">
-              ✦ {HeaderTitle}  ✦
-              </span>
-            
-            </div>
+            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
+              ✦ {HeaderTitle}
+            </span>
           }
         />
 
-        <div className="min-h-screen bg-gray-100 py-10 px-4 sm:px-8">
-          <div className="max-w-6xl mx-auto">
-            <h1 className="text-3xl font-bold text-center text-blue-700 mb-10">
-              Upcoming Events
-            </h1>
-
-            <div className="flex justify-center mb-8">
-              <button
-                onClick={() => setShowModal(true)}
-                className="px-6 py-3 bg-gradient-to-r from-blue-500 to-indigo-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transform hover:scale-105 transition"
-              >
-                <FaIcons.FaPlus className="inline mr-2" />
-                Create New Event
-              </button>
+        <div className="flex-1 overflow-y-auto p-6">
+          {/* Top Bar */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 mb-6 shadow-sm">
+            <div>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                Upcoming <span className="text-blue-600">Events</span>
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Browse and manage all scheduled company events
+              </p>
             </div>
+            <button
+              onClick={() => setShowModal(true)}
+              className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm shadow-blue-600/20 flex items-center gap-2"
+            >
+              <FaIcons.FaPlus />
+              Create New Event
+            </button>
+          </div>
 
-            {events.length === 0 ? (
-              <p className="text-center text-gray-500">No events available.</p>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {events.map((event) => (
+          {/* Events Grid */}
+          {events.length === 0 ? (
+            <div className="bg-white border border-dashed border-slate-200 rounded-2xl py-16 text-center shadow-sm">
+              <p className="text-3xl mb-3">📭</p>
+              <p className="text-xs font-semibold text-slate-400">No events available</p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+              {events.map((event, index) => {
+                const themeGradients = [
+                  "from-blue-600 to-blue-800",
+                  "from-cyan-600 to-cyan-800",
+                  "from-emerald-600 to-emerald-800",
+                  "from-blue-700 to-cyan-700",
+                  "from-sky-600 to-sky-800",
+                  "from-indigo-600 to-indigo-800",
+                ];
+                const gradient = themeGradients[index % themeGradients.length];
+
+                return (
                   <div
                     key={event.id}
-                    className="bg-white rounded-xl shadow-md hover:shadow-lg p-6 transition transform hover:scale-[1.01]"
+                    className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300"
                   >
-                    <div className="flex justify-between items-center mb-3">
-                      <span className="text-xs font-semibold px-3 py-1 rounded-full bg-blue-600 text-white uppercase">
-                        {event.type}
-                      </span>
-                      <time className="text-sm text-gray-600 font-medium">
-                        {new Date(event.date).toLocaleDateString()}
-                      </time>
-                    </div>
-                    <h2 className="text-lg font-semibold text-blue-900">
-                      {event.title}
-                    </h2>
-                    <p className="text-sm text-blue-600 mb-2">
-                      {event.employee}
-                    </p>
-                    <p className="text-sm text-gray-700">{event.description}</p>
-                    <div
-                      className={`mt-4 text-xs font-semibold px-3 py-1 rounded-full w-fit ${
-                        statusStyles[event.status]
-                      }`}
-                    >
-                      {event.status}
+                    {/* Card top accent bar */}
+                    <div className={`h-1 w-full bg-gradient-to-r ${gradient}`} />
+
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-3">
+                        <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60 uppercase tracking-wide">
+                          {event.type}
+                        </span>
+                        <time className="text-[10px] font-bold text-slate-400 uppercase tracking-wide">
+                          {new Date(event.date).toLocaleDateString()}
+                        </time>
+                      </div>
+
+                      <h2 className="text-sm font-black text-slate-800 mb-1 tracking-tight">
+                        {event.title}
+                      </h2>
+                      <p className="text-xs font-medium text-slate-400 mb-2">
+                        {event.employee}
+                      </p>
+                      <p className="text-xs text-slate-500 mb-4 line-clamp-3 leading-relaxed">
+                        {event.description}
+                      </p>
+
+                      <div className={`inline-flex items-center gap-1.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full capitalize ${statusStyles[event.status]}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${statusDot[event.status] || "bg-slate-400"}`} />
+                        {event.status}
+                      </div>
                     </div>
                   </div>
-                ))}
-              </div>
-            )}
-          </div>
+                );
+              })}
+            </div>
+          )}
         </div>
+      </main>
 
-        {/* Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-50 flex justify-center items-center z-50 px-4">
-            <div className="bg-white rounded-xl w-full max-w-lg p-8 shadow-xl overflow-y-auto max-h-[90vh] relative">
-              {/* ❌ Close Icon Button */}
+      {/* Create Event Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-7 w-full max-w-lg space-y-4 overflow-y-auto max-h-[90vh]">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-base font-black text-slate-800 tracking-tight">Create New Event</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Fill in the details to schedule an event</p>
+              </div>
               <button
+                onClick={() => { setShowModal(false); setFormErrors({}); }}
+                className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-300 hover:text-red-500 transition text-lg font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            {[
+              { label: "Event Type", name: "eventType", type: "text", placeholder: "e.g. Meeting" },
+              { label: "Event Title", name: "eventTitle", type: "text", placeholder: "e.g. Q3 Review" },
+              { label: "Event Date", name: "eventDate", type: "date", placeholder: "" },
+              { label: "Description", name: "eventDescription", type: "textarea", placeholder: "Enter event description..." },
+            ].map(({ label, name, type, placeholder }) => (
+              <div key={name}>
+                <label className={labelBase}>
+                  {label} <span className="text-red-500">*</span>
+                </label>
+                {type === "textarea" ? (
+                  <textarea
+                    name={name}
+                    value={newEvent[name]}
+                    onChange={handleInputChange}
+                    rows={4}
+                    placeholder={placeholder}
+                    className={`${formErrors[name] ? inputError : inputNormal} resize-none`}
+                  />
+                ) : (
+                  <input
+                    type={type}
+                    name={name}
+                    value={newEvent[name]}
+                    onChange={handleInputChange}
+                    placeholder={placeholder}
+                    className={formErrors[name] ? inputError : inputNormal}
+                  />
+                )}
+                {formErrors[name] && (
+                  <p className="text-red-500 text-[10px] mt-1 font-medium">{formErrors[name]}</p>
+                )}
+              </div>
+            ))}
+
+            <div className="flex justify-end gap-2.5 pt-2">
+              <button
+                type="button"
                 onClick={() => {
                   setShowModal(false);
+                  setNewEvent({ eventType: "", eventDate: "", eventTitle: "", eventDescription: "", eventStatus: "upcoming" });
                   setFormErrors({});
                 }}
-                className="absolute top-4 right-4 text-gray-500 hover:text-red-500 text-xl"
-                aria-label="Close"
+                className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition"
               >
-                &times;
+                Cancel
               </button>
-
-              <h2 className="text-2xl font-bold text-center mb-6">
-                Create New Event
-              </h2>
-
-              {[
-                { label: "Type", name: "eventType", type: "text" },
-                { label: "Title", name: "eventTitle", type: "text" },
-                { label: "Date", name: "eventDate", type: "date" },
-                {
-                  label: "Description",
-                  name: "eventDescription",
-                  type: "textarea",
-                },
-              ].map(({ label, name, type }) => (
-                <div className="mb-4" key={name}>
-                  <label className="block text-sm font-semibold text-gray-700 capitalize mb-1">
-                    {label}
-                  </label>
-
-                  {type === "textarea" ? (
-                    <textarea
-                      name={name}
-                      value={newEvent[name]}
-                      onChange={handleInputChange}
-                      rows="3"
-                      className={`w-full px-4 py-2 border rounded-lg resize-y focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                        formErrors[name] ? "border-red-500" : "border-gray-300"
-                      }`}
-                    />
-                  ) : (
-                    <input
-                      type={type}
-                      name={name}
-                      value={newEvent[name]}
-                      onChange={handleInputChange}
-                      className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400 ${
-                        formErrors[name] ? "border-red-500" : "border-gray-300"
-                      }`}
-                    />
-                  )}
-                  {formErrors[name] && (
-                    <p className="text-xs text-red-500 mt-1">
-                      {formErrors[name]}
-                    </p>
-                  )}
-                </div>
-              ))}
-
-              <div className="flex justify-end gap-3 mt-6">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    setNewEvent({
-                      eventType: "",
-                      eventDate: "",
-                      eventTitle: "",
-                      eventDescription: "",
-                      eventStatus: "upcoming",
-                    });
-                    setFormErrors({});
-                  }}
-                  className="px-5 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700 transition-colors duration-200"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleAddEvent}
-                  className="px-4 py-2 bg-gradient-to-r from-green-500 to-teal-600 text-white font-semibold rounded-lg shadow hover:shadow-lg"
-                >
-                  Add Event
-                </button>
-              </div>
+              <button
+                onClick={handleAddEvent}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition"
+              >
+                Add Event
+              </button>
             </div>
           </div>
-        )}
-      </main>
+        </div>
+      )}
     </div>
   );
 };

@@ -15,9 +15,10 @@ import {
   ChevronUp,
   ArrowUpDown,
   X,
+  Filter,
+  Layers,
 } from "lucide-react";
 import { Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
-import Swal from "sweetalert2";
 import FilterSection from "./FilterSection";
 import BoardControls from "./BoardControls";
 import { fetchKanbanColumn, fetchTasksWithFilters } from "../../utils/api";
@@ -25,6 +26,7 @@ import TaskForm from "../board/TaskForm";
 import TaskModal from "../board/TaskModal";
 import { getPriorityClasses } from "./TaskConfig";
 import { BoardContext } from "../../utils/context/BoardContext";
+import { toast } from "../Toast";
 
 const TaskList = () => {
   const { id } = useParams();
@@ -39,6 +41,7 @@ const TaskList = () => {
   const [taskModal, setTaskModal] = useState(null);
   const [dateRange, setDateRange] = useState({ from: null, to: null });
   const [isLoading, setIsLoading] = useState(false);
+  const [taskDeletingId, setTaskDeletingId] = useState(null);
 
   // Filter States
   const [searchTerm, setSearchTerm] = useState("");
@@ -70,87 +73,49 @@ const TaskList = () => {
     if (!id || !token) return;
 
     setIsLoading(true);
-
     try {
-      // Build filters object matching Django backend parameter names
       const filters = {
         search: searchTerm.trim() || null,
-        priority:
-          selectedPriority !== "All" ? selectedPriority.toLowerCase() : null,
-
-        // Status filter: always use id
-        status:
-          selectedStatus && selectedStatus !== "All"
-            ? typeof selectedStatus === "object"
-              ? selectedStatus.id
-              : selectedStatus
-            : null,
-
-        assignee:
-          selectedAssignee && selectedAssignee !== "All"
-            ? typeof selectedAssignee === "object"
-              ? selectedAssignee.id === "unassigned"
-                ? "unassigned"
-                : selectedAssignee.id
-              : selectedAssignee === "Unassigned"
-              ? "unassigned"
-              : selectedAssignee
-            : null,
-
+        priority: selectedPriority !== "All" ? selectedPriority.toLowerCase() : null,
+        status: selectedStatus && selectedStatus !== "All" ? (typeof selectedStatus === "object" ? selectedStatus.id : selectedStatus) : null,
+        assignee: selectedAssignee && selectedAssignee !== "All"
+          ? (typeof selectedAssignee === "object" ? (selectedAssignee.id === "unassigned" ? "unassigned" : selectedAssignee.id) : (selectedAssignee === "Unassigned" ? "unassigned" : selectedAssignee))
+          : null,
         work_type: selectedWorkType !== "All" ? selectedWorkType : null,
         label: selectedLabel !== "All" ? selectedLabel : null,
       };
 
-      // Remove null values to keep URL clean
       const cleanFilters = Object.fromEntries(
-        Object.entries(filters).filter(
-          ([_, value]) => value !== null && value !== undefined
-        )
+        Object.entries(filters).filter(([_, value]) => value !== null && value !== undefined)
       );
 
       const columnsData = await fetchKanbanColumn(token, id);
       const tasksFilteredData = await fetchTasksWithFilters(token, id, cleanFilters);
       const tasksData = tasksFilteredData.results || [];
 
-      const sortedColumns = columnsData
-        .slice()
-        .sort((a, b) => a.position - b.position);
+      const sortedColumns = columnsData.slice().sort((a, b) => a.position - b.position);
 
-      // Update available statuses from columns
       setAvailableFilters((prev) => ({
         ...prev,
         statuses: [
           { id: "all", name: "All" },
-          ...sortedColumns.map((col) => ({
-            id: col.id,
-            name: col.column_name,
-          })),
+          ...sortedColumns.map((col) => ({ id: col.id, name: col.column_name })),
         ],
       }));
 
       setColumns(sortedColumns);
 
-      // Update available assignees from tasks
       const uniqueAssigneesMap = new Map();
-
       tasksData.forEach((task) => {
         if (task.assignees && task.assignees.length > 0) {
           task.assignees.forEach((assignee) => {
-            if (
-              assignee.id &&
-              assignee.username &&
-              !uniqueAssigneesMap.has(assignee.id)
-            ) {
-              uniqueAssigneesMap.set(assignee.id, {
-                id: assignee.id,
-                name: assignee.username,
-              });
+            if (assignee.id && assignee.username && !uniqueAssigneesMap.has(assignee.id)) {
+              uniqueAssigneesMap.set(assignee.id, { id: assignee.id, name: assignee.username });
             }
           });
         }
       });
 
-      // Convert map values to array
       const uniqueAssignees = [
         { id: "all", name: "All" },
         { id: "unassigned", name: "Unassigned" },
@@ -162,12 +127,6 @@ const TaskList = () => {
         assignees: uniqueAssignees,
       }));
 
-      setAvailableFilters((prev) => ({
-        ...prev,
-        assignees: ["All", ...Array.from(uniqueAssignees)],
-      }));
-
-      // Set tasks with status information
       const tasksWithStatuses = tasksData.map((task) => {
         const column = sortedColumns.find((col) => col.id === task.column);
         return {
@@ -179,41 +138,19 @@ const TaskList = () => {
 
       setTasks(tasksWithStatuses);
     } catch (error) {
-      console.error("❌ Failed to fetch data:", error);
-      Swal.fire("Error", "Failed to load board data", "error");
+      console.error("Failed to fetch layout vectors:", error);
+      toast.error("Board Synchronization Sync Fail", "Unable to correctly resolve project task arrays.");
     } finally {
       setIsLoading(false);
     }
-  }, [
-    id,
-    token,
-    searchTerm,
-    selectedAssignee,
-    selectedPriority,
-    selectedStatus,
-    selectedWorkType,
-    selectedLabel,
-  ]);
+  }, [id, token, searchTerm, selectedAssignee, selectedPriority, selectedStatus, selectedWorkType, selectedLabel]);
 
-  // Load data when filters change
   useEffect(() => {
     if (id && token) {
-     
       loadData();
     }
-  }, [
-    id,
-    token,
-    searchTerm,
-    selectedAssignee,
-    selectedPriority,
-    selectedStatus,
-    selectedWorkType,
-    selectedLabel,
-    loadData,
-  ]);
+  }, [id, token, searchTerm, selectedAssignee, selectedPriority, selectedStatus, selectedWorkType, selectedLabel, loadData]);
 
-  // Click outside modal handler
   useEffect(() => {
     const handleClickOutside = (e) => {
       if (modalRef.current && !modalRef.current.contains(e.target)) {
@@ -235,33 +172,19 @@ const TaskList = () => {
     setSortColumn(null);
     setSortDirection(null);
     setDateRange({ from: null, to: null });
+    toast.success("Filters Cleared", "Workspace search context matrix has been completely restored.");
   };
 
   const handleRemoveFilter = (filterType) => {
     switch (filterType) {
-      case "search":
-        setSearchTerm("");
-        break;
-      case "assignee":
-        setSelectedAssignee("All");
-        break;
-      case "priority":
-        setSelectedPriority("All");
-        break;
-      case "status":
-        setSelectedStatus("All");
-        break;
-      case "workType":
-        setSelectedWorkType("All");
-        break;
-      case "label":
-        setSelectedLabel("All");
-        break;
-      case "dateRange":
-        setDateRange({ from: null, to: null });
-        break;
-      default:
-        break;
+      case "search": setSearchTerm(""); break;
+      case "assignee": setSelectedAssignee("All"); break;
+      case "priority": setSelectedPriority("All"); break;
+      case "status": setSelectedStatus("All"); break;
+      case "workType": setSelectedWorkType("All"); break;
+      case "label": setSelectedLabel("All"); break;
+      case "dateRange": setDateRange({ from: null, to: null }); break;
+      default: break;
     }
   };
 
@@ -269,41 +192,29 @@ const TaskList = () => {
   const getSortedTasks = useMemo(() => {
     let filteredTasks = tasks;
 
-    // Apply date range filter if set
     if (dateRange.from || dateRange.to) {
       filteredTasks = filteredTasks.filter((task) => {
         if (!task.due_date) return false;
-
         const taskDate = new Date(task.due_date);
         const fromDate = dateRange.from ? new Date(dateRange.from) : null;
         const toDate = dateRange.to ? new Date(dateRange.to) : null;
 
-        if (fromDate && toDate) {
-          return taskDate >= fromDate && taskDate <= toDate;
-        } else if (fromDate) {
-          return taskDate >= fromDate;
-        } else if (toDate) {
-          return taskDate <= toDate;
-        }
+        if (fromDate && toDate) return taskDate >= fromDate && taskDate <= toDate;
+        if (fromDate) return taskDate >= fromDate;
+        if (toDate) return taskDate <= toDate;
         return true;
       });
     }
 
-    // Apply column sorting
-    if (!sortColumn || !sortDirection) {
-      return filteredTasks;
-    }
+    if (!sortColumn || !sortDirection) return filteredTasks;
 
-    const sorted = [...filteredTasks].sort((a, b) => {
+    return [...filteredTasks].sort((a, b) => {
       let aValue = a[sortColumn];
       let bValue = b[sortColumn];
 
-      // Handle special cases for sorting
       if (sortColumn === "assignee") {
-        aValue =
-          a.assignees && a.assignees.length > 0 ? a.assignees[0].username : "";
-        bValue =
-          b.assignees && b.assignees.length > 0 ? b.assignees[0].username : "";
+        aValue = a.assignees && a.assignees.length > 0 ? a.assignees[0].username : "";
+        bValue = b.assignees && b.assignees.length > 0 ? b.assignees[0].username : "";
       }
 
       if (sortColumn === "priority") {
@@ -312,70 +223,55 @@ const TaskList = () => {
         bValue = priorityOrder[b.priority?.toLowerCase()] || 0;
       }
 
-      if (aValue === null || aValue === undefined)
-        return sortDirection === "asc" ? 1 : -1;
-      if (bValue === null || bValue === undefined)
-        return sortDirection === "asc" ? -1 : 1;
+      if (aValue === null || aValue === undefined) return sortDirection === "asc" ? 1 : -1;
+      if (bValue === null || bValue === undefined) return sortDirection === "asc" ? -1 : 1;
 
       if (typeof aValue === "string" && typeof bValue === "string") {
-        return sortDirection === "asc"
-          ? aValue.localeCompare(bValue)
-          : bValue.localeCompare(aValue);
+        return sortDirection === "asc" ? aValue.localeCompare(bValue) : bValue.localeCompare(aValue);
       }
 
-      if (aValue < bValue) return sortDirection === "asc" ? -1 : 1;
+      if (aValue < b64Value) return sortDirection === "asc" ? -1 : 1;
       if (aValue > bValue) return sortDirection === "asc" ? 1 : -1;
       return 0;
     });
-
-    return sorted;
   }, [tasks, sortColumn, sortDirection, dateRange]);
 
   const renderSortIndicator = (column) => {
     if (sortColumn === column) {
       return sortDirection === "asc" ? (
-        <ChevronUp size={14} className="inline ml-1" />
+        <ChevronUp size={13} className="inline ml-1.5 text-blue-500" />
       ) : (
-        <ChevronDown size={14} className="inline ml-1" />
+        <ChevronDown size={13} className="inline ml-1.5 text-blue-500" />
       );
     }
-    return (
-      <ArrowUpDown
-        size={14}
-        className="inline ml-1 opacity-50 group-hover:opacity-100 transition-opacity"
-      />
-    );
+    return <ArrowUpDown size={13} className="inline ml-1.5 opacity-0 group-hover:opacity-100 transition-opacity text-slate-400" />;
+  };
+
+  const inlineHandleDelete = async (taskId) => {
+    try {
+      await deleteTask(taskId);
+      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      setTaskDeletingId(null);
+      toast.success("Task Erased", "Selected item workspace logs completely cleared.");
+    } catch (error) {
+      console.error("Destruction exception error:", error);
+      toast.error("Execution Defect", "An issue occurred while writing structural data mutations.");
+    }
   };
 
   const SortPopover = ({ column, label, options }) => {
     const [showDateRange, setShowDateRange] = useState(false);
     const [localRange, setLocalRange] = useState({ from: "", to: "" });
 
-    const handleApplyDateRange = () => {
-      setSortColumn(null);
-      setSortDirection(null);
-      setDateRange({
-        from: localRange.from || null,
-        to: localRange.to || null,
-      });
-      setShowDateRange(false);
-    };
-
-    const handleClearDateRange = () => {
-      setLocalRange({ from: "", to: "" });
-      setDateRange({ from: null, to: null });
-      setShowDateRange(false);
-    };
-
     return (
       <Popover className="relative">
-        <PopoverButton className="inline-flex items-center group focus:outline-none hover:text-gray-700 transition-colors">
+        <PopoverButton className="inline-flex items-center group focus:outline-none hover:text-slate-800 transition-colors tracking-wider font-bold text-[11px] uppercase text-slate-400">
           {label}
           {renderSortIndicator(column)}
         </PopoverButton>
 
-        <PopoverPanel className="absolute z-20 mt-2 w-64 origin-top-right rounded-md bg-white shadow-lg ring-1 ring-black ring-opacity-5 focus:outline-none">
-          <div className="py-1 text-sm text-gray-700">
+        <PopoverPanel className="absolute left-0 z-30 mt-2 w-60 origin-top-left rounded-xl bg-white p-1 shadow-xl border border-slate-100 focus:outline-none animate-in fade-in zoom-in-95 duration-100">
+          <div className="py-1 text-xs font-semibold text-slate-600">
             {options.map((option) =>
               option.direction !== "date" ? (
                 <button
@@ -386,7 +282,7 @@ const TaskList = () => {
                     setShowDateRange(false);
                     setDateRange({ from: null, to: null });
                   }}
-                  className="group flex w-full items-center px-4 py-2 hover:bg-gray-100 text-left"
+                  className="flex w-full items-center px-3 py-2 rounded-lg hover:bg-slate-50 text-left text-slate-700 hover:text-slate-900 transition-colors"
                 >
                   {option.label}
                 </button>
@@ -394,7 +290,7 @@ const TaskList = () => {
                 <button
                   key="date-range"
                   onClick={() => setShowDateRange((prev) => !prev)}
-                  className="group flex w-full items-center px-4 py-2 hover:bg-gray-100 text-left"
+                  className="flex w-full items-center px-3 py-2 rounded-lg hover:bg-slate-50 text-left text-slate-700 hover:text-slate-900 transition-colors"
                 >
                   📅 Filter by Date Range
                 </button>
@@ -402,51 +298,52 @@ const TaskList = () => {
             )}
 
             {showDateRange && (
-              <div className="px-4 py-3 border-t border-gray-100 space-y-2">
-                <div className="flex flex-col space-y-1">
-                  <label className="text-xs text-gray-600">From:</label>
+              <div className="px-3 py-3 border-t border-slate-100 space-y-2.5 mt-1 bg-slate-50/50 rounded-lg">
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-slate-400">From:</label>
                   <input
                     type="date"
                     value={localRange.from}
-                    onChange={(e) =>
-                      setLocalRange((prev) => ({
-                        ...prev,
-                        from: e.target.value,
-                      }))
-                    }
-                    className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                    onChange={(e) => setLocalRange((prev) => ({ ...prev, from: e.target.value }))}
+                    className="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-blue-500/50"
                   />
                 </div>
-                <div className="flex flex-col space-y-1">
-                  <label className="text-xs text-gray-600">To:</label>
+                <div className="space-y-1">
+                  <label className="text-[10px] uppercase font-bold text-slate-400">To:</label>
                   <input
                     type="date"
                     value={localRange.to}
-                    onChange={(e) =>
-                      setLocalRange((prev) => ({ ...prev, to: e.target.value }))
-                    }
-                    className="w-full border border-gray-300 rounded px-2 py-1 text-sm"
+                    onChange={(e) => setLocalRange((prev) => ({ ...prev, to: e.target.value }))}
+                    className="w-full border border-slate-200 bg-white rounded-lg px-2.5 py-1 text-xs font-medium focus:outline-none focus:border-blue-500/50"
                   />
                 </div>
-                <div className="flex items-center justify-between pt-2">
+                <div className="flex items-center justify-between pt-1.5">
                   <button
-                    className="text-xs text-gray-500 hover:underline"
-                    onClick={handleClearDateRange}
+                    className="text-[11px] font-bold text-slate-400 hover:text-slate-600 transition-colors"
+                    onClick={() => {
+                      setLocalRange({ from: "", to: "" });
+                      setDateRange({ from: null, to: null });
+                      setShowDateRange(false);
+                    }}
                   >
                     Clear
                   </button>
                   <button
-                    className="bg-blue-500 hover:bg-blue-600 text-white text-xs px-3 py-1 rounded"
-                    onClick={handleApplyDateRange}
+                    className="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] px-3 py-1 rounded-md shadow-sm transition-all"
+                    onClick={() => {
+                      setSortColumn(null);
+                      setSortDirection(null);
+                      setDateRange({ from: localRange.from || null, to: localRange.to || null });
+                      setShowDateRange(false);
+                    }}
                   >
-                    Apply Range
+                    Apply
                   </button>
                 </div>
               </div>
             )}
 
-            <div className="my-1 border-t border-gray-100" />
-
+            <div className="my-1 border-t border-slate-100" />
             <button
               onClick={() => {
                 setSortColumn(null);
@@ -455,9 +352,9 @@ const TaskList = () => {
                 setShowDateRange(false);
                 setLocalRange({ from: "", to: "" });
               }}
-              className="group flex w-full items-center px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 text-left"
+              className="flex w-full items-center px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-lg text-left font-bold transition-colors"
             >
-              Clear Sorting
+              Clear Sorting Filters
             </button>
           </div>
         </PopoverPanel>
@@ -465,7 +362,6 @@ const TaskList = () => {
     );
   };
 
-  // Check if any filters are active
   const hasActiveFilters =
     searchTerm ||
     selectedAssignee !== "All" ||
@@ -476,13 +372,12 @@ const TaskList = () => {
     dateRange.from ||
     dateRange.to;
 
-  // ==================== JSX RENDERING ====================
   return (
-    <div className="w-full flex-1 overflow-x-auto pt-4 px-4 sm:px-6 lg:px-8">
-      {/* Header with Filters and Controls */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
-          <div className="flex items-center justify-between mb-4">
+    <div className="w-full flex-1 pt-4 px-4 sm:px-6 lg:px-8 space-y-6">
+      {/* Header Container */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+        <div className="px-6 py-5 bg-slate-50/50 border-b border-slate-100">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 mb-4">
             <FilterSection
               searchTerm={searchTerm}
               setSearchTerm={setSearchTerm}
@@ -501,349 +396,236 @@ const TaskList = () => {
             <BoardControls groupBy={groupBy} setGroupBy={setGroupBy} />
           </div>
 
-          {/* Active Filters Display */}
-          <div className="flex items-center justify-between">
+          {/* Active Filtering Badge Rows */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2">
             <div className="flex items-center gap-2 flex-wrap">
               {hasActiveFilters && (
                 <>
-                  <span className="text-sm text-gray-600 font-medium">
-                    Active filters:
-                  </span>
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-400 uppercase tracking-wider mr-1">
+                    <Filter size={12} className="text-slate-400" /> Filter Criteria:
+                  </div>
 
                   {searchTerm && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-                      Search: "{searchTerm}"
-                      <button
-                        onClick={() => handleRemoveFilter("search")}
-                        className="ml-1 hover:text-blue-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-blue-50 border border-blue-100 text-blue-700">
+                      Query: "{searchTerm}"
+                      <button onClick={() => handleRemoveFilter("search")} className="hover:text-blue-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {selectedAssignee !== "All" && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-green-100 text-green-800">
-                      Assignee: {selectedAssignee}
-                      <button
-                        onClick={() => handleRemoveFilter("assignee")}
-                        className="ml-1 hover:text-green-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-emerald-50 border border-emerald-100 text-emerald-700">
+                      Resource: {selectedAssignee}
+                      <button onClick={() => handleRemoveFilter("assignee")} className="hover:text-emerald-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {selectedPriority !== "All" && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
-                      Priority: {selectedPriority}
-                      <button
-                        onClick={() => handleRemoveFilter("priority")}
-                        className="ml-1 hover:text-yellow-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-amber-50 border border-amber-100 text-amber-700">
+                      Severity: {selectedPriority}
+                      <button onClick={() => handleRemoveFilter("priority")} className="hover:text-amber-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {selectedStatus !== "All" && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-purple-100 text-purple-800">
-                      Status: {selectedStatus}
-                      <button
-                        onClick={() => handleRemoveFilter("status")}
-                        className="ml-1 hover:text-purple-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-purple-50 border border-purple-100 text-purple-700">
+                      State: {selectedStatus}
+                      <button onClick={() => handleRemoveFilter("status")} className="hover:text-purple-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {selectedWorkType !== "All" && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-indigo-100 text-indigo-800">
-                      Work Type: {selectedWorkType}
-                      <button
-                        onClick={() => handleRemoveFilter("workType")}
-                        className="ml-1 hover:text-indigo-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-indigo-50 border border-indigo-100 text-indigo-700">
+                      Type: {selectedWorkType}
+                      <button onClick={() => handleRemoveFilter("workType")} className="hover:text-indigo-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {selectedLabel !== "All" && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-pink-100 text-pink-800">
-                      Label: {selectedLabel}
-                      <button
-                        onClick={() => handleRemoveFilter("label")}
-                        className="ml-1 hover:text-pink-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-rose-50 border border-rose-100 text-rose-700">
+                      Tag: {selectedLabel}
+                      <button onClick={() => handleRemoveFilter("label")} className="hover:text-rose-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   {(dateRange.from || dateRange.to) && (
-                    <span className="inline-flex items-center px-3 py-1 rounded-full text-xs bg-orange-100 text-orange-800">
-                      Date:{" "}
-                      {dateRange.from
-                        ? new Date(dateRange.from).toLocaleDateString()
-                        : "Any"}{" "}
-                      -{" "}
-                      {dateRange.to
-                        ? new Date(dateRange.to).toLocaleDateString()
-                        : "Any"}
-                      <button
-                        onClick={() => handleRemoveFilter("dateRange")}
-                        className="ml-1 hover:text-orange-900"
-                      >
-                        <X size={14} />
+                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-xl text-xs font-semibold bg-orange-50 border border-orange-100 text-orange-700">
+                      Window: {dateRange.from ? new Date(dateRange.from).toLocaleDateString() : "Any"} - {dateRange.to ? new Date(dateRange.to).toLocaleDateString() : "Any"}
+                      <button onClick={() => handleRemoveFilter("dateRange")} className="hover:text-orange-900 transition-colors ml-1">
+                        <X size={12} />
                       </button>
                     </span>
                   )}
 
                   <button
                     onClick={handleClearAllFilters}
-                    className="text-xs text-red-600 hover:text-red-800 font-medium px-2 py-1 hover:bg-red-50 rounded"
+                    className="text-xs text-rose-600 hover:text-rose-700 font-bold px-2.5 py-1 hover:bg-rose-50 rounded-xl transition-all ml-1"
                   >
-                    Clear All
+                    Flush Arrays
                   </button>
                 </>
               )}
             </div>
 
-            <div className="text-sm text-gray-500">
+            <div className="text-xs font-bold text-slate-400 uppercase tracking-wider self-end sm:self-auto flex items-center gap-1.5">
+              <Layers size={13} className="text-slate-300" />
               {isLoading ? (
-                <span className="animate-pulse">Loading tasks...</span>
+                <span className="animate-pulse text-blue-500">Syncing Records...</span>
               ) : (
-                `${getSortedTasks.length} task${
-                  getSortedTasks.length !== 1 ? "s" : ""
-                } found`
+                <span>{getSortedTasks.length} Work Node{getSortedTasks.length !== 1 ? "s" : ""} Located</span>
               )}
             </div>
           </div>
         </div>
       </div>
 
-      {/* Task Table */}
-      <div className="overflow-x-auto pt-4 rounded-lg shadow-sm">
+      {/* Main Structural Table Elements */}
+      <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
         {isLoading ? (
-          <div className="flex justify-center items-center py-12">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500"></div>
-            <span className="ml-2 text-gray-600">Loading tasks...</span>
+          <div className="flex flex-col justify-center items-center py-20 space-y-3">
+            <div className="animate-spin rounded-full h-7 w-7 border-2 border-slate-200 border-b-blue-600"></div>
+            <span className="text-xs font-bold text-slate-400 uppercase tracking-widest animate-pulse">Mapping Pipelines...</span>
           </div>
         ) : (
-          <table className="min-w-full divide-y divide-gray-200 text-sm">
-            <thead className="bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-              <tr>
-                <th className="px-6 py-3">
-                  <SortPopover
-                    column="title"
-                    label="Title"
-                    options={[
-                      { label: "Sort A-Z", direction: "asc" },
-                      { label: "Sort Z-A", direction: "desc" },
-                    ]}
-                  />
-                </th>
-                <th className="px-6 py-3">
-                  <SortPopover
-                    column="status"
-                    label="Status"
-                    options={[
-                      { label: "Sort A-Z", direction: "asc" },
-                      { label: "Sort Z-A", direction: "desc" },
-                    ]}
-                  />
-                </th>
-                <th className="px-6 py-3">
-                  <SortPopover
-                    column="assignee"
-                    label="Assignee"
-                    options={[
-                      { label: "Sort A-Z", direction: "asc" },
-                      { label: "Sort Z-A", direction: "desc" },
-                    ]}
-                  />
-                </th>
-                <th className="px-6 py-3">
-                  <SortPopover
-                    column="due_date"
-                    label="Due Date"
-                    options={[
-                      { label: "Sort oldest - newest", direction: "asc" },
-                      { label: "Sort newest - oldest", direction: "desc" },
-                      { label: "Sort by date", direction: "date" },
-                    ]}
-                  />
-                </th>
-                <th className="px-6 py-3">
-                  <SortPopover
-                    column="priority"
-                    label="Priority"
-                    options={[
-                      { label: "Sort Low - High", direction: "asc" },
-                      { label: "Sort High - Low", direction: "desc" },
-                    ]}
-                  />
-                </th>
-                <th className="px-6 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="bg-white divide-y divide-gray-100">
-              {getSortedTasks.length > 0 ? (
-                getSortedTasks.map((task) => (
-                  <tr
-                    key={task.id}
-                    className="hover:bg-gray-50 transition-colors"
-                  >
-                    <td className="px-6 py-4 text-gray-800 font-medium">
-                      {task.title}
-                    </td>
-                    <td className="px-6 py-4 text-gray-700">
-                      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                        {task.column_name}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-gray-700">
-                      {task.assignees && task.assignees.length > 0 ? (
-                        task.assignees.map((a) => a.username).join(", ")
-                      ) : (
-                        <span className="text-gray-400">Unassigned</span>
-                      )}
-                    </td>
-                    <td className="px-6 py-4 text-gray-700">
-                      {task.due_date
-                        ? new Date(task.due_date).toLocaleDateString()
-                        : "—"}
-                    </td>
-                    <td className="px-6 py-4 text-gray-700">
-                      <span
-                        className={`px-2 py-0.5 text-xs font-medium rounded-full ${getPriorityClasses(
-                          task.priority
-                        )}`}
-                      >
-                        {task.priority
-                          ? task.priority.charAt(0).toUpperCase() +
-                            task.priority.slice(1)
-                          : "—"}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-right">
-                      <div className="flex gap-2 justify-end">
-                        <button
-                          onClick={() => setTaskModal(task)}
-                          title="Edit Task"
-                          className="text-gray-500 hover:text-blue-500 transition-colors p-1 rounded hover:bg-blue-50"
-                        >
-                          <Edit3 size={18} />
-                        </button>
-                        <button
-                          onClick={async () => {
-                            const confirmed = await Swal.fire({
-                              title: "Delete Task?",
-                              text: "Are you sure you want to delete this task?",
-                              icon: "warning",
-                              showCancelButton: true,
-                              confirmButtonText: "Yes, delete it!",
-                              cancelButtonText: "Cancel",
-                              confirmButtonColor: "#dc2626",
-                            });
-
-                            if (confirmed.isConfirmed) {
-                              try {
-                                await deleteTask(task.id);
-                                setTasks((prev) =>
-                                  prev.filter((t) => t.id !== task.id)
-                                );
-                                Swal.fire({
-                                  toast: true,
-                                  icon: "success",
-                                  title: "Task deleted successfully",
-                                  timer: 1500,
-                                  position: "top-end",
-                                  showConfirmButton: false,
-                                });
-                              } catch (error) {
-                                console.error("Delete error:", error);
-                                Swal.fire(
-                                  "Error",
-                                  "Failed to delete task",
-                                  "error"
-                                );
-                              }
-                            }
-                          }}
-                          title="Delete Task"
-                          className="text-gray-500 hover:text-red-500 transition-colors p-1 rounded hover:bg-red-50"
-                        >
-                          <Trash2 size={18} />
-                        </button>
+          <div className="overflow-x-auto">
+            <table className="min-w-full divide-y divide-slate-100 text-left text-xs">
+              <thead className="bg-slate-50/70 text-slate-400 font-semibold uppercase tracking-wider border-b border-slate-100">
+                <tr>
+                  <th className="px-6 py-3.5"><SortPopover column="title" label="Title Descriptor" options={[{ label: "Sort A-Z", direction: "asc" }, { label: "Sort Z-A", direction: "desc" }]} /></th>
+                  <th className="px-6 py-3.5"><SortPopover column="status" label="Pipeline Column" options={[{ label: "Sort A-Z", direction: "asc" }, { label: "Sort Z-A", direction: "desc" }]} /></th>
+                  <th className="px-6 py-3.5"><SortPopover column="assignee" label="Assigned Operator" options={[{ label: "Sort A-Z", direction: "asc" }, { label: "Sort Z-A", direction: "desc" }]} /></th>
+                  <th className="px-6 py-3.5"><SortPopover column="due_date" label="Timeline Target" options={[{ label: "Sort Oldest First", direction: "asc" }, { label: "Sort Newest First", direction: "desc" }, { label: "Sort by Range", direction: "date" }]} /></th>
+                  <th className="px-6 py-3.5"><SortPopover column="priority" label="Severity Level" options={[{ label: "Sort Low - High", direction: "asc" }, { label: "Sort High - Low", direction: "desc" }]} /></th>
+                  <th className="px-6 py-3.5 text-right font-bold text-[11px] text-slate-400 tracking-widest uppercase">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="bg-white divide-y divide-slate-100 font-medium text-slate-700">
+                {getSortedTasks.length > 0 ? (
+                  getSortedTasks.map((task) => (
+                    <tr key={task.id} className="hover:bg-slate-50/50 transition-colors group">
+                      <td className="px-6 py-4 font-semibold text-slate-800 text-sm max-w-[240px] truncate">
+                        {task.title}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-100/60 shadow-sm">
+                          {task.column_name}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-slate-600 font-semibold">
+                        {task.assignees && task.assignees.length > 0 ? (
+                          task.assignees.map((a) => a.username).join(", ")
+                        ) : (
+                          <span className="text-slate-400 font-medium italic">Unassigned</span>
+                        )}
+                      </td>
+                      <td className="px-6 py-4 text-slate-500 font-semibold">
+                        {task.due_date ? new Date(task.due_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : "—"}
+                      </td>
+                      <td className="px-6 py-4">
+                        <span className={`px-2.5 py-0.5 text-[11px] font-bold rounded-lg border shadow-sm ${getPriorityClasses(task.priority)}`}>
+                          {task.priority ? task.priority.charAt(0).toUpperCase() + task.priority.slice(1) : "—"}
+                        </span>
+                      </td>
+                      <td className="px-6 py-4 text-right">
+                        {taskDeletingId === task.id ? (
+                          <div className="inline-flex items-center gap-2 bg-rose-50 border border-rose-100 p-1 rounded-xl animate-fade-in">
+                            <span className="text-[10px] font-bold text-rose-700 px-1">Confirm Erase?</span>
+                            <button onClick={() => inlineHandleDelete(task.id)} className="bg-rose-600 text-white font-bold text-[10px] px-2 py-0.5 rounded-md hover:bg-rose-700 transition-colors shadow-sm">Yes</button>
+                            <button onClick={() => setTaskDeletingId(null)} className="bg-white border border-slate-200 text-slate-600 font-bold text-[10px] px-2 py-0.5 rounded-md hover:bg-slate-50 transition-colors">No</button>
+                          </div>
+                        ) : (
+                          <div className="flex gap-1.5 justify-end opacity-80 group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={() => setTaskModal(task)}
+                              title="Modify Scope"
+                              className="text-slate-400 hover:text-blue-600 transition-colors p-1.5 rounded-lg hover:bg-blue-50"
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              onClick={() => setTaskDeletingId(task.id)}
+                              title="Expunge Task"
+                              className="text-slate-400 hover:text-rose-600 transition-colors p-1.5 rounded-lg hover:bg-rose-50"
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                ) : (
+                  <tr>
+                    <td colSpan={6} className="px-6 py-16 text-center text-slate-400 bg-slate-50/20">
+                      <div className="flex flex-col items-center justify-center space-y-2 max-w-sm mx-auto">
+                        <div className="font-bold text-slate-500 text-sm">No Task Nodes Found</div>
+                        <p className="text-xs text-slate-400 leading-normal">
+                          {hasActiveFilters 
+                            ? "The active query arrays yielded zero layout matches. Clear criteria indexes to restore default maps." 
+                            : "This board workspace does not contain task rows yet."}
+                        </p>
+                        {hasActiveFilters && (
+                          <button
+                            onClick={handleClearAllFilters}
+                            className="mt-1 text-blue-600 hover:text-blue-700 text-xs font-bold hover:underline"
+                          >
+                            Flush Active Filters
+                          </button>
+                        )}
                       </div>
                     </td>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td
-                    colSpan={6}
-                    className="px-6 py-12 text-center text-gray-500"
-                  >
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="text-gray-400 mb-2">
-                        {hasActiveFilters
-                          ? "No tasks match your filters"
-                          : "No tasks found"}
-                      </div>
-                      {hasActiveFilters && (
-                        <button
-                          onClick={handleClearAllFilters}
-                          className="text-blue-600 hover:text-blue-800 text-sm font-medium"
-                        >
-                          Clear all filters to see all tasks
-                        </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              )}
+                )}
 
-              {/* Create Row */}
-              {!showCreateForm && (
-                <tr className="border-t border-gray-200">
-                  <td colSpan={6}>
-                    <button
-                      className="w-full text-left px-6 py-4 text-gray-900 hover:bg-gray-50 font-medium flex items-center gap-2 transition-colors group"
-                      onClick={() => setShowCreateForm(true)}
-                    >
-                      <Plus
-                        size={18}
-                        className="text-gray-400 group-hover:text-gray-600"
-                      />
-                      Create New Task
-                    </button>
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                {/* Create In-line Entry Row Anchor */}
+                {!showCreateForm && (
+                  <tr className="border-t border-slate-100 bg-slate-50/20">
+                    <td colSpan={6} className="p-0">
+                      <button
+                        className="w-full text-left px-6 py-4 text-slate-600 hover:text-slate-900 hover:bg-slate-50 font-bold flex items-center gap-2 transition-all group"
+                        onClick={() => setShowCreateForm(true)}
+                      >
+                        <div className="w-5 h-5 rounded-md border border-slate-200 flex items-center justify-center bg-white group-hover:border-slate-300 transition-colors shadow-sm">
+                          <Plus size={13} className="text-slate-400 group-hover:text-slate-600" />
+                        </div>
+                        Create New Workspace Task Block
+                      </button>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
-      {/* TaskForm inline after Create button */}
+      {/* Append Inline Form Frameworks */}
       {showCreateForm && (
-        <div className="p-4 bg-white border-t border-gray-200 rounded-b-lg shadow-sm">
+        <div className="p-5 bg-white border border-slate-200 rounded-2xl shadow-sm animate-fade-in">
           <TaskForm
             onAdd={async (taskData) => {
               await addTask(defaultColumnId, taskData);
               setShowCreateForm(false);
               loadData();
+              toast.success("Task Created", "New execution block added to workspace arrays.");
             }}
             onCancel={() => setShowCreateForm(false)}
           />
         </div>
       )}
 
-      {/* Task Modal */}
+      {/* Task Control Overlay Modal */}
       {taskModal && (
         <TaskModal
           task={taskModal}

@@ -4,12 +4,15 @@ import {
   fetchDashboardLink,
   fetchDashboard,
   fetchDashboardDetails,
-  fetchUserProfile
+  fetchUserProfile,
 } from "../../utils/api";
 import { useNavigate, useParams } from "react-router-dom";
-import Swal from "sweetalert2";
+import { ArrowLeft, Check, ShieldAlert, FileIcon, ShieldCheck } from "lucide-react";
+import { toast } from "../Toast";
 
-export default function OfficeDocumentsForm({ onNext, onPrev }) {
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
+
+const OfficeDocumentsForm = ({ onNext, onPrev }) => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [userData, setUserData] = useState(null);
@@ -32,37 +35,22 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
   const [existingDocs, setExistingDocs] = useState({});
   const [isUpdating, setIsUpdating] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
-  const [success, setSuccess] = useState(null);
   const [formErrors, setFormErrors] = useState({});
 
   const token = localStorage.getItem("token");
-  const role = userData?.role;
-  const isCompany = userData?.is_company;
-  const isSuperUser = userData?.is_superuser;
-  const displayName = isSuperUser;
-
 
   const fetchEmployeeDocuments = async () => {
     if (id) {
       try {
         setLoading(true);
         const response = await fetch(
-          `http://localhost:8000/api/employee-documents/${id}/`,
-          {
-            headers: { Authorization: `Bearer ${token}` },
-          }
+          `${API_BASE_URL}/employee-documents/${id}/`,
+          { headers: { Authorization: `Bearer ${token}` } }
         );
 
         if (!response.ok) {
-          if (response.status === 404) {
-            setIsUpdating(false);
-            setLoading(false);
-            return;
-          }
-          throw new Error(
-            "Unauthorized or an error occurred while fetching documents."
-          );
+          if (response.status === 404) { setIsUpdating(false); setLoading(false); return; }
+          throw new Error("Unauthorized or an error occurred while fetching records.");
         }
 
         const data = await response.json();
@@ -74,40 +62,23 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
             insurance_number: doc.insurance_number || "",
             epf_member: doc.epf_member || "",
             uan: doc.uan || "",
-            photo: null,
-            aadhar: null,
-            pan: null,
-            dl: null,
-            appointment: null,
-            promotion: null,
-            resume: null,
-            esic_card: null,
+            photo: null, aadhar: null, pan: null, dl: null,
+            appointment: null, promotion: null, resume: null, esic_card: null,
           }));
-
           setExistingDocs({
-            photo: doc.photo,
-            aadhar: doc.aadhar,
-            pan: doc.pan,
-            dl: doc.dl,
-            appointment: doc.appointment,
-            promotion: doc.promotion,
-            resume: doc.resume,
-            esic_card: doc.esic_card,
+            photo: doc.photo, aadhar: doc.aadhar, pan: doc.pan, dl: doc.dl,
+            appointment: doc.appointment, promotion: doc.promotion,
+            resume: doc.resume, esic_card: doc.esic_card,
           });
-
           setIsUpdating(true);
         } else {
           setIsUpdating(false);
         }
         setLoading(false);
       } catch (err) {
-        setError(err.message);
+        console.error(err);
+        toast.error("Fetch Error", "Failed to load verification documents.");
         setLoading(false);
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: err.message || "Failed to fetch existing documents.",
-        });
       }
     } else {
       setLoading(false);
@@ -121,54 +92,40 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
         setLoading(true);
         await fetchDashboardLink(token);
         await fetchDashboard(token);
-        await fetchEmployeeDocuments(token);
-        const userProfile = await fetchUserProfile(token);
+        await fetchEmployeeDocuments();
+        await fetchUserProfile(token);
         const dashData = await fetchDashboardDetails(token);
         setUserData(dashData);
       } catch (err) {
-        setError("Failed to load necessary data or employee documents.");
-        Swal.fire({
-          icon: "error",
-          title: "Initialization Error",
-          text: "Failed to load initial data. Please try refreshing.",
-        });
+        console.error(err);
+        toast.error("Initialization Failed", "Could not synchronize user identity contexts.");
       } finally {
         setLoading(false);
       }
     };
-
     loadAllData();
   }, [token, id]);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setEmployeeFormData({
-      ...employeeFormData,
-      [name]: value,
-    });
-    setFormErrors((prevErrors) => ({ ...prevErrors, [name]: "" }));
+    setEmployeeFormData({ ...employeeFormData, [name]: value });
+    setFormErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      handleSubmit();
+    }
   };
 
   const validateFile = (file, fieldName, allowedTypes, errorMessage) => {
     if (!file) return true;
-
     const fileType = file.type;
     const fileExtension = file.name.split(".").pop().toLowerCase();
-
-    const isAllowed =
-      allowedTypes.includes(fileType) ||
-      allowedTypes.some((type) => fileExtension === type.split("/")[1]);
-
+    const isAllowed = allowedTypes.includes(fileType) || allowedTypes.some((t) => fileExtension === t.split("/")[1]);
     if (!isAllowed) {
-      Swal.fire({
-        icon: "error",
-        title: "Invalid File Type",
-        text: errorMessage,
-      });
-      setFormErrors((prevErrors) => ({
-        ...prevErrors,
-        [fieldName]: errorMessage,
-      }));
+      toast.error("Invalid File Type", errorMessage);
+      setFormErrors((prev) => ({ ...prev, [fieldName]: errorMessage }));
       return false;
     }
     return true;
@@ -176,495 +133,231 @@ export default function OfficeDocumentsForm({ onNext, onPrev }) {
 
   const handleFileChange = (fieldName, files) => {
     const selectedFile = files[0] instanceof File ? files[0] : files[0]?.file;
-
-    let isValid = true;
-    let errorMessage = "";
     let allowedTypes = [];
-
+    let errorMessage = "";
     if (fieldName === "photo") {
       allowedTypes = ["image/jpeg", "image/png"];
-      errorMessage = "Photo can only be JPG or PNG.";
-    } else if (
-      [
-        "aadhar",
-        "pan",
-        "dl",
-        "appointment",
-        "promotion",
-        "resume",
-        "esic_card",
-      ].includes(fieldName)
-    ) {
-      allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
-      errorMessage = `${fieldName
-        .replace(/_/g, " ")
-        .toUpperCase()} can only be JPG, PNG, or PDF.`;
-    }
-
-    if (selectedFile) {
-      isValid = validateFile(
-        selectedFile,
-        fieldName,
-        allowedTypes,
-        errorMessage
-      );
-    }
-
-    if (isValid) {
-      setEmployeeFormData((prev) => ({
-        ...prev,
-        [fieldName]: selectedFile || null,
-      }));
-      setFormErrors((prevErrors) => ({ ...prevErrors, [fieldName]: "" }));
+      errorMessage = "Photo can only be JPG or PNG formats.";
     } else {
-      setEmployeeFormData((prev) => ({
-        ...prev,
-        [fieldName]: null,
-      }));
+      allowedTypes = ["image/jpeg", "image/png", "application/pdf"];
+      errorMessage = `${fieldName.replace(/_/g, " ").toUpperCase()} can only be JPG, PNG, or PDF formats.`;
+    }
+    const isValid = selectedFile ? validateFile(selectedFile, fieldName, allowedTypes, errorMessage) : true;
+    if (isValid) {
+      setEmployeeFormData((prev) => ({ ...prev, [fieldName]: selectedFile || null }));
+      setFormErrors((prev) => ({ ...prev, [fieldName]: "" }));
+    } else {
+      setEmployeeFormData((prev) => ({ ...prev, [fieldName]: null }));
     }
   };
 
   const handleFileDelete = (fieldName) => {
-    setEmployeeFormData((prev) => ({
-      ...prev,
-      [fieldName]: null,
-    }));
-    setExistingDocs((prev) => ({
-      ...prev,
-      [fieldName]: null,
-    }));
-    setFormErrors((prevErrors) => ({ ...prevErrors, [fieldName]: "" }));
+    setEmployeeFormData((prev) => ({ ...prev, [fieldName]: null }));
+    setExistingDocs((prev) => ({ ...prev, [fieldName]: null }));
+    setFormErrors((prev) => ({ ...prev, [fieldName]: "" }));
   };
 
   const validateForm = () => {
     let errors = {};
     let isValid = true;
-
     if (!employeeFormData.aadhar && !existingDocs.aadhar) {
       errors.aadhar = "Aadhar Card is required.";
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: errors.aadhar,
-      });
+      toast.error("Validation Notice", errors.aadhar);
       isValid = false;
     }
     if (!employeeFormData.pan && !existingDocs.pan) {
       errors.pan = "PAN Card is required.";
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: errors.pan,
-      });
+      toast.error("Validation Notice", errors.pan);
       isValid = false;
     }
-
     setFormErrors(errors);
     return isValid;
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError(null);
-    setSuccess(null);
-
-    if (!validateForm()) {
-      return;
-    }
-
+  const handleSubmit = async () => {
+    if (!validateForm()) return;
     setLoading(true);
 
     try {
       const formData = new FormData();
       const method = isUpdating ? "PUT" : "POST";
-
       for (const key in employeeFormData) {
         const value = employeeFormData[key];
-        if (value instanceof File) {
-          formData.append(key, value);
-        } else if (
-          typeof value === "string" &&
-          value !== null &&
-          value !== undefined &&
-          value !== ""
-        ) {
-          formData.append(key, value);
-        }
+        if (value instanceof File) formData.append(key, value);
+        else if (typeof value === "string" && value !== null && value !== undefined && value !== "") formData.append(key, value);
       }
-
       if (isUpdating) {
-        for (const fieldName of [
-          "photo",
-          "aadhar",
-          "pan",
-          "dl",
-          "appointment",
-          "promotion",
-          "resume",
-          "esic_card",
-        ]) {
-          if (employeeFormData[fieldName] === null && existingDocs[fieldName]) {
-            formData.append(`${fieldName}_deleted`, "true");
-          }
+        for (const fieldName of ["photo","aadhar","pan","dl","appointment","promotion","resume","esic_card"]) {
+          if (employeeFormData[fieldName] === null && existingDocs[fieldName]) formData.append(`${fieldName}_deleted`, "true");
         }
       }
-
       const endpoint = isUpdating
-        ? `http://localhost:8000/api/employee-documents/${id}/`
-        : "http://localhost:8000/api/employee-documents/";
+        ? `${API_BASE_URL}/employee-documents/${id}/`
+        : `${API_BASE_URL}/employee-documents/`;
 
-      const response = await fetch(endpoint, {
-        method,
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-        body: formData,
-      });
+      const response = await fetch(endpoint, { method, headers: { Authorization: `Bearer ${token}` }, body: formData });
 
       if (!response.ok) {
         const errData = await response.json();
-
-        const detailedError = errData?.error;
-        Swal.fire({
-          icon: "error",
-          title: "Submission Error",
-          text: errData.error,
-        });
-        throw new Error("Failed to submit: " + detailedError);
+        throw new Error(errData.error || "Server validation rejected documents.");
       }
 
-      setSuccess("Documents submitted successfully!");
+      toast.success("Saved Successfully", "Document repository successfully committed.");
       setIsUpdating(true);
-
       await fetchEmployeeDocuments();
 
-      // After successful submission
-      let countdown = 3;
-      let timerInterval;
-      Swal.fire({
-        icon: "success",
-        title: `Profile Updated Successful!!`,
-        html: `Redirecting in <strong>${countdown}</strong> seconds`,
-        toast: true,
-        position: "top-end",
-        timer: countdown * 1000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-      }).then(() => {
-       // After successful submission
-        const userRoleId = userData?.role_id; // 1=Admin, 2=HR, 3=Employee
+      setTimeout(() => {
+        const userRoleId = userData?.role_id;
         const isCompany = userData?.is_company;
         const isOwnProfile = parseInt(id) === userData?.id;
+        if (isOwnProfile) navigate("/profile-page");
+        else if ((userRoleId === 1 || userRoleId === 2 || isCompany) && !isOwnProfile) navigate("/employee-details");
+        else navigate("/profile-page");
+      }, 1500);
 
-        if (isOwnProfile) {
-          // Admin, HR, or Employee updating their own profile
-          navigate("/profile-page");
-        } else if ((userRoleId === 1 || userRoleId === 2 || isCompany) && !isOwnProfile) {
-          // Admin, HR, or Company updating someone else's profile
-          navigate("/employee-details");
-        } else {
-          // fallback
-          navigate("/profile-page");
-        }
-      });
     } catch (err) {
-      setError(err.message);
-      Swal.fire({
-        icon: "error",
-        title: "Submission Error",
-        text: err.message || "An unexpected error occurred during submission.",
-      });
+      console.error(err);
+      toast.error("Submission Failure", err.message || "An unexpected error occurred during record preservation.");
     } finally {
       setLoading(false);
     }
   };
 
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[350px] bg-white">
+        <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-blue-600 animate-spin" />
+        <p className="mt-3 text-xs font-bold text-neutral-400 uppercase tracking-wider">Synchronizing Form Elements...</p>
+      </div>
+    );
+  }
+
+  const docFields = [
+    { key: "photo",       label: "Photograph",        required: false, accept: ".jpg,.jpeg,.png"      },
+    { key: "aadhar",      label: "Aadhar Card",        required: true,  accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "pan",         label: "PAN Card",           required: true,  accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "dl",          label: "Driving License",    required: false, accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "appointment", label: "Appointment Letter", required: false, accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "promotion",   label: "Promotion Letter",   required: false, accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "resume",      label: "Resume Documentation", required: false, accept: ".jpg,.jpeg,.png,.pdf" },
+    { key: "esic_card",   label: "ESIC Document Card", required: false, accept: ".jpg,.jpeg,.png,.pdf" },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto">
-      {loading ? (
-        <div className="text-center py-10 text-gray-500">
-          Loading document data...
+    <div className="w-full max-w-5xl mx-auto bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
+      
+      {/* Header Context View */}
+      <div className="text-center mb-10">
+        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
+          ED
         </div>
-      ) : (
-        <div className="mt-8 bg-white shadow-xl border border-gray-200 rounded-3xl px-10 py-12">
-          <h2 className="text-4xl font-extrabold text-center text-blue-700 mb-10">
-            {isUpdating
-              ? "Update Documents Details"
-              : "Upload Documents Details"}
-          </h2>
+        <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
+          {isUpdating ? "Modify Document Attachments" : "Upload Verification Documents"}
+        </h2>
+        <p className="text-neutral-400 text-xs mt-1">
+          Maintain encrypted identity proofs and official employment documentation metrics
+        </p>
+      </div>
 
-          <div className="space-y-10">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              <div>
-                <label
-                  htmlFor="insurance_number"
-                  className="block text-sm font-medium text-gray-700 mb-1 capitalize"
-                >
-                  Insurance Number
+      <div className="space-y-10">
+
+        {/* ── Employment Registry Sub-Numbers ── */}
+        <div>
+          <SectionTitle title="Employment Registry Numbers" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mt-5">
+            {[
+              { id: "insurance_number", label: "Insurance Number", icon: <ShieldCheck className="w-3.5 h-3.5 text-neutral-400" /> },
+              { id: "epf_member",       label: "EPF Member ID",   icon: <FileIcon className="w-3.5 h-3.5 text-neutral-400" /> },
+              { id: "uan",              label: "Universal Account No (UAN)", icon: <ShieldAlert className="w-3.5 h-3.5 text-neutral-400" /> },
+            ].map(({ id: fieldId, label, icon }) => (
+              <div key={fieldId}>
+                <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                  {icon}
+                  <span>{label}</span>
                 </label>
                 <input
                   type="text"
-                  id="insurance_number"
-                  name="insurance_number"
-                  value={employeeFormData.insurance_number}
+                  id={fieldId}
+                  name={fieldId}
+                  value={employeeFormData[fieldId]}
                   onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:outline-none"
+                  onKeyDown={handleKeyDown}
+                  className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
                 />
               </div>
-              <div>
-                <label
-                  htmlFor="epf_member"
-                  className="block text-sm font-medium text-gray-700 mb-1 capitalize"
-                >
-                  EPF Member
-                </label>
-                <input
-                  type="text"
-                  id="epf_member"
-                  name="epf_member"
-                  value={employeeFormData.epf_member}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:outline-none"
-                />
-              </div>
-              <div>
-                <label
-                  htmlFor="uan"
-                  className="block text-sm font-medium text-gray-700 mb-1 capitalize"
-                >
-                  UAN
-                </label>
-                <input
-                  type="text"
-                  id="uan"
-                  name="uan"
-                  value={employeeFormData.uan}
-                  onChange={handleChange}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-300 focus:outline-none"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Photograph{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.photo
-                      ? [`http://localhost:8000${existingDocs.photo}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png"
-                  onFilesSelected={(files) => handleFileChange("photo", files)}
-                  onDeletedFiles={() => handleFileDelete("photo")}
-                />
-                {formErrors.photo && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.photo}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Aadhar Card <span className="text-red-700 ml-1">*</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.aadhar
-                      ? [`http://localhost:8000${existingDocs.aadhar}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) => handleFileChange("aadhar", files)}
-                  onDeletedFiles={() => handleFileDelete("aadhar")}
-                />
-                {formErrors.aadhar && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.aadhar}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  PAN Card <span className="text-red-700 ml-1">*</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.pan
-                      ? [`http://localhost:8000${existingDocs.pan}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) => handleFileChange("pan", files)}
-                  onDeletedFiles={() => handleFileDelete("pan")}
-                />
-                {formErrors.pan && (
-                  <p className="text-red-500 text-xs mt-1">{formErrors.pan}</p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Driving License{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.dl
-                      ? [`http://localhost:8000${existingDocs.dl}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) => handleFileChange("dl", files)}
-                  onDeletedFiles={() => handleFileDelete("dl")}
-                />
-                {formErrors.dl && (
-                  <p className="text-red-500 text-xs mt-1">{formErrors.dl}</p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Appointment Letter{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.appointment
-                      ? [`http://localhost:8000${existingDocs.appointment}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) =>
-                    handleFileChange("appointment", files)
-                  }
-                  onDeletedFiles={() => handleFileDelete("appointment")}
-                />
-                {formErrors.appointment && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.appointment}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Promotion Letter{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.promotion
-                      ? [`http://localhost:8000${existingDocs.promotion}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) =>
-                    handleFileChange("promotion", files)
-                  }
-                  onDeletedFiles={() => handleFileDelete("promotion")}
-                />
-                {formErrors.promotion && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.promotion}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  Resume{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.resume
-                      ? [`http://localhost:8000${existingDocs.resume}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) => handleFileChange("resume", files)}
-                  onDeletedFiles={() => handleFileDelete("resume")}
-                />
-                {formErrors.resume && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.resume}
-                  </p>
-                )}
-              </div>
-              <div>
-                <label className="block mb-1 text-sm font-medium text-gray-700">
-                  ESIC Card{" "}
-                  <span className="text-xs text-gray-400"> (Optional)</span>
-                </label>
-                <FileUpload
-                  isView={false}
-                  isCombine={false}
-                  initialFiles={
-                    existingDocs.esic_card
-                      ? [`http://localhost:8000${existingDocs.esic_card}`]
-                      : []
-                  }
-                  accept=".jpg,.jpeg,.png,.pdf"
-                  onFilesSelected={(files) =>
-                    handleFileChange("esic_card", files)
-                  }
-                  onDeletedFiles={() => handleFileDelete("esic_card")}
-                />
-                {formErrors.esic_card && (
-                  <p className="text-red-500 text-xs mt-1">
-                    {formErrors.esic_card}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="flex justify-between mt-8">
-              <button
-                type="button"
-                onClick={onPrev}
-                className="px-6 py-2 bg-gray-300 text-gray-700 rounded-lg hover:bg-gray-400 transition duration-200"
-              >
-                Previous
-              </button>
-              <button
-                type="submit"
-                onClick={handleSubmit}
-                disabled={loading}
-                className="px-6 py-2 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 shadow-lg transition duration-200"
-              >
-                {loading
-                  ? "Processing..."
-                  : isUpdating
-                  ? "Update Details"
-                  : "Submit Details"}
-              </button>
-            </div>
-
-            {error && (
-              <p className="text-red-600 mt-4 text-sm text-center">{error}</p>
-            )}
-            {success && (
-              <p className="text-green-600 mt-4 text-sm text-center">
-                {success}
-              </p>
-            )}
+            ))}
           </div>
         </div>
-      )}
+
+        {/* ── File Drag Drop Grid Layout ── */}
+        <div>
+          <SectionTitle title="Identity & Policy Proof Dossier" />
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-6">
+            {docFields.map(({ key, label, required, accept }) => (
+              <div key={key} className="bg-white border border-neutral-200 rounded-xl p-5 shadow-none flex flex-col justify-between">
+                <div className="mb-3">
+                  <label className="block text-xs font-bold text-neutral-600 uppercase tracking-wider">
+                    {label}
+                    {required ? (
+                      <span className="text-red-500 ml-1">*</span>
+                    ) : (
+                      <span className="text-neutral-400 ml-1 text-[10px] lowercase font-normal italic">(optional)</span>
+                    )}
+                  </label>
+                </div>
+                
+                <div className="bg-neutral-50 border border-neutral-200 border-dashed rounded-xl p-3 hover:bg-neutral-100/50 transition">
+                  <FileUpload
+                    isView={false}
+                    isCombine={false}
+                    initialFiles={existingDocs[key] ? [`${API_BASE_URL}${existingDocs[key]}`] : []}
+                    accept={accept}
+                    onFilesSelected={(files) => handleFileChange(key, files)}
+                    onDeletedFiles={() => handleFileDelete(key)}
+                  />
+                </div>
+                
+                {formErrors[key] && (
+                  <p className="text-[11px] text-red-500 font-medium mt-2 flex items-center gap-1">
+                    <span>⚠</span> {formErrors[key]}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ── Footer Navigation Matrix ── */}
+        <div className="flex justify-between items-center pt-6 border-t border-neutral-100 mt-4">
+          <button
+            type="button"
+            onClick={onPrev}
+            className="px-5 py-2.5 bg-white text-neutral-500 border border-neutral-200 rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-neutral-50 hover:text-neutral-700 transition flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" /> Previous Step
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            disabled={loading}
+            className="px-7 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-blue-700 transition shadow-sm flex items-center gap-2 disabled:opacity-50"
+          >
+            {isUpdating ? "Commit Changes" : "Complete Validation"} <Check className="w-4 h-4" />
+          </button>
+        </div>
+
+      </div>
     </div>
   );
 }
+
+const SectionTitle = ({ title }) => (
+  <div className="flex items-center gap-3">
+    <h3 className="text-sm font-bold text-neutral-800 uppercase tracking-wider">
+      {title}
+    </h3>
+    <div className="flex-1 h-px bg-neutral-100" />
+  </div>
+);
+
+export default OfficeDocumentsForm;

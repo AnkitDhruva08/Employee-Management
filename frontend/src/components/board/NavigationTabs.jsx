@@ -1,62 +1,33 @@
 import React from "react";
 import { Layout, List, Calendar, Clock, FileText, FormInput } from "lucide-react";
 
+const TABS = [
+  { id: "Board",    icon: Layout    },
+  { id: "List",     icon: List      },
+  { id: "Calendar", icon: Calendar  },
+  { id: "Timeline", icon: Clock     },
+  { id: "Pages",    icon: FileText  },
+  { id: "Forms",    icon: FormInput },
+];
+
 const NavigationTabs = ({ activeView, setActiveView }) => {
-  const tabs = [
-    { id: "Board", icon: Layout, color: "blue" },
-    { id: "List", icon: List, color: "green" },
-    { id: "Calendar", icon: Calendar, color: "purple" },
-    { id: "Timeline", icon: Clock, color: "orange" },
-    { id: "Pages", icon: FileText, color: "red" },
-    { id: "Forms", icon: FormInput, color: "indigo" },
-  ];
-
-  const getColorClasses = (color, isActive) => {
-    const colors = {
-      blue: isActive
-        ? "bg-blue-50 text-blue-600 border-blue-200"
-        : "text-gray-600 hover:text-blue-600",
-      green: isActive
-        ? "bg-green-50 text-green-600 border-green-200"
-        : "text-gray-600 hover:text-green-600",
-      purple: isActive
-        ? "bg-purple-50 text-purple-600 border-purple-200"
-        : "text-gray-600 hover:text-purple-600",
-      orange: isActive
-        ? "bg-orange-50 text-orange-600 border-orange-200"
-        : "text-gray-600 hover:text-orange-600",
-      red: isActive
-        ? "bg-red-50 text-red-600 border-red-200"
-        : "text-gray-600 hover:text-red-600",
-      indigo: isActive
-        ? "bg-indigo-50 text-indigo-600 border-indigo-200"
-        : "text-gray-600 hover:text-indigo-600",
-    };
-    return colors[color] || colors.blue;
-  };
-
   return (
-    <div className="bg-white overflow-x-auto">
-      <nav className="flex space-x-4 px-4 sm:px-6 py-2">
-        {tabs.map((tab) => {
-          const IconComponent = tab.icon;
-          const isActive = activeView === tab.id;
-
+    <div className="bg-white border-b border-slate-100 overflow-x-auto">
+      <nav className="flex items-center gap-1 px-4 sm:px-6 py-2">
+        {TABS.map(({ id, icon: Icon }) => {
+          const isActive = activeView === id;
           return (
             <button
-              key={tab.id}
-              onClick={() => setActiveView(tab.id)}
-              className={`flex items-center space-x-1 sm:space-x-2 py-2 px-3 sm:px-4 border-b-2 font-medium text-sm sm:text-base transition-all duration-200 whitespace-nowrap ${
+              key={id}
+              onClick={() => setActiveView(id)}
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap transition-all ${
                 isActive
-                  ? getColorClasses(tab.color, true)
-                  : `border-transparent ${getColorClasses(tab.color, false)}`
+                  ? "bg-gradient-to-r from-blue-600 to-cyan-600 text-white shadow-sm shadow-blue-600/20"
+                  : "text-slate-500 hover:bg-slate-50 hover:text-blue-600"
               }`}
             >
-              <IconComponent className="h-4 w-4 sm:h-5 sm:w-5" />
-              <span>{tab.id}</span>
-              {isActive && (
-                <span className={`hidden sm:block h-1 w-1 rounded-full bg-${tab.color}-600`}></span>
-              )}
+              <Icon className="w-3.5 h-3.5" />
+              <span>{id}</span>
             </button>
           );
         })}

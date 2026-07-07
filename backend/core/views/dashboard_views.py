@@ -190,7 +190,7 @@ class DashboardLinkViewSet(APIView):
     def get(self, request, *args, **kwargs):
         try:
             user_data = User.objects.get(email=request.user.email)
-            print(user_data)
+            print('user_data :::::', user_data)
             email = request.user.email
             is_company = False
             role_id = None

@@ -303,9 +303,9 @@ const Messaging = () => {
       />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col bg-gray-800 rounded-lg shadow-2xl m-4 overflow-hidden">
+      <div className="flex-1 flex flex-col bg-neutral-900 rounded-lg shadow-2xl m-4 overflow-hidden">
         {/* Top Header Bar (Global search, status, settings) */}
-        <div className="bg-gray-800 p-3 border-b border-gray-700 flex items-center justify-between z-10 shadow-lg">
+        <div className="bg-neutral-900 p-3 border-b border-gray-700 flex items-center justify-between z-10 shadow-lg">
           <div className="flex items-center space-x-4">
             {/* User status dropdown - dummy */}
             <div className="relative group">
@@ -461,7 +461,7 @@ const SideBar = ({ activeView, setActiveView, currentUser }) => {
               ${
                 activeView === item.view
                   ? "bg-purple-700 text-white shadow-md"
-                  : "hover:bg-gray-800 hover:text-white"
+                  : "hover:bg-neutral-900 hover:text-white"
               }`}
             onClick={() => setActiveView(item.view)}
           >
@@ -507,7 +507,7 @@ const ChatSection = ({
   return (
     <div className="flex w-full h-full">
       {/* Chat List Panel */}
-      <div className="w-80 bg-gray-800 border-r border-gray-700 flex flex-col p-4">
+      <div className="w-80 bg-neutral-900 border-r border-gray-700 flex flex-col p-4">
         {/* Chat List Header */}
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-xl font-semibold text-gray-100">Chat</h2>

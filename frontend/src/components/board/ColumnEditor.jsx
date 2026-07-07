@@ -12,21 +12,26 @@ const ColumnEditor = ({ column, onSave, onCancel }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex items-center gap-2">
+    <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
       <input
         type="text"
         value={name}
         onChange={(e) => setName(e.target.value)}
-        className="flex-1 px-2 py-1 border border-gray-300 rounded text-sm focus:outline-none focus:ring-1 focus:ring-blue-500 text-gray-700"
+        className="w-36 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
         autoFocus
       />
-
-      <button type="submit" className="text-green-600 hover:bg-green-100 p-1 rounded">
-        <Save size={14} />
+      <button
+        type="submit"
+        className="w-6 h-6 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-lg text-slate-400 hover:border-green-400 hover:text-green-600 transition"
+      >
+        <Save size={12} />
       </button>
-
-      <button type="button" onClick={onCancel} className="text-gray-500 hover:bg-gray-100 p-1 rounded">
-        <X size={14} />
+      <button
+        type="button"
+        onClick={onCancel}
+        className="w-6 h-6 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-lg text-slate-400 hover:border-red-300 hover:text-red-500 transition"
+      >
+        <X size={12} />
       </button>
     </form>
   );

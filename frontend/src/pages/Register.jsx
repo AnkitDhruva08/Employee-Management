@@ -2,24 +2,9 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import FileUpload from "../components/File/FileUpload";
 import PhoneInput from "react-phone-input-2";
-import Swal from "sweetalert2";
+import { toast } from "../components/Toast";
 import "react-phone-input-2/lib/style.css";
-import {
-  Mail,
-  Phone,
-  Lock,
-  Building,
-  Users,
-  Eye,
-  EyeOff,
-  Briefcase,
-  ArrowRight,
-  Globe,
-  Shield,
-  Sparkles,
-  User,
-  CheckCircle,
-} from "lucide-react";
+import { Eye, EyeOff, Building, Users, Mail, Phone, Image, MapPin, Globe } from "lucide-react";
 
 const Register = () => {
   const [showPassword, setShowPassword] = useState(false);
@@ -54,10 +39,7 @@ const Register = () => {
     setFormData((prevData) => ({ ...prevData, [name]: value }));
     setFormErrors((prevErrors) => ({ ...prevErrors, [name]: null }));
     if (name === "password" && formErrors.confirm_password) {
-      setFormErrors((prevErrors) => ({
-        ...prevErrors,
-        confirm_password: null,
-      }));
+      setFormErrors((prevErrors) => ({ ...prevErrors, confirm_password: null }));
     }
   };
 
@@ -69,69 +51,51 @@ const Register = () => {
   const handleLogoUpload = (files) => {
     const file = files && files.length > 0 ? files[0] : null;
     const allowedTypes = ["image/png", "image/jpg", "image/jpeg"];
-
     if (file && !allowedTypes.includes(file.type)) {
       setFormErrors((prevErrors) => ({
         ...prevErrors,
         company_logo: "Only PNG, JPG, or JPEG files are allowed.",
       }));
-      setFormData((prevData) => ({ ...prevData, company_logo: files }));
     } else {
       setFormErrors((prevErrors) => ({ ...prevErrors, company_logo: null }));
-      setFormData((prevData) => ({ ...prevData, company_logo: files }));
     }
+    setFormData((prevData) => ({ ...prevData, company_logo: files }));
   };
 
   const validateForm = () => {
     const errors = {};
-
-    // Company Name Validation
     if (!formData.company_name.trim()) {
       errors.company_name = "Company name is required.";
     } else if (formData.company_name.trim().length < 3) {
       errors.company_name = "Company name must be at least 3 characters long.";
     }
-
-    // Team Size Validation
     if (!formData.team_size) {
       errors.team_size = "Team size is required.";
     }
-
-    // Email Validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!formData.email.trim()) {
       errors.email = "Email is required.";
     } else if (!emailRegex.test(formData.email)) {
       errors.email = "Invalid email format.";
     }
-
-    // Contact Number Validation
     if (!formData.contact_number.trim()) {
       errors.contact_number = "Contact number is required.";
     } else if (formData.contact_number.length < 10) {
       errors.contact_number = "Contact number must be at least 10 digits long.";
     }
-
-    // Password Validation
-    const passwordRegex =
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~]).{8,}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?~]).{8,}$/;
     if (!formData.password) {
       errors.password = "Password is required.";
     } else if (formData.password.length < 8) {
       errors.password = "Password must be at least 8 characters long.";
     } else if (!passwordRegex.test(formData.password)) {
-      errors.password =
-        "Password must include uppercase, lowercase, number, and special character.";
+      errors.password = "Password must include uppercase, lowercase, number, and special character.";
     }
-
-    // Confirm Password Validation
     if (!formData.confirm_password) {
       errors.confirm_password = "Confirm password is required.";
     } else if (formData.password !== formData.confirm_password) {
       errors.confirm_password = "Passwords do not match.";
     }
-
-    // Company Logo Validation
     if (formData.company_logo && formData.company_logo.length > 0) {
       const file = formData.company_logo[0];
       const allowedTypes = ["image/png", "image/jpg", "image/jpeg"];
@@ -139,52 +103,19 @@ const Register = () => {
         errors.company_logo = "Only PNG, JPG, or JPEG files are allowed.";
       }
     }
-
-    // // Address Validation
-    // if (!formData.street_address.trim()) {
-    //   errors.street_address = "Street address is required.";
-    // }
-    // if (!formData.city.trim()) {
-    //   errors.city = "City is required.";
-    // }
-    // if (!formData.state_province.trim()) {
-    //   errors.state_province = "State/Province is required.";
-    // }
-
-    // // Zip Code Validation
-    // const zipRegex = /^\d{5,10}$/;
-    // if (!formData.zip_code.trim()) {
-    //   errors.zip_code = "Zip/Postal code is required.";
-    // } else if (!zipRegex.test(formData.zip_code)) {
-    //   errors.zip_code = "Zip/Postal code must be 5–10 digits.";
-    // }
-
-    // // Country Validation
-    // if (!formData.country.trim()) {
-    //   errors.country = "Country is required.";
-    // }
-
     setFormErrors(errors);
     return Object.keys(errors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
-    const isValid = validateForm();
-
-    if (!isValid) {
-      const errorMessages = new Set(Object.values(formErrors).filter(Boolean));
-      if (errorMessages.size > 0) {
-        Swal.fire({
-          icon: "error",
-          title: "Validation Failed",
-          html: Array.from(errorMessages).join("<br>"),
-        });
+    if (!validateForm()) {
+      const errorMessages = Object.values(formErrors).filter(Boolean);
+      if (errorMessages.length > 0) {
+        toast.error("Validation Failed", errorMessages[0]);
       }
       return;
     }
-
     setLoading(true);
     try {
       const formDataToSend = new FormData();
@@ -197,134 +128,86 @@ const Register = () => {
           }
         }
       }
-
-      const response = await fetch("http://localhost:8000/api/register/", {
+      const response = await fetch(`${import.meta.env.VITE_API_BASE_URL}/register/`, {
         method: "POST",
         body: formDataToSend,
       });
-
       const data = await response.json();
-
       if (response.ok && data.tokens && data.tokens.access) {
         localStorage.setItem("token", data.tokens.access);
-
         localStorage.removeItem("is_superuser");
         localStorage.removeItem("is_company");
-
         if (data.is_superuser === true) {
           localStorage.setItem("is_superuser", "true");
         } else if (data.is_company === true) {
           localStorage.setItem("is_company", "true");
         }
-
-        let countdown = 5;
-        let timerInterval;
-        Swal.fire({
-          icon: "success",
-          title: `Registration Successful!!`,
-          html: `Redirecting in <strong>${countdown}</strong> seconds`,
-          toast: true,
-          position: "top-end",
-          timer: countdown * 1000,
-          timerProgressBar: true,
-          showConfirmButton: false,
-          willOpen: () => {
-            const content = Swal.getHtmlContainer();
-            timerInterval = setInterval(() => {
-              countdown -= 1;
-              if (content)
-                content.querySelector("strong").textContent = countdown;
-            }, 1000);
-          },
-          willClose: () => {
-            clearInterval(timerInterval);
-          },
-        }).then(() => {
-          navigate("/dashboard");
-        });
+        
+        toast.success("Registration Successful!!", "Redirecting to your workspace dashboard...");
+        setTimeout(() => navigate("/dashboard"), 1500);
       } else {
-        const errorMessage =
-          data.detail ||
-          data.message ||
-          "Registration failed. Please check your details.";
-        Swal.fire({
-          icon: "error",
-          title: data.error || "Registration Error",
-          text: errorMessage,
-        });
+        toast.error(data.error || "Registration Error", data.detail || data.message || "Registration failed.");
       }
     } catch (err) {
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: "An unexpected error occurred. Please try again.",
-      });
+      console.error(err);
+      toast.error("Error", "An unexpected error occurred. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 p-4 sm:p-6 lg:p-8 font-['Poppins']">
-      <div className="bg-white rounded-3xl shadow-2xl p-6 sm:p-8 md:p-10 w-full max-w-2xl border border-blue-200 transform transition-transform duration-300 ease-in-out hover:scale-[1.01]">
-        <div className="mb-8 text-center">
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-blue-800 tracking-tight drop-shadow-md animate-fadeIn">
-            ✨ Register Your Company
+    <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4 sm:p-6 lg:p-8">
+      <div className="w-full max-w-2xl bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
+        
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
+            EH
+          </div>
+          <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
+            Register Your Company
           </h2>
-          <p className="text-gray-600 mt-2">
+          <p className="text-neutral-400 text-xs mt-1">
             Join us and streamline your company's operations!
           </p>
-          <div className="w-20 h-1 bg-blue-500 mx-auto mt-4 rounded-full shadow-md"></div>
         </div>
-        <div className="space-y-6">
+
+        <form onSubmit={handleSubmit} className="space-y-5">
+          {/* Company Name */}
           <div>
-            <label
-              htmlFor="company_name"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              <span className="flex items-center">
-                🏢 Company Name <span className="text-red-700 ml-1">*</span>{" "}
-              </span>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Building className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Company Name <span className="text-red-500">*</span></span>
             </label>
             <input
               type="text"
-              id="company_name"
               name="company_name"
               value={formData.company_name}
               onChange={handleChange}
-              className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                formErrors.company_name
-                  ? "border-red-500 focus:ring-red-300"
-                  : "border-gray-300 focus:ring-blue-400"
-              } transition duration-200 text-gray-800 placeholder-gray-400`}
+              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition ${
+                formErrors.company_name ? "border-red-500" : "border-neutral-200"
+              }`}
               placeholder="Your Company Inc."
             />
             {formErrors.company_name && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.company_name}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.company_name}</p>
             )}
           </div>
 
+          {/* Team Size */}
           <div>
-            <label
-              htmlFor="team_size"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              <span className="flex items-center">
-                👥 Team Size <span className="text-red-700 ml-1">*</span>{" "}
-              </span>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Users className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Team Size <span className="text-red-500">*</span></span>
             </label>
             <select
-              id="team_size"
               name="team_size"
               value={formData.team_size}
               onChange={handleChange}
-              className={`w-full px-4 py-3 border rounded-lg bg-white appearance-none focus:outline-none focus:ring-2 ${
-                formErrors.team_size
-                  ? "border-red-500 focus:ring-red-300"
-                  : "border-gray-300 focus:ring-blue-400"
-              } transition duration-200 text-gray-800`}
+              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition cursor-pointer ${
+                formErrors.team_size ? "border-red-500" : "border-neutral-200"
+              }`}
             >
               <option value="">Select Team Size</option>
               <option value="0-10">0-10 employees</option>
@@ -334,362 +217,230 @@ const Register = () => {
               <option value="50+">50+ employees</option>
             </select>
             {formErrors.team_size && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.team_size}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.team_size}</p>
             )}
           </div>
 
-          <div className="mb-6">
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-gray-900 mb-2 tracking-wide"
-            >
-              <span className="flex items-center">
-                📧 Company Email Address{" "}
-                <span className="text-red-700 ml-1">*</span>
-              </span>
+          {/* Email */}
+          <div>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Mail className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Company Email Address <span className="text-red-500">*</span></span>
             </label>
             <input
               type="email"
-              id="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
               placeholder="contact@yourcompany.com"
-              className={`w-full px-4 py-3 text-[15px] rounded-xl shadow-sm transition-all duration-200 outline-none ${
-                formErrors.email
-                  ? "border border-red-500 focus:ring-2 focus:ring-red-300"
-                  : "border border-gray-300 focus:ring-2 focus:ring-blue-400"
-              } bg-white text-gray-800 placeholder-gray-400`}
+              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition ${
+                formErrors.email ? "border-red-500" : "border-neutral-200"
+              }`}
             />
             {formErrors.email && (
-              <p className="text-red-500 text-xs mt-2 animate-fadeIn">
-                {formErrors.email}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.email}</p>
             )}
           </div>
 
-          <div className="mb-4">
-            <label
-              htmlFor="contact_number"
-              className="block text-gray-800 font-semibold mb-2 text-sm"
-            >
-              📞 Contact Number <span className="text-red-700 ml-1">*</span>
+          {/* Phone */}
+          <div>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Phone className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Contact Number <span className="text-red-500">*</span></span>
             </label>
             <PhoneInput
               country={"in"}
               value={formData.contact_number}
               onChange={handlePhoneChange}
-              inputProps={{
-                id: "contact_number",
-                name: "contact_number",
-                className: `w-full pl-14 pr-4 py-3 text-sm rounded-xl transition-all duration-200 outline-none ${
-                  formErrors.contact_number
-                    ? "border border-red-500 focus:ring-2 focus:ring-red-300"
-                    : "border border-gray-300 focus:ring-2 focus:ring-blue-400"
-                } bg-white text-gray-800 placeholder-gray-400 shadow-sm`,
-                placeholder: "e.g. +91 9876543210",
-              }}
-              containerStyle={{
+              inputProps={{ name: "contact_number", id: "contact_number" }}
+              inputStyle={{
                 width: "100%",
+                backgroundColor: "#ffffff",
+                border: formErrors.contact_number ? "1px solid #ef4444" : "1px solid #e5e5e5",
                 borderRadius: "0.75rem",
-                border: "none",
+                color: "#404040",
+                fontSize: "0.875rem",
+                padding: "10px 12px 10px 48px",
+                height: "auto",
               }}
               buttonStyle={{
+                backgroundColor: "#ffffff",
+                border: formErrors.contact_number ? "1px solid #ef4444" : "1px solid #e5e5e5",
+                borderRight: "1px solid #e5e5e5",
                 borderRadius: "0.75rem 0 0 0.75rem",
-                backgroundColor: "#f9fafb",
-                borderRight: formErrors.contact_number
-                  ? "1px solid #ef4444"
-                  : "1px solid #d1d5db",
-              }}
-              dropdownStyle={{
-                borderRadius: "0.75rem",
               }}
             />
             {formErrors.contact_number && (
-              <p className="text-red-500 text-xs mt-1">
-                {formErrors.contact_number}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.contact_number}</p>
             )}
           </div>
 
+          {/* Password */}
           <div className="relative">
-            <label
-              htmlFor="password"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              <span className="flex items-center">
-                🔒 Password <span className="text-red-700 ml-1">*</span>{" "}
-              </span>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Eye className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Password <span className="text-red-500">*</span></span>
             </label>
             <input
               type={showPassword ? "text" : "password"}
-              id="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
-              className={`w-full px-4 py-3 pr-10 border rounded-lg focus:outline-none focus:ring-2 ${
-                formErrors.password
-                  ? "border-red-500 focus:ring-red-300"
-                  : "border-gray-300 focus:ring-blue-400"
-              } transition duration-200 text-gray-800 placeholder-gray-400`}
+              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11 ${
+                formErrors.password ? "border-red-500" : "border-neutral-200"
+              }`}
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-[43px] text-red-500 hover:text-red-700 transition-colors duration-200"
-              tabIndex={-1}
+              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
             >
-              {showPassword ? (
-                <EyeOff className="w-5 h-5" />
-              ) : (
-                <Eye className="w-5 h-5" />
-              )}
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
             {formErrors.password && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.password}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.password}</p>
             )}
           </div>
 
-          <div className="relative mt-4">
-            <label
-              htmlFor="confirm_password"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              <span className="flex items-center">
-                🔐 Confirm Password <span className="text-red-700 ml-1">*</span>{" "}
-              </span>
+          {/* Confirm Password */}
+          <div className="relative">
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Eye className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Confirm Password <span className="text-red-500">*</span></span>
             </label>
             <input
               type={showConfirmPassword ? "text" : "password"}
-              id="confirm_password"
               name="confirm_password"
               value={formData.confirm_password}
               onChange={handleChange}
-              className={`w-full px-4 py-3 pr-10 border rounded-lg focus:outline-none focus:ring-2 ${
-                formErrors.confirm_password
-                  ? "border-red-500 focus:ring-red-300"
-                  : "border-gray-300 focus:ring-blue-400"
-              } transition duration-200 text-gray-800 placeholder-gray-400`}
+              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11 ${
+                formErrors.confirm_password ? "border-red-500" : "border-neutral-200"
+              }`}
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-[43px] text-red-500 hover:text-red-700 transition-colors duration-200"
-              tabIndex={-1}
+              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
             >
-              {showPassword ? (
-                <EyeOff className="w-5 h-5" />
-              ) : (
-                <Eye className="w-5 h-5" />
-              )}
+              {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
             {formErrors.confirm_password && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.confirm_password}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.confirm_password}</p>
             )}
           </div>
 
-          <div className="">
-            <label
-              htmlFor="company_logo"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              📷 Company Logo
+          {/* Company Logo */}
+          <div>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Image className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Company Logo</span>
             </label>
-            <FileUpload
-              onFilesSelected={handleLogoUpload}
-              currentFiles={formData.company_logo}
-              error={formErrors.company_logo}
-            />
+            <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+              <FileUpload onFilesSelected={handleLogoUpload} currentFiles={formData.company_logo} error={formErrors.company_logo} />
+            </div>
             {formErrors.company_logo && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.company_logo}
-              </p>
+              <p className="text-red-500 text-xs mt-1">{formErrors.company_logo}</p>
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* Address Grid */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label
-                htmlFor="street_address"
-                className="block text-gray-700 font-semibold mb-2 text-sm"
-              >
-                <span className="flex items-center">🏠 Street Address </span>
+              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                <span>Street Address</span>
               </label>
               <input
                 type="text"
-                id="street_address"
                 name="street_address"
                 value={formData.street_address}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                  formErrors.street_address
-                    ? "border-red-500 focus:ring-red-300"
-                    : "border-gray-300 focus:ring-blue-400"
-                } transition duration-200 text-gray-800 placeholder-gray-400`}
+                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
                 placeholder="123 Main St"
               />
-              {formErrors.street_address && (
-                <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                  {formErrors.street_address}
-                </p>
-              )}
             </div>
+
             <div>
-              <label
-                htmlFor="city"
-                className="block text-gray-700 font-semibold mb-2 text-sm"
-              >
-                <span className="flex items-center">🌆 City</span>
+              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                <span>City</span>
               </label>
               <input
                 type="text"
-                id="city"
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                  formErrors.city
-                    ? "border-red-500 focus:ring-red-300"
-                    : "border-gray-300 focus:ring-blue-400"
-                } transition duration-200 text-gray-800 placeholder-gray-400`}
+                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
                 placeholder="Anytown"
               />
-              {formErrors.city && (
-                <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                  {formErrors.city}
-                </p>
-              )}
             </div>
+
             <div>
-              <label
-                htmlFor="state_province"
-                className="block text-gray-700 font-semibold mb-2 text-sm"
-              >
-                <span className="flex items-center">🗺️ State / Province</span>
+              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                <span>State / Province</span>
               </label>
               <input
                 type="text"
-                id="state_province"
                 name="state_province"
                 value={formData.state_province}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                  formErrors.state_province
-                    ? "border-red-500 focus:ring-red-300"
-                    : "border-gray-300 focus:ring-blue-400"
-                } transition duration-200 text-gray-800 placeholder-gray-400`}
-                placeholder="CA / Rajasthan"
+                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                placeholder="CA"
               />
-              {formErrors.state_province && (
-                <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                  {formErrors.state_province}
-                </p>
-              )}
             </div>
+
             <div>
-              <label
-                htmlFor="zip_code"
-                className="block text-gray-700 font-semibold mb-2 text-sm"
-              >
-                <span className="flex items-center">📮 Zip / Postal Code</span>
+              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+                <span>Zip Code</span>
               </label>
               <input
                 type="text"
-                id="zip_code"
                 name="zip_code"
                 value={formData.zip_code}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                  formErrors.zip_code
-                    ? "border-red-500 focus:ring-red-300"
-                    : "border-gray-300 focus:ring-blue-400"
-                } transition duration-200 text-gray-800 placeholder-gray-400`}
-                placeholder="90210 / 313001"
+                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                placeholder="90210"
               />
-              {formErrors.zip_code && (
-                <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                  {formErrors.zip_code}
-                </p>
-              )}
             </div>
-            <div className="md:col-span-2">
-              <label
-                htmlFor="country"
-                className="block text-gray-700 font-semibold mb-2 text-sm"
-              >
-                <span className="flex items-center">🌍 Country</span>
+
+            <div className="sm:col-span-2">
+              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+                <Globe className="w-3.5 h-3.5 text-neutral-400" />
+                <span>Country</span>
               </label>
               <input
                 type="text"
-                id="country"
                 name="country"
                 value={formData.country}
                 onChange={handleChange}
-                className={`w-full px-4 py-3 border rounded-lg focus:outline-none focus:ring-2 ${
-                  formErrors.country
-                    ? "border-red-500 focus:ring-red-300"
-                    : "border-gray-300 focus:ring-blue-400"
-                } transition duration-200 text-gray-800 placeholder-gray-400`}
-                placeholder="United States / India"
+                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                placeholder="United States"
               />
-              {formErrors.country && (
-                <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                  {formErrors.country}
-                </p>
-              )}
             </div>
           </div>
 
+          {/* Submit Button */}
           <button
-            type="button"
-            onClick={handleSubmit}
-            className="w-full bg-blue-600 text-white font-bold py-3 px-4 rounded-lg hover:bg-blue-700 transition duration-300 ease-in-out transform hover:-translate-y-1 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50 flex items-center justify-center"
+            type="submit"
             disabled={loading}
+            className="w-full mt-2 bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 transition flex items-center justify-center text-sm disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
           >
             {loading ? (
-              <>
-                <svg
-                  className="animate-spin -ml-1 mr-3 h-5 w-5 text-white"
-                  xmlns="http://www.w3.org/2000/svg"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  ></circle>
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  ></path>
-                </svg>
-                Registering...
-              </>
+              <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" />
             ) : (
               "Register Company"
             )}
           </button>
-        </div>
+        </form>
 
-        <div className="mt-6 text-center text-sm text-gray-600">
+        {/* Footer */}
+        <div className="mt-6 border-t border-neutral-100 pt-6 text-center text-xs text-neutral-400">
           Already have an account?{" "}
-          <a
-            href="/login"
-            className="font-semibold text-blue-600 hover:text-blue-800 transition duration-200"
-          >
+          <a href="/login" className="text-blue-600 font-bold hover:underline transition">
             Login here
           </a>
         </div>

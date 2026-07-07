@@ -5,9 +5,8 @@ import React, {
   useCallback,
   useContext,
 } from "react";
-import Swal from "sweetalert2";
 import { useParams } from "react-router-dom";
-import { MessageSquare, AlertCircle } from "lucide-react";
+import { MessageSquare, AlertCircle, Trash2, Calendar, Tags, CheckCircle } from "lucide-react";
 import ModalHeader from "./BoardModal/ModalHeader";
 import TitleEditor from "./BoardModal/TitleEditor";
 import DescriptionEditor from "./BoardModal/DescriptionEditor";
@@ -20,31 +19,28 @@ import Timestamps from "./BoardModal/Timestamps";
 import ActivityFeed from "./BoardModal/ActivityFeed";
 import ActivityTabs from "./BoardModal/ActivityTabs";
 import CommentInput from "./BoardModal/CommentInput";
-import {
-  fetchKanbanColumn,
-  fetchKanbanTaskById,
-  fetchEmployees,
-} from "../../utils/api";
+import { fetchKanbanColumn, fetchKanbanTaskById, fetchEmployees } from "../../utils/api";
 import { priorityOptions } from "./TaskConfig";
+import { toast } from "../Toast";
 
-// context store cetral management
+// Context Central Workspace Management
 import { BoardContext } from "../../utils/context/BoardContext";
-
-// ==================== Main Component ====================
 
 const TaskModal = ({ task, modalRef }) => {
   const { id } = useParams();
-
   const { setTaskModal } = useContext(BoardContext);
   const taskId = task.id;
+
+  // Form State
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState(task.priority);
   const [dueDate, setDueDate] = useState("");
   const [assignee, setAssignee] = useState([]);
-
   const [tags, setTags] = useState(task.tags || []);
   const [status, setStatus] = useState(task.status);
+  
+  // Structured Infrastructure State
   const [columns, setColumns] = useState([]);
   const [statusOptions, setStatusOptions] = useState([]);
   const [createdBy, setCreatedBy] = useState("");
@@ -52,7 +48,7 @@ const TaskModal = ({ task, modalRef }) => {
   const [createdAt, setCreatedAt] = useState(task.created_at || "");
   const [updatedAt, setUpdatedAt] = useState(task.updated_at || "");
 
-  // UI state
+  // Clean Core UI Toggles
   const [isEditingTitle, setIsEditingTitle] = useState(false);
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [newTag, setNewTag] = useState([]);
@@ -63,8 +59,9 @@ const TaskModal = ({ task, modalRef }) => {
   const [showAssigneeDropdown, setShowAssigneeDropdown] = useState(false);
   const [showStatusDropdown, setShowStatusDropdown] = useState(false);
   const [employeeList, setEmployeeList] = useState([]);
+  const [isDeleting, setIsDeleting] = useState(false);
 
-  // Refs for input focus and dropdown closing
+  // Focus & Click-Containment Interaction Anchors
   const titleInputRef = useRef(null);
   const descriptionTextareaRef = useRef(null);
   const priorityDropdownRef = useRef(null);
@@ -73,31 +70,27 @@ const TaskModal = ({ task, modalRef }) => {
 
   const token = localStorage.getItem("token");
 
-  // Load data including columns and status options
-  const loadData = async (token, id) => {
+  // Load contextual task and workspace data maps
+  const loadData = async (activeToken, boardId) => {
     try {
-      const columnsData = await fetchKanbanColumn(token, id);
+      const columnsData = await fetchKanbanColumn(activeToken, boardId);
       setColumns(columnsData || []);
-      const employees = await fetchEmployees(token);
+      const employees = await fetchEmployees(activeToken);
       setEmployeeList(employees || []);
 
-      const taskData = await fetchKanbanTaskById(token, taskId);
-      console.log('taskData ==<<<>>', taskData)
+      const taskData = await fetchKanbanTaskById(activeToken, taskId);
       setDescription(taskData.description || "");
       setTitle(taskData.title || "");
       setPriority(taskData.priority || "medium");
       setDueDate(taskData.due_date?.slice(0, 10) || "");
-
       setAssignee(taskData.assignee || []);
       setTags(taskData.tags || []);
       setCreatedBy(taskData.created_by_name || "");
       setCreatedAt(taskData.created_at || "");
       setUpdatedAt(taskData.updated_at || "");
       setCommentsData(taskData.comments || []);
-
       setUpdatedBy(taskData.updated_by_name || "");
 
-      // Setup statusOptions from columns
       const options = columnsData.map((col) => ({
         id: col.id,
         value: col.column_name,
@@ -105,8 +98,8 @@ const TaskModal = ({ task, modalRef }) => {
       }));
       setStatusOptions(options);
     } catch (error) {
-      console.error("Failed to fetch data:", error);
-      Swal.fire("Error", "Failed to load board data", "error");
+      console.error("Failed to fetch data map:", error);
+      toast.error("Data Synch Failure", "Unable to correctly map pipeline tasks to the structural board matrix.");
     }
   };
 
@@ -115,7 +108,6 @@ const TaskModal = ({ task, modalRef }) => {
     loadData(token, id);
   }, [id, token]);
 
-  // Effect for focusing inputs
   useEffect(() => {
     if (isEditingTitle && titleInputRef.current) {
       titleInputRef.current.focus();
@@ -129,218 +121,148 @@ const TaskModal = ({ task, modalRef }) => {
     }
   }, [isEditingDescription]);
 
-  // Handle description update
+  // Handle Description Submissions safely via standard Toast alerts
   const handleDescriptionSave = async () => {
     if (!description.trim()) {
-      Swal.fire("Warning", "Description cannot be empty", "warning");
+      toast.error("Validation Guard", "Scope definition logs and descriptions cannot be empty blocks.");
       return;
     }
 
     try {
-      const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ description: description.trim() }),
-        }
-      );
+      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${task.id}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ description: description.trim() }),
+      });
 
       if (!response.ok) {
-        Swal.fire("Error", "Failed to update description", "error");
+        toast.error("Save Interrupted", "Server verification rejected description parameter updates.");
         return;
       }
 
-      Swal.fire({
-        toast: true,
-        icon: "success",
-        title: "Description updated",
-        timer: 1500,
-        position: "top-end",
-        showConfirmButton: false,
-      });
-
+      toast.success("Description Synchronized", "Task execution guidelines updated successfully.");
       setIsEditingDescription(false);
     } catch (error) {
       console.error("Error saving description:", error);
-      Swal.fire("Error", "Something went wrong", "error");
+      toast.error("Pipeline Sync Error", "An infrastructure connection timeout occurred during storage operations.");
     }
   };
 
-  // function for handle comment submission
+  // Modern Comment Matrix Dispatch
   const handleCommentSubmit = async () => {
     if (!comment.trim()) {
-      Swal.fire("Warning", "Comment cannot be empty", "warning");
+      toast.error("Validation Guard", "Audit log annotations and comment lines cannot be blank string logs.");
       return;
     }
 
     try {
-      const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ comments: [{ text: comment.trim() }] }),
-        }
-      );
-
-      if (!response.ok) {
-        throw new Error("Failed to add comment");
-      }
-
-      const data = await response.json();
-
-      Swal.fire({
-        toast: true,
-        icon: "success",
-        title: "Comment added",
-        timer: 1500,
-        position: "top-end",
-        showConfirmButton: false,
+      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${taskId}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ comments: [{ text: comment.trim() }] }),
       });
 
-      // Append last comment to local state
+      if (!response.ok) throw new Error("Failed to append communication comment.");
+
+      const data = await response.json();
+      toast.success("Comment Dispatched", "Feedback appended cleanly to runtime activity logs.");
+
       const newComment = data.comments[data.comments.length - 1];
       setCommentsData((prev) => [...prev, newComment]);
-
       setComment("");
     } catch (error) {
-      console.error("Error adding comment:", error);
-      Swal.fire("Error", error.message || "Failed to add comment", "error");
+      console.error("Error writing comment:", error);
+      toast.error("Feedback Dispatch Error", error.message || "Could not append comment logs.");
     }
   };
 
-  // function for submit reply
   const handleReplySubmit = async (commentId, replyText) => {
     try {
-      const res = await fetch(
-        `http://localhost:8000/api/tasks/${taskId}/comments/${commentId}/reply`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ reply_text: replyText }),
-        }
-      );
+      const res = await fetch(`http://localhost:8000/api/tasks/${taskId}/comments/${commentId}/reply`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ reply_text: replyText }),
+      });
 
-      const data = await res.json();
-
-      if (res.ok) {
-      } else {
-        console.error("Reply error:", data.detail);
+      if (!res.ok) {
+        const data = await res.json();
+        console.error("Reply transaction rejected:", data.detail);
       }
     } catch (error) {
-      console.error("Request failed:", error);
+      console.error("Request failed downstream:", error);
     }
   };
 
-  // Utility functions for getting display options
   const getPriorityOption = useCallback((priorityValue) => {
-    return (
-      priorityOptions.find((p) => p.value === priorityValue) ||
-      priorityOptions[1]
-    );
+    return priorityOptions.find((p) => p.value === priorityValue) || priorityOptions[1];
   }, []);
 
   const getCurrentStatusOption = useCallback(
     (statusValue) => {
       return (
         statusOptions.find((s) => s.value === statusValue) ||
-        (statusOptions.length > 0
-          ? statusOptions[0]
-          : { value: statusValue, label: statusValue })
+        (statusOptions.length > 0 ? statusOptions[0] : { value: statusValue, label: statusValue })
       );
     },
     [statusOptions]
   );
 
-  const updateTaskStatus = async (taskId, newStatus, columnId) => {
-    const token = localStorage.getItem("token");
-
+  const updateTaskStatus = async (targetTaskId, newStatus, columnId) => {
+    const activeToken = localStorage.getItem("token");
     try {
-      const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
-        {
-          method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            status: newStatus,
-            column_id: columnId,
-          }),
-        }
-      );
-
-      if (!response.ok) throw new Error("Status update failed");
-
-      Swal.fire({
-        toast: true,
-        icon: "success",
-        title: "Status updated",
-        timer: 1500,
-        position: "top-end",
-        showConfirmButton: false,
+      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${targetTaskId}/`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${activeToken}`,
+        },
+        body: JSON.stringify({ status: newStatus, column_id: columnId }),
       });
 
+      if (!response.ok) throw new Error("Matrix re-allocation sequence failed.");
+
+      toast.success("Board Coordinates Updated", `Task successfully reassigned to ${newStatus}.`);
       return true;
     } catch (error) {
-      Swal.fire("Error", error.message || "Failed to update status", "error");
+      toast.error("Status Mutation Interrupted", error.message || "Failed to update target column parameters.");
       return false;
     }
   };
 
-  const deleteTask = async (taskId) => {
-    const confirm = await Swal.fire({
-      title: "Are you sure?",
-      text: "This task will be deleted!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
-      confirmButtonText: "Yes, delete it!",
-    });
+  // Prompt-free inline inline configuration instead of raw windows
+  const deleteTask = async (targetTaskId) => {
+    try {
+      const response = await fetch(`http://localhost:8000/api/delete/task/${targetTaskId}`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
 
-    if (confirm.isConfirmed) {
-      try {
-        const response = await fetch(
-          `http://localhost:8000/api/delete/task/${taskId}`,
-          {
-            method: "DELETE",
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
-          }
-        );
-
-        if (!response.ok) {
-          const error = await response.json();
-          console.error("Error deleting task:", error);
-          Swal.fire("Error", error.detail || "Failed to delete task", "error");
-          return;
-        }
-
-        setColumns((prevColumns) =>
-          prevColumns.map((col) => ({
-            ...col,
-            tasks: col.tasks.filter((task) => task.id !== taskId),
-          }))
-        );
-        setTaskModal(null);
-        Swal.fire("Deleted!", "Task has been deleted.", "success");
-      } catch (error) {
-        console.error("Delete failed:", error);
-        Swal.fire("Error", "Something went wrong while deleting!", "error");
+      if (!response.ok) {
+        const error = await response.json();
+        toast.error("Destruction Interrupted", error.detail || "Server rejected task destruction flags.");
+        return;
       }
+
+      setColumns((prev) =>
+        prev.map((col) => ({
+          ...col,
+          tasks: col.tasks.filter((t) => t.id !== targetTaskId),
+        }))
+      );
+      setTaskModal(null);
+      toast.success("Workspace Record Expunged", "Task record successfully wiped clean from the cluster database.");
+    } catch (error) {
+      console.error("Delete structural failure:", error);
+      toast.error("Destruction Critical Fault", "A cluster execution error occurred during deep data sweeps.");
     }
   };
 
@@ -355,25 +277,16 @@ const TaskModal = ({ task, modalRef }) => {
     }
   };
 
-  // Click outside to close dropdowns
+  // Dropdown containment listener
   useEffect(() => {
     const handleClickOutside = (event) => {
-      if (
-        priorityDropdownRef.current &&
-        !priorityDropdownRef.current.contains(event.target)
-      ) {
+      if (priorityDropdownRef.current && !priorityDropdownRef.current.contains(event.target)) {
         setShowPriorityDropdown(false);
       }
-      if (
-        assigneeDropdownRef.current &&
-        !assigneeDropdownRef.current.contains(event.target)
-      ) {
+      if (assigneeDropdownRef.current && !assigneeDropdownRef.current.contains(event.target)) {
         setShowAssigneeDropdown(false);
       }
-      if (
-        statusDropdownRef.current &&
-        !statusDropdownRef.current.contains(event.target)
-      ) {
+      if (statusDropdownRef.current && !statusDropdownRef.current.contains(event.target)) {
         setShowStatusDropdown(false);
       }
     };
@@ -382,24 +295,26 @@ const TaskModal = ({ task, modalRef }) => {
   }, []);
 
   const currentStatus = getCurrentStatusOption(status);
-
-  const handleClose = () => {
-    window.location.reload();
-  };
+  const handleClose = () => window.location.reload();
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4 animate-in fade-in zoom-in-95">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 p-4 animate-fade-in">
       <div
         ref={modalRef}
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden"
+        className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl h-[90vh] flex flex-col overflow-hidden border border-slate-100"
       >
-        <ModalHeader task={task} onDelete={deleteTask} onClose={handleClose} />
+        {/* Dynamic Context Header */}
+        <div className="shrink-0">
+          <ModalHeader task={task} onDelete={deleteTask} onClose={handleClose} />
+        </div>
 
+        {/* Multi-Column Workspace Core */}
         <div className="flex flex-1 overflow-hidden">
-          {/* Main Content */}
-          <div className="flex-1 p-6 overflow-y-auto">
-            {/* Title */}
-            <div className="mb-6">
+          
+          {/* Main Structural Input Canvas (Left Column) */}
+          <div className="flex-1 p-8 overflow-y-auto space-y-8 bg-white">
+            {/* Title Block */}
+            <div className="p-4 bg-slate-50/50 border border-slate-100 rounded-xl transition-all hover:bg-slate-50/80">
               <TitleEditor
                 title={title}
                 setTitle={setTitle}
@@ -411,54 +326,63 @@ const TaskModal = ({ task, modalRef }) => {
               />
             </div>
 
-            {/* Description */}
-            <div className="mb-8">
-              <h3 className="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
-                <MessageSquare className="w-5 h-5 text-gray-600" />
-                Description
+            {/* Scope Guidelines/Description */}
+            <div className="space-y-3">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-2">
+                <MessageSquare className="w-4 h-4 text-blue-500" />
+                Execution Guidelines & Context Scope
               </h3>
-              <DescriptionEditor
-                description={description}
-                setDescription={setDescription}
-                isEditing={isEditingDescription}
-                setIsEditing={setIsEditingDescription}
-                textareaRef={descriptionTextareaRef}
-                onSave={handleDescriptionSave}
-                originalDescription={task.description || ""}
-              />
+              <div className="border border-slate-200 rounded-xl overflow-hidden shadow-sm bg-white hover:border-slate-300 transition-all">
+                <DescriptionEditor
+                  description={description}
+                  setDescription={setDescription}
+                  isEditing={isEditingDescription}
+                  setIsEditing={setIsEditingDescription}
+                  textareaRef={descriptionTextareaRef}
+                  onSave={handleDescriptionSave}
+                  originalDescription={task.description || ""}
+                />
+              </div>
             </div>
 
-            {/* Activity Section */}
-            <div className="border-t border-gray-200 pt-6">
+            {/* Activity Stream Infrastructure Section */}
+            <div className="border-t border-slate-100 pt-6 space-y-4">
               <ActivityTabs activeTab={activeTab} setActiveTab={setActiveTab} />
-              <CommentInput
-                comment={comment}
-                setComment={setComment}
-                handleCommentSubmit={handleCommentSubmit}
-                commentsData={commentsData || []}
-                handleReplySubmit={handleReplySubmit}
-              />
-              <ActivityFeed
-                createdBy={createdBy}
-                updatedBy={updatedBy}
-                createdAt={createdAt}
-                updatedAt={updatedAt}
-              />
+              
+              <div className="bg-slate-50/50 p-5 border border-slate-200/60 rounded-xl space-y-4">
+                <CommentInput
+                  comment={comment}
+                  setComment={setComment}
+                  handleCommentSubmit={handleCommentSubmit}
+                  commentsData={commentsData || []}
+                  handleReplySubmit={handleReplySubmit}
+                />
+                <div className="pt-2 border-t border-slate-200/40">
+                  <ActivityFeed
+                    createdBy={createdBy}
+                    updatedBy={updatedBy}
+                    createdAt={createdAt}
+                    updatedAt={updatedAt}
+                  />
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Right Sidebar */}
-          <div className="w-80 border-l border-gray-200 bg-gray-50 p-6 overflow-y-auto flex-shrink-0">
-            <h3 className="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
-              <AlertCircle className="w-5 h-5 text-gray-600" />
-              Details
-            </h3>
-
+          {/* Context Control Panel (Right Sidebar) */}
+          <div className="w-80 border-l border-slate-200/80 bg-slate-50/80 p-6 overflow-y-auto flex-shrink-0 flex flex-col justify-between">
             <div className="space-y-6">
-              {/* Status */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Status
+              <div className="flex items-center gap-2 pb-3 border-b border-slate-200/60">
+                <AlertCircle className="w-4 h-4 text-slate-400" />
+                <h3 className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                  Parameter Controls
+                </h3>
+              </div>
+
+              {/* Status Section */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Pipeline Status
                 </label>
                 <StatusDropdown
                   statusOptions={statusOptions}
@@ -473,10 +397,10 @@ const TaskModal = ({ task, modalRef }) => {
                 />
               </div>
 
-              {/* Assignee */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Assignee
+              {/* Assignee Control */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Assigned Workspace Resource
                 </label>
                 <AssigneeDropdown
                   taskId={task.id}
@@ -489,10 +413,10 @@ const TaskModal = ({ task, modalRef }) => {
                 />
               </div>
 
-              {/* Priority */}
-              <div>
-                <label className="block text-sm font-semibold text-gray-700 mb-2">
-                  Priority
+              {/* Priority Control Matrix */}
+              <div className="space-y-1.5">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                  Execution Severity Flag
                 </label>
                 <PriorityDropdown
                   priority={priority}
@@ -505,25 +429,64 @@ const TaskModal = ({ task, modalRef }) => {
                 />
               </div>
 
-              {/* Due Date */}
-              <DueDatePicker
-                dueDate={dueDate}
-                setDueDate={setDueDate}
-                taskId={task.id}
-              />
+              {/* Target Complete Timelines */}
+              <div className="space-y-1.5 p-3 bg-white border border-slate-200/60 rounded-xl shadow-sm">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1">
+                  <Calendar className="w-3.5 h-3.5 text-blue-500" />
+                  Target Timeline Window
+                </div>
+                <DueDatePicker dueDate={dueDate} setDueDate={setDueDate} taskId={task.id} />
+              </div>
 
-              {/* Labels/Tags */}
-              <TagsManager
-                tags={tags}
-                setTags={setTags}
-                newTag={newTag}
-                setNewTag={setNewTag}
-              />
+              {/* Tags Infrastructure */}
+              <div className="space-y-1.5 p-3 bg-white border border-slate-200/60 rounded-xl shadow-sm">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
+                  <Tags className="w-3.5 h-3.5 text-indigo-500" />
+                  Functional Label Flags
+                </div>
+                <TagsManager tags={tags} setTags={setTags} newTag={newTag} setNewTag={setNewTag} />
+              </div>
+            </div>
 
-              {/* Timestamps */}
+            {/* Micro Metadata Timestamps Footnote */}
+            <div className="mt-8 pt-4 border-t border-slate-200/60">
               <Timestamps createdAt={createdAt} updatedAt={updatedAt} />
+              
+              {/* Prompt-Free Inline Danger Workspace Anchor */}
+              {!isDeleting ? (
+                <button
+                  type="button"
+                  onClick={() => setIsDeleting(true)}
+                  className="w-full mt-4 h-9 flex items-center justify-center gap-2 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-100 rounded-lg hover:bg-rose-100 transition-all duration-200"
+                >
+                  <Trash2 size={13} /> Expung Task Context
+                </button>
+              ) : (
+                <div className="mt-4 p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-2 animate-fade-in">
+                  <p className="text-[11px] font-bold text-rose-800 text-center leading-normal">
+                    Confirm deletion? Data cannot be restored.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsDeleting(false)}
+                      className="h-7 text-[10px] font-bold bg-white border border-slate-200 text-slate-600 rounded-md hover:bg-slate-50 transition-all"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteTask(task.id)}
+                      className="h-7 text-[10px] font-bold bg-rose-600 text-white rounded-md hover:bg-rose-700 shadow-sm transition-all"
+                    >
+                      Expunge
+                    </button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
+
         </div>
       </div>
     </div>

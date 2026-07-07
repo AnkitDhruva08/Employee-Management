@@ -110,12 +110,7 @@ const Notification = () => {
   return (
     <div className="flex h-screen bg-gray-100">
       {!isSuperUser && (
-        <div className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
-          <h2 className="text-xl font-semibold mb-4">
-            {dashboardData?.company || "Loading..."}
-          </h2>
-          <Sidebar quickLinks={quickLinks} />
-        </div>
+       <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
       )}
 
       <main className="flex-1 flex flex-col">

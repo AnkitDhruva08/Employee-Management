@@ -1,40 +1,78 @@
 import React, { useEffect, useState } from "react";
-import { Pencil, Trash2, Eye } from "lucide-react";
+import { Pencil, Eye, Power } from "lucide-react";
 import { Link } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faUserPlus } from "@fortawesome/free-solid-svg-icons";
-import Swal from "sweetalert2";
+import Swal from "sweetalert2"; // 1. Imported SweetAlert2
+import { toast } from "../components/Toast";
 import Header from "../components/header/Header";
 import { fetchDashboardLink, fetchDashboard } from "../utils/api";
 import Sidebar from "../components/sidebar/Sidebar";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import CompanyLogo from "../components/CompanyLogo";
+import Table from "../components/table/Table";           
+import Pagination from "../components/Pagination";
 
-// import logo from "../assets/Logo.png";
+const ITEMS_PER_PAGE = 5;
+
+// ── Column definition ──────────────────────────────────────────────────────────
+const columns = [
+  { key: "username",       label: "Employee Name"}, 
+  { key: "company_name",   label: "Company" },
+  { key: "company_email",  label: "Company Email" },
+  { key: "personal_email", label: "Personal Email" },
+  { key: "contact_number", label: "Phone",           align: "center" },
+  {
+    key: "role_name",
+    label: "Role",
+    render: (row) => (
+      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
+        {row.role_name}
+      </span>
+    ),
+  },
+  { key: "date_of_birth",  label: "DOB",    align: "center" },
+  { key: "gender",         label: "Gender", align: "center" },
+  {
+    key: "active",
+    label: "Status",
+    render: (row) => (
+      <span
+        className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-semibold ${
+          row.active
+            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
+            : "bg-red-50 text-red-600 border border-red-200"
+        }`}
+      >
+        <span className={`w-2 h-2 rounded-full ${row.active ? "bg-emerald-500" : "bg-red-500"}`} />
+        {row.active ? "Active" : "Inactive"}
+      </span>
+    ),
+  },
+];
+
+// ── Component ──────────────────────────────────────────────────────────────────
 const EmployeeTable = () => {
-  const token = localStorage.getItem("token");
-  const HeaderTitle = "Employees Table";
+  const token    = localStorage.getItem("token");
+  const roleId   = parseInt(localStorage.getItem("role_id"));
 
-  const [employees, setEmployees] = useState([]);
+  const [employees,     setEmployees]     = useState([]);
   const [dashboardData, setDashboardData] = useState(null);
-  const [quickLinks, setQuickLinks] = useState([]);
+  const [quickLinks,    setQuickLinks]    = useState([]);
+  const [currentPage,   setCurrentPage]   = useState(1);
+  const [loading,       setLoading]       = useState(false);
+  const [error,         setError]         = useState(null);
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-
-  const employeesPerPage = 5;
-  const roleId = parseInt(localStorage.getItem("role_id"));
-
+  // ── Fetch helpers ────────────────────────────────────────────────────────────
   const fetchDashboardInfo = async () => {
     try {
-      const links = await fetchDashboardLink(token);
-      const dashboard = await fetchDashboard(token);
+      const [links, dashboard] = await Promise.all([
+        fetchDashboardLink(token),
+        fetchDashboard(token),
+      ]);
       setQuickLinks(links);
       setDashboardData(dashboard);
-    } catch (err) {
-      console.error("Failed to load dashboard data");
+    } catch {
       localStorage.removeItem("token");
       sessionStorage.clear();
     }
@@ -44,206 +82,186 @@ const EmployeeTable = () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("http://localhost:8000/api/employees/", {
+      const res  = await fetch("http://localhost:8000/api/employees/", {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
-      if (Array.isArray(data)) {
-        setEmployees(data);
-      } else {
-        throw new Error("Unexpected response format");
-      }
+      if (Array.isArray(data)) setEmployees(data);
+      else throw new Error("Unexpected response format");
     } catch (err) {
-      console.error("Fetch error:", err);
       setError("Failed to fetch employees. Please try again.");
     } finally {
       setLoading(false);
     }
   };
 
+  // ── Toggle status with SweetAlert2 ───────────────────────────────────────────
   const toggleEmployeeStatus = async (id, currentStatus) => {
     const newStatus = !currentStatus;
-
-    const action = newStatus === true ? "Activate" : "Deactivate";
-
+    const action = newStatus ? "Activate" : "Deactivate";
+    
+    // Custom styled configuration for a premium dashboard feel
     const result = await Swal.fire({
-      title: `Are you sure you want to ${action}?`,
-      text: `This will ${action.toLowerCase()} the employee.`,
+      title: `<span class="text-sm font-bold text-neutral-700 uppercase tracking-wider">${action} Employee?</span>`,
+      html: `<p class="text-xs font-medium text-neutral-400">Are you sure you want to change this employee's access status to <strong>${action.toLowerCase()}d</strong>?</p>`,
       icon: "warning",
+      iconColor: newStatus ? "#10b981" : "#f59e0b",
       showCancelButton: true,
-      confirmButtonText: `Yes, ${action.toLowerCase()}!`,
+      confirmButtonText: `Yes, ${action}`,
       cancelButtonText: "Cancel",
       reverseButtons: true,
+      customClass: {
+        popup: "rounded-2xl border border-neutral-100 shadow-xl",
+        confirmButton: `px-4 py-2 rounded-xl text-xs font-bold text-white transition-all ${
+          newStatus ? "bg-emerald-600 hover:bg-emerald-500" : "bg-amber-500 hover:bg-amber-400"
+        }`,
+        cancelButton: "px-4 py-2 rounded-xl text-xs font-semibold bg-neutral-100 text-neutral-500 hover:bg-neutral-200 ml-2"
+      },
+      buttonsStyling: false
     });
 
-    if (result.isConfirmed) {
-      try {
-        const res = await fetch(`http://localhost:8000/api/employees/${id}/`, {
-          method: "PATCH",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ active: newStatus }),
-        });
+    if (!result.isConfirmed) return;
 
-        if (res.ok) {
-          fetchEmployees();
-          Swal.fire(
-            "Success!",
-            `Employee has been ${action.toLowerCase()}d.`,
-            "success"
-          );
-        } else {
-          throw new Error("Failed to update status");
-        }
-      } catch (err) {
-        console.error("Toggle error:", err);
-        Swal.fire("Error!", "Failed to update employee status.", "error");
-      }
+    try {
+      const res = await fetch(`http://localhost:8000/api/employees/${id}/`, {
+        method:  "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body:    JSON.stringify({ active: newStatus }),
+      });
+      if (res.ok) {
+        fetchEmployees();
+        toast.success("Success", `Employee has been ${action.toLowerCase()}d.`);
+      } else throw new Error();
+    } catch {
+      toast.error("Error", "Failed to update employee status.");
     }
   };
 
-  const currentEmployees = employees.slice(
-    (currentPage - 1) * employeesPerPage,
-    currentPage * employeesPerPage
+  // ── Build final columns (inject status renderer) ─────────────────────────────
+  const tableColumns = columns.map((col) =>
+    col.key === "active"
+      ? {
+          ...col,
+          render: (row) => {
+            const pill = (
+              <span
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                  row.active
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                    : "bg-red-50 text-red-600 border-red-200"
+                }`}
+              >
+                <span className={`w-1.5 h-1.5 rounded-full ${row.active ? "bg-emerald-500" : "bg-red-500"}`} />
+                {row.active ? "Active" : "Inactive"}
+              </span>
+            );
+
+            if (roleId === 2) return pill;
+
+            return (
+              <button
+                type="button"
+                onClick={() => toggleEmployeeStatus(row.id, row.active)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all duration-150 ${
+                  row.active
+                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-100"
+                    : "bg-red-50 text-red-600 border-red-200/60 hover:bg-red-100"
+                }`}
+              >
+                {pill}
+              </button>
+            );
+          },
+        }
+      : col
   );
 
-  const totalPages = Math.ceil(employees.length / employeesPerPage);
+  // ── Actions ──────────────────────────────────────────────────────────────────
+  const actions = [
+    {
+      icon:  <Eye size={13} />,
+      label: "View",
+      link:  (row) => `/employee-views/${row.id}`,
+      className: "hover:border-emerald-400 hover:text-emerald-600 hover:bg-emerald-50/40",
+    },
+    ...(roleId !== 2
+      ? [
+          {
+            icon:  <Pencil size={13} />,
+            label: "Edit",
+            link:  (row) => `/employee-form/${row.id}`,
+          },
+          {
+            icon:  <Power size={13} />,
+            label: "Toggle status",
+            onClick: (row) => toggleEmployeeStatus(row.id, row.active),
+            className: "hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50/40",
+          },
+        ]
+      : []),
+  ];
 
+  // ── Pagination slice ─────────────────────────────────────────────────────────
+  const totalPages       = Math.ceil(employees.length / ITEMS_PER_PAGE);
+  const startIndex       = (currentPage - 1) * ITEMS_PER_PAGE;
+  const currentEmployees = employees.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+
+  // ── PDF export ───────────────────────────────────────────────────────────────
   const logoPath = dashboardData?.company_logo;
-  const logoUrl = logoPath
-    ? `http://localhost:8000/${
-        logoPath.startsWith("media/") ? "" : "media/"
-      }${logoPath}`
+  const logoUrl  = logoPath
+    ? `http://localhost:8000/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}`
     : null;
-  // Function to convert image URL to base64
-  const getBase64ImageFromURL = (url) => {
-    return new Promise((resolve, reject) => {
+
+  const getBase64ImageFromURL = (url) =>
+    new Promise((resolve, reject) => {
       const img = new Image();
       img.crossOrigin = "Anonymous";
       img.onload = () => {
         const canvas = document.createElement("canvas");
-        canvas.width = img.width;
+        canvas.width  = img.width;
         canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0);
-        const dataURL = canvas.toDataURL("image/png");
-        resolve(dataURL);
+        canvas.getContext("2d").drawImage(img, 0, 0);
+        resolve(canvas.toDataURL("image/png"));
       };
-      img.onerror = (error) => reject(error);
+      img.onerror = reject;
       img.src = url;
     });
-  };
 
-  // Function to download the PDF
-  async function downloadEmployeePDF(employees) {
-    const doc = new jsPDF("landscape");
+  const downloadEmployeePDF = async () => {
+    const doc       = new jsPDF("landscape");
     const pageWidth = doc.internal.pageSize.getWidth();
-    const pageHeight = doc.internal.pageSize.getHeight();
-
-    // Add logo and header
-    let logoBase64 = null;
+    const pageH     = doc.internal.pageSize.getHeight();
     try {
       if (logoUrl) {
-        logoBase64 = await getBase64ImageFromURL(logoUrl);
-        doc.addImage(logoBase64, "PNG", 15, 10, 30, 15);
+        const b64 = await getBase64ImageFromURL(logoUrl);
+        doc.addImage(b64, "PNG", 15, 10, 30, 15);
       }
-    } catch (error) {
-      console.warn("Logo not added. Error loading image:", error);
-    }
-
-    // Add company name in the header
+    } catch {}
     doc.setFont("helvetica", "bold");
     doc.setFontSize(16);
-    doc.setTextColor(40, 40, 40);
-    doc.text(dashboardData?.company, pageWidth / 2, 20, { align: "center" });
-
-    // Add report title
+    doc.text(dashboardData?.company ?? "", pageWidth / 2, 20, { align: "center" });
     doc.setFontSize(14);
-    doc.setTextColor(60, 60, 60);
     doc.text("Employee Report", pageWidth / 2, 30, { align: "center" });
-
-    // Subtle underline for header
     doc.setLineWidth(0.5);
     doc.setDrawColor(0, 123, 255);
     doc.line(10, 35, pageWidth - 10, 35);
-
-    // Table columns
-    const tableColumn = [
-      "Sr No.",
-      "Name",
-      "Company",
-      "Company Email",
-      "Personal Email",
-      "Phone",
-      "Role",
-      "DOB",
-      "Gender",
-    ];
-
-    // Table rows
-    const tableRows = employees.map((emp, index) => [
-      index + 1,
-      emp.username || "",
-      emp.company_name || "",
-      emp.company_email || "",
-      emp.personal_email || "",
-      emp.contact_number || "",
-      emp.role_name || "",
-      emp.date_of_birth || "",
-      emp.gender || "",
-    ]);
-
-    // Generate the table in the PDF using autoTable
     autoTable(doc, {
       startY: 40,
-      head: [tableColumn],
-      body: tableRows,
-      styles: {
-        fontSize: 10,
-        cellPadding: 5,
-        valign: "middle",
-        overflow: "linebreak",
-      },
-      headStyles: {
-        fillColor: [0, 123, 255],
-        textColor: 255,
-        fontStyle: "bold",
-        fontSize: 12,
-        halign: "center",
-      },
-      alternateRowStyles: { fillColor: [245, 245, 245] },
-      columnStyles: {
-        0: { cellWidth: 15, halign: "center" },
-        1: { cellWidth: 40 },
-        2: { cellWidth: 40 },
-        3: { cellWidth: 50 },
-        4: { cellWidth: 50 },
-        5: { cellWidth: 30, halign: "center" },
-        6: { cellWidth: 30, halign: "center" },
-        7: { cellWidth: 30, halign: "center" },
-        8: { cellWidth: 20, halign: "center" },
-      },
+      head: [["Sr No.", "Name", "Company", "Company Email", "Personal Email", "Phone", "Role", "DOB", "Gender"]],
+      body: employees.map((emp, i) => [
+        i + 1, emp.username, emp.company_name, emp.company_email,
+        emp.personal_email, emp.contact_number, emp.role_name,
+        emp.date_of_birth, emp.gender,
+      ]),
+      styles:      { fontSize: 10, cellPadding: 5 },
+      headStyles:  { fillColor: [13, 148, 136], textColor: 255, fontStyle: "bold", halign: "center" },
+      alternateRowStyles: { fillColor: [240, 253, 250] },
     });
-
-    // Footer
     doc.setFontSize(10);
     doc.setTextColor(100);
-    doc.text(
-      "Generated on: " + new Date().toLocaleDateString(),
-      15,
-      pageHeight - 10
-    );
-    doc.text(
-      "Page " + doc.internal.getNumberOfPages(),
-      pageWidth - 30,
-      pageHeight - 10
-    );
-
-    // Save the PDF
+    doc.text("Generated: " + new Date().toLocaleDateString(), 15, pageH - 10);
     doc.save("employee_report.pdf");
-  }
+  };
 
   useEffect(() => {
     if (!token) return;
@@ -252,190 +270,70 @@ const EmployeeTable = () => {
   }, []);
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      {/* Sidebar */}
-      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
-        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
-        <div className="flex justify-center mt-6">
-          <Sidebar quickLinks={quickLinks} />
-        </div>
-      </aside>
+    <div className="flex h-screen bg-slate-50">
+      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-y-auto">
+      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
         <Header
           title={
-            <div className="text-center sm:text-left">
-              <span className="block text-2xl font-bold text-blue-400 ">
-                ✦ {HeaderTitle} ✦
-              </span>
-            </div>
+            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
+              ✦ Employees Table
+            </span>
           }
         />
 
-        {/* Error Message */}
-        {error && (
-          <div className="mx-[10px] bg-red-100 text-red-700 px-4 py-2 border-l-4 border-red-500">
-            {error}
-          </div>
-        )}
+        <div className="flex-1 overflow-y-auto p-6">
+          {error && (
+            <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-xs font-semibold">
+              {error}
+            </div>
+          )}
 
-        {/* Table */}
-
-        <div className="mx-4 bg-[#2b4d76] text-white px-6 py-5 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 rounded-xl mt-6 shadow-lg">
-          {/* Title Section */}
-          <h2 className="text-2xl font-bold flex items-center gap-2">
-            📋 Employee <span className="font-extrabold"> Task Track</span>
-          </h2>
-
-          {/* Right Section */}
-          <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto items-start sm:items-center">
-            {/* Add New Employee */}
-            <div className="relative flex-1 sm:w-72">
+          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 mb-5 shadow-sm">
+            <div>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                Employee <span className="text-blue-600">Task Track</span>
+              </h2>
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Manage and monitor all employee records
+              </p>
+            </div>
+            <div className="flex gap-3">
               {roleId !== 2 && (
                 <Link
                   to="/add-employees"
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded font-medium"
+                  className="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm shadow-blue-600/20 flex items-center gap-2 transition"
                 >
                   <FontAwesomeIcon icon={faUserPlus} /> Add New Employee
                 </Link>
-              )}{" "}
-            </div>
-
-            {/* Export PDF */}
-            <div className="flex items-center gap-2">
+              )}
               <button
-                onClick={() => downloadEmployeePDF(employees)}
-                className="bg-green-600 hover:bg-green-700 text-white px-4 py-1.5 rounded font-medium"
+                onClick={downloadEmployeePDF}
+                className="bg-slate-50 border border-slate-200 hover:border-blue-400 hover:text-blue-600 text-slate-600 font-semibold px-4 py-2 rounded-xl text-xs transition flex items-center gap-2"
               >
                 Export PDF
               </button>
             </div>
           </div>
+
+          <Table
+            columns={tableColumns}
+            data={currentEmployees}
+            actions={actions}
+            startIndex={startIndex}
+            loading={loading}
+            emptyMessage="No employee records found."
+          />
+
+          <Pagination
+            currentPage={currentPage}
+            totalPages={totalPages}
+            totalItems={employees.length}
+            itemsPerPage={ITEMS_PER_PAGE}
+            visibleCount={currentEmployees.length}
+            onPageChange={setCurrentPage}
+          />
         </div>
-
-        <div className="overflow-x-auto p-4">
-          {loading ? (
-            <div className="p-6 text-center text-gray-500">
-              Loading employees...
-            </div>
-          ) : (
-            <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-              <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
-                <tr>
-                  <th className="p-3 border-b text-nowrap">Sr no.</th>
-                  <th className="p-3 border-b text-nowrap">Employees Name</th>
-                  <th className="p-3 border-b text-nowrap">Company Name</th>
-                  <th className="p-3 border-b text-nowrap">Company Email</th>
-                  <th className="p-3 border-b text-nowrap">Personal Email</th>
-                  <th className="p-3 border-b text-nowrap">Contact Number</th>
-                  <th className="p-3 border-b text-nowrap">Role</th>
-                  <th className="p-3 border-b text-nowrap">Date Of Birth</th>
-                  <th className="p-3 border-b text-nowrap">Gender</th>
-                  <th className="p-3 border-b text-nowrap">Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
-                {currentEmployees.map((emp, index) => (
-                  <tr
-                    key={emp.id}
-                    className="hover:bg-gray-50 even:bg-gray-50 border-b"
-                  >
-                    <td className="p-3 border">{index + 1}</td>
-                    <td className="p-3 border">{emp.username}</td>
-                    <td className="p-3 border">{emp.company_name}</td>
-                    <td className="p-3 border">{emp.company_email}</td>
-                    <td className="p-3 border">{emp.personal_email}</td>
-                    <td className="p-3 border">{emp.contact_number}</td>
-                    <td className="p-3 border">{emp.role_name}</td>
-                    <td className="p-3 border">{emp.date_of_birth}</td>
-                    <td className="p-3 border">{emp.gender}</td>
-                    <td className="p-3 border">
-                      <div className="flex space-x-3">
-                        {/* View is always allowed */}
-                        <Link
-                          to={`/employee-views/${emp.id}`}
-                          className="text-green-500 hover:text-yellow-600"
-                        >
-                          <Eye size={18} />
-                        </Link>
-
-                        {/* Only show edit & toggle if not role_id 2 */}
-                        <>
-                          <Link
-                            to={`/employee-form/${emp.id}`}
-                            className="text-yellow-500 hover:text-yellow-600"
-                          >
-                            <Pencil size={18} />
-                          </Link>
-                          <button
-                            onClick={() =>
-                              toggleEmployeeStatus(emp.id, emp.active)
-                            }
-                            className={`px-3 py-1 rounded-full text-white font-semibold text-xs transition-colors duration-200 shadow-md
-                        ${
-                          emp.active
-                            ? "bg-green-500 hover:bg-green-600"
-                            : "bg-red-500 hover:bg-red-600"
-                        }
-                      `}
-                            title={
-                              emp.active
-                                ? "Activate Employee"
-                                : "Deactivate Employee"
-                            }
-                          >
-                            {emp.active ? "Activate" : "Deactivate"}
-                          </button>
-                        </>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-
-        {/* Pagination */}
-        {!loading && employees.length > 0 && (
-          <div className="flex flex-col sm:flex-row justify-between items-center px-6 py-4 bg-white mx-4 rounded-b-xl shadow-md text-sm gap-2">
-            <span className="text-gray-700">
-              Showing {currentEmployees.length} out of {employees.length}{" "}
-              entries
-            </span>
-            <div className="flex flex-wrap gap-2">
-              <button
-                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                className="px-3 py-1 rounded bg-white border hover:bg-gray-100"
-              >
-                Previous
-              </button>
-              {Array.from({ length: totalPages }, (_, i) => (
-                <button
-                  key={i + 1}
-                  onClick={() => setCurrentPage(i + 1)}
-                  className={`px-3 py-1 rounded border ${
-                    currentPage === i + 1
-                      ? "bg-blue-500 text-white"
-                      : "bg-white hover:bg-gray-100"
-                  }`}
-                >
-                  {i + 1}
-                </button>
-              ))}
-              <button
-                onClick={() =>
-                  setCurrentPage((p) => Math.min(p + 1, totalPages))
-                }
-                className="px-3 py-1 rounded bg-white border hover:bg-gray-100"
-              >
-                Next
-              </button>
-            </div>
-          </div>
-        )}
       </main>
     </div>
   );

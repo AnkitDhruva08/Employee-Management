@@ -22,7 +22,7 @@ const Role = () => {
   const [editingRoleId, setEditingRoleId] = useState(null);
 
   const rolePerPage = 5;
-  const HeaderTitle = "Roles";
+  const HeaderTitle = "Manage Roles";
   const roleId = parseInt(localStorage.getItem("role_id"));
   const isCompany = localStorage.getItem("is_company") === "true";
   const isSuperUser = localStorage.getItem("is_superuser") === "true";
@@ -117,11 +117,7 @@ const Role = () => {
 
   const deleteRole = async (id) => {
     if (!isSuperUser) {
-      Swal.fire(
-        "Permission Denied",
-        "You are not authorized to delete roles.",
-        "error"
-      );
+      Swal.fire("Permission Denied", "You are not authorized to delete roles.", "error");
       return;
     }
 
@@ -156,139 +152,226 @@ const Role = () => {
   };
 
   return (
-    <div className="flex h-screen bg-gray-100">
-      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto flex flex-col">
-        {dashboardData && (
-          <CompanyLogo
-            companyName={dashboardData.company}
-            logoPath={dashboardData.company_logo}
-          />
-        )}
-        <div className="flex justify-center mt-6">
-          <Sidebar quickLinks={quickLinks} />
-        </div>
-      </aside>
+    <div className="flex h-screen bg-slate-50">
+      {/* Sidebar */}
+     <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
 
-      <main className="flex-1 flex flex-col overflow-y-auto">
-      <Header
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
+        <Header
           title={
-            <div className="text-center sm:text-left">
-              <span className="block text-2xl font-bold text-blue-400 ">
-              ✦ {HeaderTitle} ✦
-              </span>
-            
-            </div>
+            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
+              ✦ {HeaderTitle}
+            </span>
           }
         />
 
-        <div className="mx-[10px] bg-[#2b4d76] text-white px-6 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 rounded-t mt-6 mb-0">
-          <h2 className="text-xl font-semibold">
-            Manage <span className="font-bold">Roles</span>
-          </h2>
-
-          {isSuperUser && (
-            <button
-              onClick={() => {
-                setShowModal(true);
-                setIsEditMode(false);
-                setFormData({ role_name: "" });
-                setError(null);
-              }}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-1.5 rounded font-medium"
-            >
-              <FontAwesomeIcon icon={faUserPlus} /> Add New Role
-            </button>
-          )}
-        </div>
-
-        {showModal && (
-          <div className="fixed inset-0 bg-black bg-opacity-30 flex items-center justify-center z-50">
-            <div className="bg-white rounded-2xl shadow-lg p-8 w-full max-w-2xl relative">
-              <button
-                onClick={() => setShowModal(false)}
-                className="absolute top-4 right-4 text-gray-600 hover:text-gray-900 text-2xl font-bold"
-              >
-                ×
-              </button>
-              <h2 className="text-3xl font-bold mb-6 text-center text-blue-700">
-                {isEditMode ? "Update Role" : "Insert Role"}
+        <div className="flex-1 overflow-y-auto p-6">
+          {/* Top Bar */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 mb-5 shadow-sm">
+            <div>
+              <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                Role <span className="text-blue-600">Management</span>
               </h2>
-              <form onSubmit={handleSubmit} className="space-y-6">
-                <div>
-                  <label className="block text-gray-700 font-medium mb-1">
-                    Role Name
-                  </label>
-                  <input
-                    type="text"
-                    name="role_name"
-                    value={formData.role_name}
-                    onChange={handleChange}
-                    required
-                    className="w-full border border-gray-300 px-4 py-2 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-400"
-                  />
+              <p className="text-xs font-medium text-slate-400 mt-0.5">
+                Define and manage system roles and permissions
+              </p>
+            </div>
+            {isSuperUser && (
+              <button
+                onClick={() => {
+                  setShowModal(true);
+                  setIsEditMode(false);
+                  setFormData({ role_name: "" });
+                  setError(null);
+                }}
+                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm shadow-blue-600/20 flex items-center gap-2"
+              >
+                <FontAwesomeIcon icon={faUserPlus} />
+                Add New Role
+              </button>
+            )}
+          </div>
+
+          {/* Table */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm mb-4">
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="p-12 text-center">
+                  <div className="relative w-10 h-10 mx-auto mb-3">
+                    <div className="absolute inset-0 rounded-full border-2 border-blue-500/10 border-t-blue-500 animate-spin" />
+                    <div className="absolute inset-1.5 rounded-full border-2 border-cyan-500/10 border-b-cyan-500 animate-spin [animation-direction:reverse]" />
+                  </div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                    Loading roles...
+                  </p>
                 </div>
-                {error && (
-                  <div className="text-red-500 text-sm mt-2">{error}</div>
-                )}
-                <button
-                  type="submit"
-                  className="w-full bg-blue-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-blue-700 transition"
-                >
-                  {isEditMode ? "Update" : "Submit"}
-                </button>
-              </form>
+              ) : (
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100">
+                      {["Sr no.", "Role Name", "Actions"].map((col) => (
+                        <th
+                          key={col}
+                          className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap"
+                        >
+                          {col}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {currentRole.length > 0 ? (
+                      currentRole.map((role, index) => (
+                        <tr
+                          key={role.id}
+                          className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors"
+                        >
+                          <td className="px-4 py-3 text-xs font-bold text-slate-400">
+                            {String((currentPage - 1) * rolePerPage + index + 1).padStart(2, "0")}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
+                              {role.role_name}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3">
+                            {isSuperUser ? (
+                              <div className="flex items-center gap-1.5">
+                                <button
+                                  onClick={() => handleEditClick(role)}
+                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-600 transition"
+                                  title="Edit"
+                                >
+                                  <Pencil size={13} />
+                                </button>
+                                <button
+                                  onClick={() => deleteRole(role.id)}
+                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-400 hover:text-red-600 transition"
+                                  title="Delete"
+                                >
+                                  <Trash2 size={13} />
+                                </button>
+                              </div>
+                            ) : (
+                              <span className="text-xs text-slate-400 italic">Restricted</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))
+                    ) : (
+                      <tr>
+                        <td colSpan={3} className="px-4 py-12 text-center text-xs font-semibold text-slate-400">
+                          No roles found.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              )}
             </div>
           </div>
-        )}
 
-        <div className="overflow-x-auto p-4">
-          {loading ? (
-            <div className="p-6 text-center text-gray-500">
-              Loading Roles...
-            </div>
-          ) : (
-            <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-                    <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
-                <tr>
-                  <th className="p-3 border text-left">Sr no.</th>
-                  <th className="p-3 border text-left">Role Name</th>
-                  <th className="p-3 border text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {currentRole.map((role, index) => (
-                  <tr key={role.id} className="border hover:bg-gray-50">
-                    <td className="p-3 border">
-                      {(currentPage - 1) * rolePerPage + index + 1}
-                    </td>
-                    <td className="p-3 border">{role.role_name}</td>
-                    <td className="p-3 border">
-                      {isSuperUser ? (
-                        <div className="flex space-x-3">
-                          <button
-                            onClick={() => handleEditClick(role)}
-                            className="text-yellow-500 hover:text-yellow-600"
-                          >
-                            <Pencil size={18} />
-                          </button>
-                          <button
-                            onClick={() => deleteRole(role.id)}
-                            className="text-red-600 hover:text-red-700"
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-gray-400 italic">Restricted</span>
-                      )}
-                    </td>
-                  </tr>
+          {/* Pagination */}
+          {!loading && roles.length > 0 && (
+            <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm">
+              <span className="text-xs font-medium text-slate-400">
+                Showing <span className="text-slate-700 font-bold">{currentRole.length}</span> of{" "}
+                <span className="text-slate-700 font-bold">{roles.length}</span> entries
+              </span>
+              <div className="flex gap-1.5">
+                <button
+                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                  disabled={currentPage === 1}
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
+                >
+                  Previous
+                </button>
+                {Array.from({ length: totalPages }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
+                      currentPage === i + 1
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 border-transparent text-white shadow-sm"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
                 ))}
-              </tbody>
-            </table>
+                <button
+                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </main>
+
+      {/* Add / Edit Role Modal */}
+      {showModal && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-7 w-full max-w-md space-y-5">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+              <div>
+                <h3 className="text-base font-black text-slate-800 tracking-tight">
+                  {isEditMode ? "Update Role" : "Add New Role"}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  {isEditMode ? "Modify the existing role name" : "Define a new system role"}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowModal(false)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-300 hover:text-red-500 transition text-lg font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Role Name <span className="text-red-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  name="role_name"
+                  value={formData.role_name}
+                  onChange={handleChange}
+                  required
+                  placeholder="e.g. HR Manager"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                />
+                {error && (
+                  <p className="text-red-500 text-[10px] mt-1.5 font-medium">{error}</p>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowModal(false)}
+                  className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition"
+                >
+                  {isEditMode ? "Update Role" : "Add Role"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

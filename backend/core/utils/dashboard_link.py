@@ -35,12 +35,13 @@ def dashboard_links(role_id, is_company, email, is_superuser):
     try:
         data = {}
 
-        # Project & Task Sidebar
-        project_links = ProjectSideBar.objects.filter(active=True).order_by("id")
-        project_serialized = ProjectSidebarSerializer(project_links, many=True).data
-
-        # task_links = TaskSideBar.objects.filter(active=True).order_by("id")
-        # task_serialized = TaskSidebarSerializer(task_links, many=True).data
+        # Fetch the active project sidebar record directly
+        project_link_obj = ProjectSideBar.objects.filter(active=True).order_by("id").first()
+        
+        # Fallback values if the table is empty
+        project_path = project_link_obj.path if project_link_obj else "/projects"
+        project_icon = project_link_obj.icons if project_link_obj else "FaProjectDiagram"
+        project_name = project_link_obj.name if project_link_obj else "Projects"
 
         # Determine company object (if applicable)
         company_obj = None
@@ -72,7 +73,9 @@ def dashboard_links(role_id, is_company, email, is_superuser):
             for project in projects
         ]
 
-        # Prepare dashboard links per role
+        # ----------------------------------------------------
+        # 1. SUPERUSER FLOW
+        # ----------------------------------------------------
         if is_superuser:
             dashboard_links = CompanyDashboardLink.objects.filter(active=True).order_by("id")
             serializer = CompanyDashboardLinkSerializer(dashboard_links, many=True)
@@ -88,10 +91,10 @@ def dashboard_links(role_id, is_company, email, is_superuser):
                 for company in companies
             ]
 
+            # Flattened Projects structure with a direct path link
             combined_sidebar = serializer.data + [
                 {"name": "Kanban Boards", "icons": "FaTrello", "submenu": kanban_projects},
-                {"name": "Projects", "icons": "FaProjectDiagram", "submenu": project_serialized},
-                # {"name": "Tasks", "icons": "FaTasks", "submenu": task_serialized},
+                {"name": project_name, "icons": project_icon, "path": project_path},
             ]
 
             data.update({
@@ -106,7 +109,10 @@ def dashboard_links(role_id, is_company, email, is_superuser):
             })
             return Response(data, status=status.HTTP_200_OK)
 
-        elif is_company or role_id in [1, 2]:  # Company admin or HR
+        # ----------------------------------------------------
+        # 2. COMPANY ADMIN OR HR FLOW
+        # ----------------------------------------------------
+        elif is_company or role_id in [1, 2]:  
             company_id = company_obj.id
             common_data = get_common_dashboard_data(company_id)
 
@@ -117,10 +123,10 @@ def dashboard_links(role_id, is_company, email, is_superuser):
                 dashboard_links = CompanyDashboardLink.objects.filter(active=True).order_by("id")
                 serializer = CompanyDashboardLinkSerializer(dashboard_links, many=True)
 
+            # Flattened Projects structure with a direct path link
             combined_sidebar = serializer.data + [
                 {"name": "Kanban Boards", "icons": "FaTrello", "submenu": kanban_projects},
-                {"name": "Projects", "icons": "FaProjectDiagram", "submenu": project_serialized},
-                # {"name": "Tasks", "icons": "FaTasks", "submenu": task_serialized},
+                {"name": project_name, "icons": project_icon, "path": project_path},
             ]
 
             data.update({
@@ -135,7 +141,9 @@ def dashboard_links(role_id, is_company, email, is_superuser):
             })
             return Response(data, status=status.HTTP_200_OK)
 
-        # Employee Dashboard
+        # ----------------------------------------------------
+        # 3. EMPLOYEE FLOW
+        # ----------------------------------------------------
         elif role_id == 3:
             if not employee_obj:
                 return Response({'error': 'Employee not found'}, status=status.HTTP_404_NOT_FOUND)
@@ -156,21 +164,16 @@ def dashboard_links(role_id, is_company, email, is_superuser):
             if not is_complete:
                 restricted_titles = ["Leave", "Holiday Calendar", "Payslips", "Attendance Overview", "Projects", "Tasks", "Kanban Boards"]
                 dashboard_links = dashboard_links.exclude(name__in=restricted_titles)
-                kanban_projects = []  # Restrict Kanban boards if profile incomplete
+                kanban_projects = []  
 
             serializer = EmployeeDashboardLinkSerializer(dashboard_links, many=True)
 
-            project_sidebar = ProjectSideBar.objects.filter(active=True).order_by("id") if is_complete else []
-            task_sidebar = TaskSideBar.objects.filter(active=True).order_by("id") if is_complete else []
-            project_serialized = ProjectSidebarSerializer(project_sidebar, many=True).data
-            # task_serialized = TaskSidebarSerializer(task_sidebar, many=True).data
-
             combined_sidebar = serializer.data
             if is_complete:
+                # Append Projects as a flat direct link if the profile is complete
                 combined_sidebar += [
                     {"name": "Kanban Boards", "icons": "FaTrello", "submenu": kanban_projects},
-                    {"name": "Projects", "icons": "FaProjectDiagram", "submenu": project_serialized},
-                    # {"name": "Tasks", "icons": "FaTasks", "submenu": task_serialized},
+                    {"name": project_name, "icons": project_icon, "path": project_path},
                 ]
 
             return Response({
@@ -183,7 +186,6 @@ def dashboard_links(role_id, is_company, email, is_superuser):
                 "kanban_projects": kanban_projects
             }, status=status.HTTP_200_OK)
 
-        # Invalid role fallback
         return Response({"error": "Invalid role_id or access"}, status=status.HTTP_400_BAD_REQUEST)
 
     except Exception as e:

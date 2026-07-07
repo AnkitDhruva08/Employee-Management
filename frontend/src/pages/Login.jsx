@@ -1,57 +1,48 @@
-import { useState } from "react";
+import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
-import {
-  Mail,
-  Phone,
-  Lock,
-  Building,
-  Users,
-  Eye,
-  EyeOff,
-  Briefcase,
-  ArrowRight,
-  Globe,
-  Shield,
-  Sparkles,
-  User,
-  CheckCircle,
-} from "lucide-react";
+import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { toast } from "../components/Toast";
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
 const Login = () => {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [formErrors, setFormErrors] = useState({});
-
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-  });
+  const [loading, setLoading] = useState(false);
+  const [formData, setFormData] = useState({ email: "", password: "" });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      handleLogin();
+    }
+  };
 
+  const handleLogin = async () => {
+    // Quick validation fallback since browser-native 'required' won't block without a form
+    if (!formData.email.trim() || !formData.password.trim()) {
+      toast.error("Validation Error", "Please fill in all required fields.");
+      return;
+    }
+
+    setLoading(true);
     try {
-      const response = await fetch("http://localhost:8000/api/login/", {
+      const response = await fetch(`${API_BASE_URL}/login/`, {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),
       });
 
       const data = await response.json();
+      setLoading(false);
 
       if (data.status === 200 && data.tokens?.access) {
         localStorage.setItem("token", data.tokens.access);
         localStorage.setItem("role_id", data.role_id);
-
         localStorage.removeItem("is_superuser");
         localStorage.removeItem("is_company");
 
@@ -61,123 +52,104 @@ const Login = () => {
           localStorage.setItem("is_company", "true");
         }
 
-        await Swal.fire({
-          icon: "success",
-          title: "Login Successful!",
-          text: "You are now logged in.",
-          timer: 1500,
-          showConfirmButton: false,
-        });
-
-        navigate("/dashboard");
+        toast.success("Welcome back!", "You have successfully logged in.");
+        setTimeout(() => navigate("/dashboard"), 1000);
       } else {
-        Swal.fire({
-          icon: "error",
-          title: "Login Failed",
-          text: data.error || "Invalid credentials. Please try again.",
-        });
+        toast.error("Login Failed", data.error || "Invalid credentials. Please try again.");
       }
     } catch (err) {
+      setLoading(false);
       console.error("Login error:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: "An error occurred. Please try again.",
-      });
+      toast.error("Error", "An error occurred. Please try again later.");
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-100 to-blue-300 px-4">
-      <div className="bg-white rounded-3xl shadow-2xl p-10 w-full max-w-md">
-        <h2 className="text-4xl font-extrabold text-center text-blue-700 mb-8">
-          Welcome Back
-        </h2>
-        <div className="space-y-6">
+    <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4 sm:p-6 lg:p-8">
+      <div className="w-full max-w-md bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
+        
+        {/* Header */}
+        <div className="text-center mb-8">
+          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
+            EH
+          </div>
+          <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
+            Welcome Back
+          </h2>
+          <p className="text-neutral-400 text-xs mt-1">
+            Sign in to your EmployeeHub account
+          </p>
+        </div>
+
+        {/* Form Container Replacement */}
+        <div className="space-y-5">
+          {/* Email Address */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">
-              Email address <span className="text-red-700 ml-1">*</span>{" "}
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Mail className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Email Address <span className="text-red-500">*</span></span>
             </label>
             <input
               type="email"
               name="email"
               value={formData.email}
               onChange={handleChange}
-              required
-              className="w-full px-4 py-3 border border-gray-300 rounded-lg shadow-sm focus:ring-2 focus:ring-blue-400 focus:outline-none"
+              onKeyDown={handleKeyDown}
+              className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
               placeholder="you@example.com"
             />
           </div>
+
+          {/* Password */}
           <div className="relative">
-            <label
-              htmlFor="password"
-              className="block text-gray-700 font-semibold mb-2 text-sm"
-            >
-              <span className="flex items-center">
-                🔒 Password <span className="text-red-700 ml-1">*</span>{" "}
-              </span>
+            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
+              <Lock className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Password <span className="text-red-500">*</span></span>
             </label>
             <input
               type={showPassword ? "text" : "password"}
-              id="password"
               name="password"
               value={formData.password}
               onChange={handleChange}
-              className={`w-full px-4 py-3 pr-10 border rounded-lg focus:outline-none focus:ring-2 ${
-                formErrors.password
-                  ? "border-red-500 focus:ring-red-300"
-                  : "border-gray-300 focus:ring-blue-400"
-              } transition duration-200 text-gray-800 placeholder-gray-400`}
+              onKeyDown={handleKeyDown}
+              className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11"
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-[43px] text-red-500 hover:text-red-700 transition-colors duration-200"
-              tabIndex={-1}
+              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
             >
-              {showPassword ? (
-                <EyeOff className="w-5 h-5" />
-              ) : (
-                <Eye className="w-5 h-5" />
-              )}
+              {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
-            {formErrors.password && (
-              <p className="text-red-500 text-xs mt-1 animate-fadeIn">
-                {formErrors.password}
-              </p>
-            )}
           </div>
 
-          <div className="flex justify-end">
-            <a
-              href="/forgot-password"
-              className="text-sm text-blue-600 hover:underline"
-            >
-              Forgot password?
-            </a>
-          </div>
-
+          {/* Action Button */}
           <button
-            type="submit"
-            onClick={handleSubmit}
-            className="w-full bg-blue-600 text-white font-bold py-3 rounded-lg hover:bg-blue-700 transition"
+            type="button"
+            onClick={handleLogin}
+            disabled={loading}
+            className="w-full mt-2 bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 transition flex items-center justify-center text-sm disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
           >
-            Sign in
+            {loading ? (
+              <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+            ) : (
+              "Sign In"
+            )}
           </button>
         </div>
 
-        <div className="mt-8 border-t pt-4 text-center">
-          <p className="text-sm">
-            Don’t have an account?{" "}
-            <a
-              href="/register"
-              className="text-blue-600 font-semibold hover:underline"
-            >
-              Register here
-            </a>
-          </p>
+        {/* Footer */}
+        <div className="mt-6 border-t border-neutral-100 pt-6 text-center text-xs text-neutral-400">
+          Don’t have an account?{" "}
+          <span
+            onClick={() => navigate("/register")}
+            className="text-blue-600 font-bold hover:underline cursor-pointer transition"
+          >
+            Create one →
+          </span>
         </div>
+
       </div>
     </div>
   );

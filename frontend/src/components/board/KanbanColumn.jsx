@@ -1,6 +1,5 @@
 import React, { useContext, useState } from "react";
 import { Plus } from "lucide-react";
-
 import TaskCard from "./TaskCard";
 import TaskForm from "./TaskForm";
 import ColumnHeader from "./ColumnHeader";
@@ -20,7 +19,6 @@ const KanbanColumn = ({ column, index }) => {
     deleteTask,
   } = useContext(BoardContext);
 
-  // ✅ Use the latest column data from context
   const updatedColumn = columns.find((c) => c.id === column.id) || column;
   const columnTasks = updatedColumn.tasks || [];
 
@@ -58,16 +56,15 @@ const KanbanColumn = ({ column, index }) => {
 
   return (
     <>
-      <div className="flex-shrink-0 min-h-[400px] bg-gray-100 rounded-lg p-3">
+      <div className="flex-shrink-0 w-72 bg-slate-50 border border-slate-200/80 rounded-2xl p-4 shadow-sm">
         <ColumnHeader index={index} column={updatedColumn} />
 
         <div
-          className="min-h-[400px] group"
+          className="min-h-[360px] group"
           onDragOver={handleTaskDragOver}
           onDrop={(e) => handleTaskDrop(e, column.id)}
         >
-          <div className="space-y-3">
-            {/* ✅ Automatically re-renders when addTask updates context */}
+          <div className="space-y-2.5">
             {columnTasks.map((task) => (
               <TaskCard
                 key={task.id}
@@ -88,15 +85,13 @@ const KanbanColumn = ({ column, index }) => {
                 onCancel={() => setIsAddingTask(false)}
               />
             ) : (
-              <div className="hidden group-hover:flex">
+              <div className="hidden group-hover:flex mt-1">
                 <button
                   onClick={() => setIsAddingTask(true)}
-                  className="flex items-center gap-2 px-4 py-2 hover:bg-blue-50 rounded-lg transition"
+                  className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-slate-400 hover:border hover:border-blue-400 hover:text-blue-600 hover:bg-white transition"
                 >
-                  <Plus className="w-4 h-4 text-gray-800" />
-                  <span className="text-base font-bold text-gray-800">
-                    Create
-                  </span>
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Task
                 </button>
               </div>
             )}
@@ -110,6 +105,5 @@ const KanbanColumn = ({ column, index }) => {
     </>
   );
 };
-
 
 export default KanbanColumn;

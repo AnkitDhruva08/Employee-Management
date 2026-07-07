@@ -1,94 +1,92 @@
 import React from "react";
 
+/**
+ * Reusable Pagination Component
+ *
+ * @prop {number}   currentPage
+ * @prop {number}   totalPages
+ * @prop {number}   totalItems     - total record count
+ * @prop {number}   itemsPerPage
+ * @prop {number}   visibleCount   - how many rows are shown right now
+ * @prop {Function} onPageChange   - (page: number) => void
+ */
 const Pagination = ({
-  currentPage = 1,
-  totalCount = 0,
-  pageSize = 10,
+  currentPage,
+  totalPages,
+  totalItems = 0,
+  itemsPerPage = 5,
+  visibleCount,
   onPageChange,
-  onPageSizeChange,
-  pageSizeOptions = [10, 20, 50, 100],
 }) => {
-  const totalPages = Math.ceil(totalCount / pageSize);
+  if (totalItems === 0 || totalPages <= 1) return null;
 
-  if (totalPages <= 1) return null;
+  const from = (currentPage - 1) * itemsPerPage + 1;
+  const to = from + (visibleCount ?? itemsPerPage) - 1;
 
-  const pages = [];
-  for (let i = 1; i <= totalPages; i++) {
-    pages.push(i);
-  }
-
-  const handlePrev = () => {
-    if (currentPage > 1) onPageChange(currentPage - 1);
+  // Show at most 5 page buttons around current page
+  const getPages = () => {
+    if (totalPages <= 7) return Array.from({ length: totalPages }, (_, i) => i + 1);
+    const pages = [];
+    if (currentPage > 3) pages.push(1, "…");
+    for (
+      let i = Math.max(1, currentPage - 2);
+      i <= Math.min(totalPages, currentPage + 2);
+      i++
+    ) pages.push(i);
+    if (currentPage < totalPages - 2) pages.push("…", totalPages);
+    return pages;
   };
 
-  const handleNext = () => {
-    if (currentPage < totalPages) onPageChange(currentPage + 1);
-  };
+  const btnBase =
+    "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed";
+  const btnIdle =
+    "bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600";
+  const btnActive =
+    "bg-blue-600 border-transparent text-white shadow-sm";
 
   return (
-    <div className="flex items-center justify-between mt-4 px-2 py-1 bg-white rounded shadow-sm">
-      {/* Page size selector */}
-      <div className="flex items-center space-x-2">
-        <span className="text-gray-600">Rows per page:</span>
-        <select
-          value={pageSize}
-          onChange={(e) => onPageSizeChange(Number(e.target.value))}
-          className="border border-gray-300 rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
-        >
-          {pageSizeOptions.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
-      </div>
+    <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm select-none mt-3">
+      {/* Count label */}
+      <span className="text-xs font-medium text-slate-400">
+        Showing{" "}
+        <span className="text-slate-700 font-bold">{from}</span>–
+        <span className="text-slate-700 font-bold">{Math.min(to, totalItems)}</span>{" "}
+        of <span className="text-slate-700 font-bold">{totalItems}</span>
+      </span>
 
-      {/* Page navigation */}
-      <div className="flex items-center space-x-1">
+      {/* Buttons */}
+      <div className="flex gap-1.5 flex-wrap justify-center">
         <button
-          onClick={handlePrev}
+          onClick={() => onPageChange(currentPage - 1)}
           disabled={currentPage === 1}
-          className={`px-3 py-1 rounded ${
-            currentPage === 1
-              ? "bg-gray-200 cursor-not-allowed"
-              : "bg-blue-500 text-white hover:bg-blue-600"
-          }`}
+          className={`${btnBase} ${btnIdle}`}
         >
-          Prev
+          ← Prev
         </button>
 
-        {pages.map((page) => (
-          <button
-            key={page}
-            onClick={() => onPageChange(page)}
-            className={`px-3 py-1 rounded ${
-              page === currentPage
-                ? "bg-blue-600 text-white font-semibold"
-                : "bg-gray-100 hover:bg-gray-200"
-            }`}
-          >
-            {page}
-          </button>
-        ))}
+        {getPages().map((p, i) =>
+          p === "…" ? (
+            <span key={`ellipsis-${i}`} className="px-2 py-1.5 text-xs text-slate-400 font-bold">
+              …
+            </span>
+          ) : (
+            <button
+              key={p}
+              onClick={() => onPageChange(p)}
+              className={`${btnBase} ${currentPage === p ? btnActive : btnIdle}`}
+            >
+              {p}
+            </button>
+          )
+        )}
 
         <button
-          onClick={handleNext}
+          onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage === totalPages}
-          className={`px-3 py-1 rounded ${
-            currentPage === totalPages
-              ? "bg-gray-200 cursor-not-allowed"
-              : "bg-blue-500 text-white hover:bg-blue-600"
-          }`}
+          className={`${btnBase} ${btnIdle}`}
         >
-          Next
+          Next →
         </button>
-      </div>
-
-      {/* Total items info */}
-      <div className="text-gray-600 text-sm">
-        {totalCount > 0
-          ? `Total ${totalCount} item${totalCount > 1 ? "s" : ""}`
-          : "No items"}
       </div>
     </div>
   );

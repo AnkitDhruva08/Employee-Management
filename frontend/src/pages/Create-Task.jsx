@@ -433,6 +433,13 @@ const CreateTask = () => {
     return tag?.color || "text-gray-600";
   };
 
+  const totalTasks = tasks.length;
+  const completedTasks = tasks.filter((task) => {
+    const tag = taskTags.find((t) => t.id === task.status);
+    return tag?.name === "Completed";
+  }).length;
+  const activeTasks = totalTasks - completedTasks;
+
   let logoUrl = "https://placehold.co/48x48/cccccc/ffffff?text=Logo";
   if (dashboardData && dashboardData.company_logo) {
     const rawLogoPath = dashboardData.company_logo;
@@ -444,8 +451,8 @@ const CreateTask = () => {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row min-h-screen bg-gray-50 font-sans">
-      <aside className="bg-gray-800 text-white w-full lg:w-64 p-6 flex flex-col shadow-2xl relative z-20">
+    <div className="flex min-h-screen bg-neutral-50 text-slate-900">
+      <aside className="bg-slate-950 text-white w-full lg:w-72 p-6 flex flex-col shadow-2xl">
         {dashboardData && (
           <div className="flex items-center justify-center mb-8 pt-4">
             <img
@@ -458,42 +465,83 @@ const CreateTask = () => {
         <Sidebar quickLinks={quickLinks} />
       </aside>
 
-      <div className="flex flex-col flex-1 bg-gray-50">
+      <div className="flex flex-1 flex-col">
         <Header title="Task Board" />
-        <main className="p-6 md:p-8 flex-1 overflow-hidden">
-          <div className="flex justify-between items-center mb-6 md:mb-8">
-            <h1 className="text-3xl font-extrabold text-gray-900 flex items-center gap-3">
-              <ClipboardList size={32} className="text-indigo-600" /> Task Board
-            </h1>
-            {(roleId === 1 || roleId === 2 || isCompany) && (
-              <button
-                onClick={() => openModal("add")}
-                className="flex items-center gap-2 px-6 py-3 bg-indigo-600 text-white rounded-full shadow-lg hover:bg-indigo-700 transition duration-300 ease-in-out transform hover:-translate-y-1 hover:scale-105 focus:outline-none focus:ring-4 focus:ring-indigo-300"
-              >
-                <PlusCircle size={20} />
-                <span className="text-lg font-medium hidden sm:inline-block">
-                  Add New Task
-                </span>
-              </button>
-            )}
+        <main className="flex-1 overflow-hidden p-6 md:p-8">
+          <div className="mb-6">
+            <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h1 className="text-3xl font-extrabold tracking-tight text-slate-900 flex items-center gap-3">
+                  <ClipboardList size={32} className="text-indigo-600" /> Task Board
+                </h1>
+                <p className="text-sm text-slate-500 mt-2 max-w-2xl">
+                  A polished dashboard experience for managing tasks, status, and progress.
+                </p>
+              </div>
+
+              {(roleId === 1 || roleId === 2 || isCompany) && (
+                <button
+                  onClick={() => openModal("add")}
+                  className="inline-flex items-center gap-2 rounded-full bg-indigo-600 px-5 py-3 text-white shadow-lg shadow-indigo-200/20 transition duration-300 hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-300"
+                >
+                  <PlusCircle size={20} />
+                  <span className="font-medium">Add New Task</span>
+                </button>
+              )}
+            </div>
+
+            <div className="grid gap-4 mt-6 md:grid-cols-3">
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500 uppercase tracking-[0.18em]">
+                  Total Tasks
+                </p>
+                <p className="mt-4 text-3xl font-black text-slate-900">{totalTasks}</p>
+                <p className="mt-2 text-sm text-slate-500">All active tasks across the board.</p>
+              </div>
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500 uppercase tracking-[0.18em]">
+                  Active Tasks
+                </p>
+                <p className="mt-4 text-3xl font-black text-slate-900">{activeTasks}</p>
+                <p className="mt-2 text-sm text-slate-500">Tasks that are currently in progress or pending.</p>
+              </div>
+              <div className="rounded-3xl bg-white border border-slate-200 p-5 shadow-sm">
+                <p className="text-sm font-semibold text-slate-500 uppercase tracking-[0.18em]">
+                  Completed Tasks
+                </p>
+                <p className="mt-4 text-3xl font-black text-slate-900">{completedTasks}</p>
+                <p className="mt-2 text-sm text-slate-500">Closed tasks that have finished workflow.</p>
+              </div>
+            </div>
           </div>
 
-          <DragDropContext onDragEnd={onDragEnd}>
-            <div className="flex pb-6 gap-6 overflow-x-auto scrollbar-custom">
-              {taskTags.map((tag) => (
-                <Droppable droppableId={tag.name} key={tag.id}>
+          <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-5">
+            <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+              <div>
+                <h2 className="text-xl font-semibold text-slate-900">Kanban Task Board</h2>
+                <p className="text-sm text-slate-500 mt-1">Drag tasks between status columns to update workflows instantly.</p>
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-4 py-2 text-sm font-semibold text-slate-600">
+                <span className="h-2.5 w-2.5 rounded-full bg-emerald-500" />
+                Live task board
+              </div>
+            </div>
+
+            <DragDropContext onDragEnd={onDragEnd}>
+              <div className="flex pb-6 gap-6 overflow-x-auto scrollbar-custom">
+                {taskTags.map((tag) => (
+                  <Droppable droppableId={tag.name} key={tag.id}>
                   {(provided, snapshot) => (
                     <div
-                      className={`bg-gradient-to-br from-white to-gray-50 rounded-2xl p-5 shadow-xl flex-shrink-0 border transition-all duration-300 ease-in-out scrollbar-custom ${
+                      className={`min-w-[320px] rounded-3xl border bg-slate-50 p-5 shadow-sm flex-shrink-0 transition-all duration-300 ease-in-out ${
                         snapshot.isDraggingOver
-                          ? "border-indigo-400 ring-2 ring-indigo-200 scale-[1.01]"
-                          : "border-transparent"
+                          ? "border-indigo-300 ring-2 ring-indigo-200/50"
+                          : "border-slate-200"
                       }`}
                       ref={provided.innerRef}
                       {...provided.droppableProps}
                       style={{
-                        width: 320,
-                        maxHeight: "calc(100vh - 200px)",
+                        maxHeight: "calc(100vh - 220px)",
                         overflowY: "auto",
                       }}
                     >
@@ -526,11 +574,11 @@ const CreateTask = () => {
                           >
                             {(provided, snapshot) => (
                               <div
-                                className={`bg-white border border-gray-200 p-4 rounded-lg shadow-md hover:shadow-xl transition-all duration-200 ease-in-out cursor-grab active:cursor-grabbing transform hover:-translate-y-0.5 ${
+                                className={`rounded-3xl border border-slate-200 bg-white p-4 shadow-sm transition duration-200 ${
                                   snapshot.isDragging
-                                    ? "shadow-2xl ring-2 ring-indigo-300 bg-indigo-50"
+                                    ? "border-indigo-200 bg-indigo-50 shadow-lg"
                                     : ""
-                                }`}
+                                } cursor-grab active:cursor-grabbing`}
                                 ref={provided.innerRef}
                                 {...provided.draggableProps}
                                 {...provided.dragHandleProps}
@@ -594,6 +642,7 @@ const CreateTask = () => {
               ))}
             </div>
           </DragDropContext>
+          </div>
 
           {isModalOpen && (
             <div

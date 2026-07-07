@@ -1,4 +1,3 @@
-// components/kanban/TaskConfig.js
 import { List, Layout, Users, FileText, BarChart3, Calendar1Icon, ListTree, Notebook, FormInput, Plus } from "lucide-react";
 
 export const navItems = [

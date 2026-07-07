@@ -58,12 +58,12 @@ services:
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USER}"]
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
       retries: 5
 
   # -----------------------
-  # Redis (for Celery)
+  # Redis
   # -----------------------
   redis:
     image: redis:7
@@ -80,15 +80,19 @@ services:
   # -----------------------
   django_app:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
     container_name: django_app
     command: >
-      sh -c "python manage.py migrate &&
-             gunicorn backend.wsgi:application --bind 0.0.0.0:8000"
+      sh -c "
+      echo 'Waiting for DB...';
+      while ! nc -z db 5432; do sleep 1; done;
+      python manage.py migrate &&
+      gunicorn backend.wsgi:application --bind 0.0.0.0:8000
+      "
     working_dir: /app
     volumes:
-      - ./backend:/app
+      - .:/app
     ports:
       - "8000:8000"
     depends_on:
@@ -111,7 +115,7 @@ services:
   # -----------------------
   celery_worker:
     build:
-      context: ./backend
+      context: .
       dockerfile: Dockerfile
     container_name: celery_worker
     command: celery -A backend.celery worker --loglevel=info
@@ -125,7 +129,7 @@ services:
       db:
         condition: service_healthy
     volumes:
-      - ./backend:/app
+      - .:/app
     env_file:
       - .env
     environment:
@@ -141,8 +145,8 @@ services:
     image: envoyproxy/envoy:v1.24.0
     container_name: envoy
     ports:
-      - "9901:9901"   # Envoy admin
-      - "10000:10000" # Listener
+      - "9901:9901"
+      - "10000:10000"
     volumes:
       - ./envoy.yaml:/etc/envoy/envoy.yaml
     depends_on:

@@ -6,10 +6,8 @@ import React, {
   useCallback,
 } from "react";
 import { useParams } from "react-router-dom";
-import { MoreHorizontal, Pencil, UserPlus, Calendar, Tag } from "lucide-react";
-import Swal from "sweetalert2";
-
-// Assuming 'updateTask' utility is available (will be used for assignment logic)
+import { MoreHorizontal, Pencil, UserPlus, Calendar, Tag, ChevronRight } from "lucide-react";
+import { toast } from "../Toast";
 import {
   fetchKanbanColumn,
   fetchEmployees,
@@ -20,7 +18,7 @@ import AssigneeAvatarStack from "./AssigneeAvatarStack";
 import { getPriorityClasses } from "./TaskConfig";
 
 const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
-  const { id: projectIdParam } = useParams(); // Rename 'id' to avoid conflict with task 'id'
+  const { id: projectIdParam } = useParams();
   const { updateTaskStatusAndColumn } = useContext(BoardContext);
 
   const [task, setTask] = useState(null);
@@ -37,7 +35,6 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
   const inputRef = useRef();
   const token = localStorage.getItem("token");
 
-  // Load data
   const loadData = useCallback(async () => {
     try {
       const [columnsData, employeesData, taskData] = await Promise.all([
@@ -45,17 +42,14 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
         fetchEmployees(token),
         fetchKanbanTaskById(token, taskId),
       ]);
-
-      // taskData is an array of tasks (even if it's one), take the first element
       const fetchedTask = taskData || null;
-
       setColumns(columnsData || []);
       setEmployees(employeesData || []);
       setTask(fetchedTask);
       setEditedTitle(fetchedTask?.title || "");
     } catch (error) {
       console.error("Failed to load data:", error);
-      Swal.fire("Error", "Failed to load task data", "error");
+      toast.error("Error", "Failed to load task data.");
     }
   }, [projectIdParam, token, taskId]);
 
@@ -63,18 +57,13 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
     if (projectIdParam && token) loadData();
   }, [projectIdParam, token, loadData]);
 
-  // Click outside handler for dropdowns
   useEffect(() => {
     const handleClickOutside = (e) => {
-      // Close all menus/dropdowns
       if (menuRef.current && !menuRef.current.contains(e.target)) {
         setShowMenu(false);
         setShowStatusMenu(false);
       }
-      if (
-        assigneeDropdownRef.current &&
-        !assigneeDropdownRef.current.contains(e.target)
-      ) {
+      if (assigneeDropdownRef.current && !assigneeDropdownRef.current.contains(e.target)) {
         setShowAssigneeDropdown(false);
       }
     };
@@ -82,113 +71,54 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Focus input when editing title
   useEffect(() => {
     if (isEditingTitle && inputRef.current) inputRef.current.focus();
   }, [isEditingTitle]);
 
-  // Update task title
   const handleTitleSubmit = async () => {
     if (!editedTitle.trim() || editedTitle === task.title) {
       setIsEditingTitle(false);
       return;
     }
-
     try {
       const response = await fetch(
         `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
         {
           method: "PUT",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${token}`,
-          },
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           body: JSON.stringify({ title: editedTitle }),
         }
       );
-
       if (!response.ok) {
-        const errorData = await response.json();
-        console.error(
-          "Failed to update task:",
-          errorData.detail || response.statusText
-        );
-        Swal.fire("Error", "Failed to update task title.", "error");
+        toast.error("Error", "Failed to update task title.");
         return;
       }
-
       const updatedData = await response.json();
-      let countdown = 3;
-      let timerInterval;
-      Swal.fire({
-        icon: "success",
-        title: `Task title updated successfully!`,
-        toast: true,
-        position: "top-end",
-        timer: countdown * 1000,
-        timerProgressBar: true,
-        showConfirmButton: false,
-        willClose: () => {
-          clearInterval(timerInterval);
-        },
-      });
+      toast.success("Title Updated", `Task renamed to "${updatedData.title}".`);
       setEditedTitle(updatedData.title);
       task.title = updatedData.title;
       setIsEditingTitle(false);
-      setIsEditingTitle(false);
     } catch (error) {
       console.error("Error updating task title:", error);
-      Swal.fire(
-        "Error",
-        "Something went wrong while updating the task.",
-        "error"
-      );
+      toast.error("Error", "Something went wrong while updating the task.");
     }
   };
 
-  // Update task status.
   const handleStatusClick = async (columnName, e) => {
-    e.stopPropagation(); // Prevent card click event
-
-    // Find the target column ID
+    e.stopPropagation();
     const targetColumn = columns.find((c) => c.column_name === columnName);
     const columnId = targetColumn?.id || null;
-
-    if (!columnId) {
-      console.error("Target column not found.");
-      return;
-    }
-
+    if (!columnId) return;
     try {
-      // 1. Call API + global state update
       await updateTaskStatusAndColumn(task, columnName, columnId);
-
-      // 2. Update local state
-      setTask((prev) => ({
-        ...prev,
-        status: columnName,
-        kanban_column: columnId,
-      }));
-
-      // 3. Close menus
+      setTask((prev) => ({ ...prev, status: columnName, kanban_column: columnId }));
       setShowStatusMenu(false);
       setShowMenu(false);
-
-      // 4. Success alert then reload
-      Swal.fire({
-        icon: "success",
-        toast: true,
-        title: `Status changed to ${columnName}`,
-        position: "top-end",
-        timer: 1500,
-        showConfirmButton: false,
-        willClose: () => {
-          window.location.reload(); // 🔄 reload after Swal closes
-        },
-      });
+      toast.success("Status Updated", `Moved to "${columnName}".`);
+      setTimeout(() => window.location.reload(), 1000);
     } catch (error) {
       console.error("Status update failed:", error);
-      Swal.fire("Error", "Failed to update status", "error");
+      toast.error("Error", "Failed to update status.");
     }
   };
 
@@ -197,14 +127,10 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
       `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
       {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify({ assignee: assigneeIds }),
       }
     );
-
     if (!response.ok) throw new Error("Failed to update assignees");
     return await response.json();
   };
@@ -214,35 +140,22 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
     try {
       const currentAssignees = task.assignee || [];
       const isAssigned = currentAssignees.includes(user.id);
-
       const updatedAssignees = isAssigned
         ? currentAssignees.filter((id) => id !== user.id)
         : [...currentAssignees, user.id];
-
-      const toastTitle = isAssigned
-        ? `${user.username} unassigned`
-        : `${user.username} assigned`;
-
       const updatedTask = await handleUpdateAssignees(updatedAssignees);
       setTask(updatedTask);
-
       setShowAssigneeDropdown(false);
-
-      Swal.fire({
-        icon: "success",
-        toast: true,
-        title: toastTitle,
-        position: "top-end",
-        timer: 1500,
-        showConfirmButton: false,
-      });
+      toast.success(
+        isAssigned ? "Unassigned" : "Assigned",
+        `${user.username} ${isAssigned ? "removed from" : "added to"} this task.`
+      );
     } catch (error) {
       console.error("Failed to update assignment:", error);
-      Swal.fire("Error", "Failed to update assignment", "error");
+      toast.error("Error", "Failed to update assignment.");
     }
   };
 
-  // Handle Card Click (Opens Modal)
   const handleCardClick = (e) => {
     if (
       !menuRef.current?.contains(e.target) &&
@@ -257,75 +170,58 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
   if (!task) return null;
 
   const assignedUserIds = task.assignee || [];
-
-  // Filtered List for the Assignee Dropdown (only unassigned users)
-  const unassignedEmployees = employees.filter(
-    (emp) => !assignedUserIds.includes(emp.id)
-  );
+  const unassignedEmployees = employees.filter((emp) => !assignedUserIds.includes(emp.id));
 
   return (
     <div
       draggable
       onDragStart={onDragStart}
       onClick={handleCardClick}
-      className="group relative bg-white border border-gray-200 rounded-xl p-4 cursor-pointer hover:shadow-lg transition-shadow mb-3"
+      className="group relative bg-white border border-slate-200/80 rounded-xl p-4 cursor-pointer hover:shadow-md hover:border-blue-300 transition-all"
       data-task-id={taskId}
     >
       {/* Menu Button */}
-      <div
-        className="absolute top-3 right-3 z-20 opacity-0 group-hover:opacity-100 transition"
-        ref={menuRef}
-      >
+      <div className="absolute top-3 right-3 z-20 opacity-0 group-hover:opacity-100 transition" ref={menuRef}>
         <button
-          onClick={(e) => {
-            e.stopPropagation();
-            setShowMenu((prev) => !prev);
-            setShowAssigneeDropdown(false);
-          }}
-          className="text-gray-400 hover:text-gray-600 transition-colors"
+          onClick={(e) => { e.stopPropagation(); setShowMenu((p) => !p); setShowAssigneeDropdown(false); }}
+          className="w-6 h-6 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-lg text-slate-400 hover:border-blue-400 hover:text-blue-600 transition"
         >
-          <MoreHorizontal size={18} />
+          <MoreHorizontal size={13} />
         </button>
 
         {showMenu && (
-          <div className="absolute right-0 top-full mt-1 w-44 bg-white border border-gray-200 shadow-lg rounded-md z-50 divide-y divide-gray-100">
-            {/* Status Menu */}
-            <div className="relative py-1">
+          <div className="absolute right-0 top-8 w-44 bg-white border border-slate-200/80 rounded-xl shadow-xl z-50 overflow-hidden">
+            {/* Change Status */}
+            <div className="relative">
               <button
-                className="flex justify-between items-center w-full px-4 py-2 text-sm hover:bg-gray-50 text-gray-700"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowStatusMenu((prev) => !prev);
-                }}
+                className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+                onClick={(e) => { e.stopPropagation(); setShowStatusMenu((p) => !p); }}
               >
-                <span>Change status</span>
-                <span className="text-xs text-gray-400">▶</span>
+                <span>Change Status</span>
+                <ChevronRight size={12} className="text-slate-400" />
               </button>
               {showStatusMenu && (
-                <div className="absolute left-full top-0 ml-1 w-48 bg-white border border-gray-200 shadow-xl rounded-lg z-50">
+                <div className="absolute left-full top-0 ml-1 w-44 bg-white border border-slate-200/80 rounded-xl shadow-xl z-50 overflow-hidden">
                   {columns
-                    // Filter out the current column status to avoid redundancy
-                    .filter((status) => status.column_name !== task.status)
-                    .map((status) => (
+                    .filter((s) => s.column_name !== task.status)
+                    .map((s) => (
                       <button
-                        key={status.id}
-                        className="block w-full px-4 py-2 text-sm text-left hover:bg-indigo-50 hover:text-indigo-700 text-gray-700"
-                        onClick={(e) =>
-                          handleStatusClick(status.column_name, e)
-                        }
+                        key={s.id}
+                        className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
+                        onClick={(e) => handleStatusClick(s.column_name, e)}
                       >
-                        {status.column_name}
+                        {s.column_name}
                       </button>
                     ))}
                 </div>
               )}
             </div>
 
-            <div className="py-1">
+            <div className="border-t border-slate-100">
               {["Copy link", "Add label", "Archive"].map((opt, i) => (
                 <button
                   key={i}
-                  className="block w-full px-4 py-2 text-sm text-left hover:bg-gray-50 text-gray-700"
+                  className="w-full px-3.5 py-2 text-left text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
                   onClick={(e) => e.stopPropagation()}
                 >
                   {opt}
@@ -333,13 +229,10 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
               ))}
             </div>
 
-            <div className="py-1">
+            <div className="border-t border-slate-100">
               <button
-                className="block w-full px-4 py-2 text-sm text-left hover:bg-red-50 text-red-500"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteTask(task.id);
-                }}
+                className="w-full px-3.5 py-2 text-left text-xs font-semibold text-red-500 hover:bg-red-50 transition-colors"
+                onClick={(e) => { e.stopPropagation(); deleteTask(task.id); }}
               >
                 Delete Task
               </button>
@@ -348,8 +241,8 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
         )}
       </div>
 
-      {/* Task Title Area */}
-      <div className="flex items-center justify-between mb-2 pr-6">
+      {/* Title */}
+      <div className="flex items-center justify-between mb-2.5 pr-6">
         {isEditingTitle ? (
           <input
             ref={inputRef}
@@ -359,101 +252,77 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
             onBlur={handleTitleSubmit}
             onKeyDown={(e) => {
               if (e.key === "Enter") handleTitleSubmit();
-              if (e.key === "Escape") {
-                setIsEditingTitle(false);
-                setEditedTitle(task.title);
-              }
+              if (e.key === "Escape") { setIsEditingTitle(false); setEditedTitle(task.title); }
             }}
-            className="w-full text-base font-semibold text-gray-800 border-b border-gray-300 p-0 focus:outline-none focus:border-indigo-500 transition"
+            className="w-full px-2 py-1 bg-slate-50 border border-slate-200 rounded-lg text-xs font-bold text-slate-800 outline-none focus:border-blue-500/50 focus:ring-4 focus:ring-blue-500/5 transition-all"
           />
         ) : (
-          <div className="flex items-center w-full">
-            <h4 className="text-base font-semibold text-gray-800 truncate mr-2 flex-1">
-              {task.title}
-            </h4>
+          <div className="flex items-center w-full gap-1.5">
+            <h4 className="text-xs font-black text-slate-800 truncate flex-1">{task.title}</h4>
             <button
-              onClick={(e) => {
-                e.stopPropagation();
-                setIsEditingTitle(true);
-              }}
-              className="flex-shrink-0 text-gray-400 hover:text-indigo-600 opacity-0 group-hover:opacity-100 transition-opacity duration-200 ml-auto"
+              onClick={(e) => { e.stopPropagation(); setIsEditingTitle(true); }}
+              className="flex-shrink-0 text-slate-300 hover:text-blue-600 opacity-0 group-hover:opacity-100 transition"
             >
-              <Pencil size={14} />
+              <Pencil size={11} />
             </button>
           </div>
         )}
       </div>
 
-      {/* Task Metadata (Priority, Tags, Due Date) */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        {/* Priority Pill */}
-        <span
-          className={`px-2 py-0.5 text-xs font-medium rounded-full ${getPriorityClasses(
-            task.priority
-          )}`}
-        >
+      {/* Metadata */}
+      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${getPriorityClasses(task.priority)}`}>
           {task.priority?.toUpperCase()}
         </span>
-
-        {/* Due Date */}
         {task.due_date && (
-          <span className="flex items-center gap-1 text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded-full">
-            <Calendar size={12} className="text-gray-400" />
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-200/80">
+            <Calendar size={10} />
             {new Date(task.due_date).toLocaleDateString()}
           </span>
         )}
-
-        {/* Tag Count */}
-        {task.tags && task.tags.length > 0 && (
-          <span className="flex items-center gap-1 text-xs text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full">
-            <Tag size={12} />
+        {task.tags?.length > 0 && (
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
+            <Tag size={10} />
             {task.tags.length}
           </span>
         )}
       </div>
 
-      {/* Assignee Footer (Avatar Stack) */}
-      <div className="flex justify-between items-center pt-2 border-t border-gray-50">
-        {/* Assigned User Display (Avatar Stack Component) */}
+      {/* Footer */}
+      <div className="flex items-center justify-between pt-2.5 border-t border-slate-100">
         <AssigneeAvatarStack task={task} employees={employees} />
 
-        {/* Assignee Dropdown Button (New Assignee) */}
+        {/* Assignee Dropdown */}
         <div className="relative" ref={assigneeDropdownRef}>
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setShowAssigneeDropdown((prev) => !prev);
-              setShowMenu(false);
-            }}
-            className="p-1 rounded-full text-gray-500 hover:bg-indigo-100 hover:text-indigo-600 transition-colors"
+            onClick={(e) => { e.stopPropagation(); setShowAssigneeDropdown((p) => !p); setShowMenu(false); }}
+            className="w-6 h-6 flex items-center justify-center bg-slate-50 border border-slate-200 rounded-lg text-slate-400 hover:border-blue-400 hover:text-blue-600 transition"
             aria-label="Assign User"
           >
-            <UserPlus size={18} />
+            <UserPlus size={12} />
           </button>
 
           {showAssigneeDropdown && (
-            <div className="absolute top-full right-0 mt-2 w-56 bg-white border border-gray-200 shadow-xl rounded-lg z-50">
-              <h5 className="text-xs font-semibold text-gray-500 px-3 py-2 border-b">
-                Add Assignee:
-              </h5>
-
-              {/* Conditional rendering based on unassigned employees */}
+            <div className="absolute top-full right-0 mt-1 w-48 bg-white border border-slate-200/80 rounded-xl shadow-xl z-50 overflow-hidden">
+              <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3.5 py-2 border-b border-slate-100">
+                Add Assignee
+              </p>
               {unassignedEmployees.length > 0 ? (
                 unassignedEmployees.map((emp) => (
                   <button
                     key={emp.id}
-                    className="flex items-center gap-2 w-full px-3 py-2 text-left text-sm hover:bg-indigo-50 hover:text-indigo-700 text-gray-700 transition-colors"
+                    className="flex items-center gap-2 w-full px-3.5 py-2 text-xs font-semibold text-slate-600 hover:bg-blue-50 hover:text-blue-700 transition-colors"
                     onClick={(e) => handleUserToggleAssign(emp, e)}
                   >
-                    <div className="w-5 h-5 rounded-full bg-gray-200 text-gray-700 flex items-center justify-center text-xs">
+                    <div className="w-5 h-5 rounded-full bg-gradient-to-br from-blue-600 to-cyan-600 text-white flex items-center justify-center text-[9px] font-black">
                       {emp.username[0].toUpperCase()}
                     </div>
                     {emp.username}
                   </button>
                 ))
               ) : (
-                <p className="px-3 py-3 text-sm text-gray-500 text-center italic">
-                  All users assigned!
+                <p className="px-3.5 py-3 text-[10px] font-semibold text-slate-400 text-center italic">
+                  All users assigned
                 </p>
               )}
             </div>
@@ -463,5 +332,6 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
     </div>
   );
 };
+
 
 export default TaskCard;

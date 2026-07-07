@@ -209,191 +209,72 @@ Deployment	Vercel (FE), Render/EC2 (BE)
 
 📅 Event/holiday reminders
 
-🗂 Project Folder Structure (Recommended)
-pgsql
-Copy
-Edit
-company-employee-system/
-├── backend/
-│   ├── core/
-│   │   ├── models.py
-│   │   ├── serializers.py
-│   │   ├── views/
-│   │   ├── urls.py
-│   ├── media/
-│   ├── settings.py
-│   ├── urls.py
-│   └── manage.py
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   ├── pages/
-│   │   ├── services/
-│   │   ├── utils/
-│   ├── public/
-│   └── index.js
 
 
 
 
+----------------------------------Project Three Major outcomes ------------------------------
+Based on EMS – 3 Major Outcomes
+1. Complete Workforce and Operations Management
+
+Our system is not just an Employee Management System anymore.
+
+Because it includes:
+
+Employee, Company, and Role management
+Attendance with detailed time logs
+Advanced leave management system
+Projects, Tasks, Bugs, and Kanban workflows
+
+This means:
+
+We are building a mini ERP or workforce operating system.
+
+Outcome:
+Companies can manage employees as well as their actual work, including projects and tasks in a single platform.
+
+Most EMS tools do not provide this level of depth.
 
 
+2. End-to-End Workflow Automation
 
+Our models clearly define complete workflows such as:
 
+Leave process from application to HR review to admin approval
+Task lifecycle from assignment to tracking progress to updates
+Attendance with automatic duration calculation
 
+This goes beyond basic CRUD operations.
 
+Outcome:
+Company workflows become fully automated and easily trackable.
 
+Key strengths include:
 
+LeaveRequest with multi-level approval
+Attendance with JSON-based logs and duration calculation
+Task and Kanban system for workflow tracking
 
-ERD Representation
-**User **
+3. Real-Time Visibility and Control
 
-Attributes:
-id (Primary Key)
-username
-password
-email
-is_company (Boolean)
-is_employee (Boolean)
-Relationships:
-One-to-One with Company
-One-to-Many with Employee
-Company
+Our system includes:
 
-Attributes:
-id (Primary Key)
-company_name
-email (Unique)
-team_size
-address
-Relationships:
-One-to-One with **User **
-One-to-Many with Event
-One-to-Many with Holiday
-Role
+Notification system
+Role-based dashboard controls
+Project and Task tracking
+Leave balance management
 
-Attributes:
-id (Primary Key)
-role_name
-Relationships:
-One-to-Many with Employee
-Employee
+This enables:
 
-Attributes:
-id (Primary Key)
-first_name
-middle_name
-last_name
-contact_number
-company_email
-personal_email
-date_of_birth
-gender
-Relationships:
-Many-to-One with **User ** (Company)
-Many-to-One with Role
-One-to-Many with EmergencyContact
-One-to-Many with NomineeDetails
-One-to-Many with BankDetails
-One-to-Many with OfficeDetails
-One-to-One with EmployeeDocument
-One-to-Many with LeaveRequest
-EmergencyContact
+Outcome:
+Management gets real-time visibility into employees, work progress, and overall operations.
 
-Attributes:
-id (Primary Key)
-emergency_name
-emergency_relation
-emergency_contact
-Relationships:
-Many-to-One with Employee
-NomineeDetails
+Examples:
 
-Attributes:
-id (Primary Key)
-nominee_name
-nominee_dob
-nominee_relation
-nominee_contact
-Relationships:
-Many-to-One with Employee
-BankDetails
-
-Attributes:
-id (Primary Key)
-account_holder_name
-bank_name
-branch_name
-ifsc_code
-account_number
-account_type
-bank_details_pdf
-Relationships:
-Many-to-One with Employee
-OfficeDetails
-
-Attributes:
-id (Primary Key)
-date_of_joining
-probation_end
-reporting_to
-date_of_leaving
-Relationships:
-Many-to-One with Employee
-EmployeeDocument
-
-Attributes:
-id (Primary Key)
-photo
-aadhar
-pan
-dl
-appointment
-promotion
-resume
-esic_card
-insurance_number
-epf_member
-uan
-Relationships:
-One-to-One with Employee
-Event
-
-Attributes:
-id (Primary Key)
-title
-date
-description
-Relationships:
-Many-to-One with Company
-Holiday
-
-Attributes:
-id (Primary Key)
-name
-date
-Relationships:
-Many-to-One with Company
-LeaveRequest
-
-Attributes:
-id (Primary Key)
-from_date
-to_date
-reason
-status
-Relationships:
-Many-to-One with Employee
-Visual Representation
-
-
-
-
-<!-- REACT EDITOR -->
-npm install react-quill
-npm install quill
-npm install react-date-range date-fns
-
+Who is working on what
+Which projects are delayed
+Who is on leave
+Attendance trends and patterns
 
 
 
@@ -436,3 +317,28 @@ Title: Employee Management Project Requirements Document
    - Increased productivity due to the reduction of manual efforts and errors.
    - Compliance with relevant labor laws and regulations through proper documentation and record-keeping.
    - Insights and analytics for data-driven decision making regarding workforce planning, resource allocation, and performance improvements.
+
+
+
+
+
+<!-- Stop -->
+docker-compose down
+
+
+<!-- Start everything -->
+docker-compose up -d
+
+<!-- Build + start -->
+docker-compose up --build -d
+
+<!-- for debugging -->
+docker-compose logs -f django_app
+docker-compose logs -f celery_worker
+
+<!-- Create Django Superuser -->
+docker exec -it django_app python manage.py createsuperuser
+
+<!-- For stop postgresql AND  redis -->
+sudo systemctl stop postgresql
+sudo systemctl stop redis

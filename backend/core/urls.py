@@ -175,6 +175,7 @@ urlpatterns = [
 
     # url for leave tyepes
     path('leave-types/', LeaveTypeAPIView.as_view(), name='leave-types'),
+    path('leave-types/<int:pk>/', LeaveTypeAPIView.as_view(), name='leave-type-detail'),
     path('leave-requests-deatails/', EmployeeLeaveRequestView.as_view(), name='leave-request-detail'),
     path('leave-balance-deatails/', EmployeeLeaveSummaryView.as_view(), name='leave-balance-deatails'),
 ]

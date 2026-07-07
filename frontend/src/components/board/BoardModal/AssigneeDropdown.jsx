@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
-import { ChevronDown, Check, UserPlus, X } from "lucide-react";
-import Swal from "sweetalert2";
+import React, { useState } from "react";
+import { ChevronDown, Check, UserPlus, X, User } from "lucide-react";
+import { toast } from "../../Toast";
 
 const AssigneeDropdown = ({
-  assignee,
+  assignee = [],
   setAssignee,
   showAssigneeDropdown,
   setShowAssigneeDropdown,
@@ -18,9 +18,7 @@ const AssigneeDropdown = ({
   const assigneeIds = Array.isArray(assignee) ? assignee : [];
 
   // Get actual user objects from IDs
-  const assignedUsers = employeeList.filter(emp => 
-    assigneeIds.includes(emp.id)
-  );
+  const assignedUsers = employeeList.filter((emp) => assigneeIds.includes(emp.id));
 
   // Helper: get initials
   const getInitials = (name) => {
@@ -33,22 +31,21 @@ const AssigneeDropdown = ({
       .slice(0, 2);
   };
 
-  // Helper: avatar colors
-  const getAvatarColor = (id) => {
-    const colors = [
-      "bg-indigo-500",
-      "bg-purple-500",
-      "bg-pink-500",
-      "bg-blue-500",
-      "bg-green-500",
-      "bg-yellow-500",
-      "bg-red-500",
+  // Helper: professional soft tone backgrounds for initials avatar fallback
+  const getAvatarBg = (id) => {
+    const bgs = [
+      "bg-blue-50 text-blue-600 border-blue-100",
+      "bg-purple-50 text-purple-600 border-purple-100",
+      "bg-emerald-50 text-emerald-600 border-emerald-100",
+      "bg-indigo-50 text-indigo-600 border-indigo-100",
+      "bg-rose-50 text-rose-600 border-rose-100",
+      "bg-amber-50 text-amber-600 border-amber-100",
     ];
-    return colors[id % colors.length];
+    return bgs[id % bgs.length];
   };
 
   // API call to update assignees
-  const handleUpdateAssignees = async (assigneeIds) => {
+  const handleUpdateAssignees = async (targetIds) => {
     try {
       const response = await fetch(
         `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
@@ -58,232 +55,217 @@ const AssigneeDropdown = ({
             "Content-Type": "application/json",
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ assignee: assigneeIds }),
+          body: JSON.stringify({ assignee: targetIds }),
         }
       );
 
-      if (!response.ok) throw new Error("Failed to update assignees");
-
-      const updatedTask = await response.json();
-      return updatedTask;
+      if (!response.ok) throw new Error("Failed to update pipeline assignees");
+      return await response.json();
     } catch (error) {
-      console.error("Error updating assignees:", error);
+      console.error("Assignee transmission error:", error);
       throw error;
     }
   };
 
-  // Add/remove assignee
+  // Add/remove assignee vector
   const handleAssignToggle = async (user) => {
+    const isAlreadyAssigned = assigneeIds.includes(user.id);
+    const updatedAssigneeIds = isAlreadyAssigned
+      ? assigneeIds.filter((id) => id !== user.id)
+      : [...assigneeIds, user.id];
+
     try {
       setLoadingIds((prev) => [...prev, user.id]);
-      
-      const isAlreadyAssigned = assigneeIds.includes(user.id);
-      const updatedAssigneeIds = isAlreadyAssigned
-        ? assigneeIds.filter(id => id !== user.id)
-        : [...assigneeIds, user.id];
-
       await handleUpdateAssignees(updatedAssigneeIds);
       setAssignee(updatedAssigneeIds);
-      
-      Swal.fire({
-        toast: true,
-        icon: "success",
-        title: isAlreadyAssigned ? "Assignee removed" : "Assignee added",
-        timer: 1500,
-        position: "top-end",
-        showConfirmButton: false,
-      });
+
+      if (isAlreadyAssigned) {
+        toast.success("Resource Deallocated", `${user.username} unassigned from task context.`);
+      } else {
+        toast.success("Resource Allocated", `${user.username} linked to active scope.`);
+      }
     } catch (error) {
-      Swal.fire("Error", "Failed to update assignees", "error");
+      toast.error("Mutation Fault", "Unable to securely process assignee adjustments down pipeline.");
     } finally {
       setLoadingIds((prev) => prev.filter((id) => id !== user.id));
     }
   };
 
-  // Remove single assignee
+  // Remove single assignee bubble element safely
   const handleRemoveAssignee = async (e, user) => {
     e.stopPropagation();
-    e.preventDefault(); // Prevent event bubbling
+    e.preventDefault();
+    if (loadingIds.includes(user.id)) return;
     await handleAssignToggle(user);
   };
 
-  // Clear all assignees
-  const handleUnassignAll = async () => {
+  // Flush all active assignments
+  const handleUnassignAll = async (e) => {
+    e.stopPropagation();
     try {
       await handleUpdateAssignees([]);
       setAssignee([]);
       setShowAssigneeDropdown(false);
-      
-      Swal.fire({
-        toast: true,
-        icon: "success",
-        title: "All assignees cleared",
-        timer: 1500,
-        position: "top-end",
-        showConfirmButton: false,
-      });
+      toast.success("Operators Cleared", "Task assignment array completely reset.");
     } catch (error) {
-      Swal.fire("Error", "Failed to clear assignees", "error");
+      toast.error("Mutation Fault", "An error occurred while cleaning allocation parameters.");
     }
   };
 
-  // Employees not yet assigned
-  const availableEmployees = employeeList.filter(
-    (emp) => !assigneeIds.includes(emp.id)
-  );
+  // Filter lists explicitly
+  const availableEmployees = employeeList.filter((emp) => !assigneeIds.includes(emp.id));
 
   return (
-    <div className="relative" ref={assigneeDropdownRef}>
-      {/* Dropdown Trigger - Using div instead of button to avoid nesting issues */}
+    <div className="relative w-full select-none" ref={assigneeDropdownRef}>
+      {/* Trigger Area Container */}
       <div
         onClick={() => setShowAssigneeDropdown(!showAssigneeDropdown)}
-        className="w-full flex items-center gap-3 p-3 bg-white border border-gray-300 rounded-lg hover:border-gray-400 transition-all text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent cursor-pointer"
+        className={`w-full flex items-center justify-between gap-3 p-2.5 bg-white border rounded-xl transition-all cursor-pointer min-h-[44px] ${
+          showAssigneeDropdown
+            ? "border-blue-500 ring-2 ring-blue-500/10 shadow-sm"
+            : "border-slate-200 hover:border-slate-300"
+        }`}
         tabIndex={0}
         role="button"
         aria-haspopup="listbox"
         aria-expanded={showAssigneeDropdown}
         onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
             setShowAssigneeDropdown(!showAssigneeDropdown);
           }
         }}
       >
         {assignedUsers.length > 0 ? (
-          <div className="flex flex-wrap gap-1 flex-1 min-w-0">
+          <div className="flex flex-wrap gap-1.5 flex-1 min-w-0">
             {assignedUsers.map((user) => (
               <div
                 key={user.id}
-                className={`flex items-center gap-1 pl-1 pr-2 py-1 ${getAvatarColor(
-                  user.id
-                )} rounded-full`}
+                className="inline-flex items-center gap-1.5 pl-1 pr-1.5 py-0.5 bg-slate-50 border border-slate-200 text-slate-700 rounded-lg text-xs font-semibold shadow-sm transition-all animate-in fade-in duration-100"
               >
                 <div
-                  className="w-6 h-6 bg-white bg-opacity-30 rounded-full flex items-center justify-center text-white text-xs font-bold"
+                  className={`w-5 h-5 rounded-md flex items-center justify-center font-bold text-[10px] border ${getAvatarBg(user.id)}`}
                   title={user.username}
                 >
                   {getInitials(user.username)}
                 </div>
-                <span className="text-white text-xs font-medium max-w-[100px] truncate">
-                  {user.username}
-                </span>
-                <div
+                <span className="max-w-[90px] truncate text-slate-700 font-bold">{user.username}</span>
+                <button
+                  type="button"
                   onClick={(e) => handleRemoveAssignee(e, user)}
-                  className="hover:bg-white hover:bg-opacity-20 rounded-full p-0.5 transition-colors cursor-pointer"
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      handleRemoveAssignee(e, user);
-                    }
-                  }}
+                  disabled={loadingIds.includes(user.id)}
+                  className="p-0.5 rounded-md hover:bg-slate-200/60 text-slate-400 hover:text-slate-600 transition-colors cursor-pointer outline-none"
                 >
-                  <X className="w-3 h-3 text-white" />
-                </div>
+                  <X className="w-3 h-3" strokeWidth={2.5} />
+                </button>
               </div>
             ))}
           </div>
         ) : (
-          <>
-            <div className="w-8 h-8 bg-gray-200 rounded-full flex items-center justify-center flex-shrink-0">
-              <UserPlus className="w-4 h-4 text-gray-400" />
+          <div className="flex items-center gap-2.5 text-slate-400">
+            <div className="w-6 h-6 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center flex-shrink-0">
+              <UserPlus size={13} className="text-slate-400" />
             </div>
-            <span className="flex-1 text-left text-gray-500 font-medium">
-              Select Assignees
+            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              Allocate Team Operators
             </span>
-          </>
+          </div>
         )}
+        
         <ChevronDown
-          className={`w-4 h-4 text-gray-400 transition-transform flex-shrink-0 ${
-            showAssigneeDropdown ? "rotate-180" : ""
+          size={14}
+          className={`text-slate-400 transition-transform duration-200 shrink-0 mr-1 ${
+            showAssigneeDropdown ? "rotate-180 text-slate-600" : ""
           }`}
         />
       </div>
 
-      {/* Dropdown Menu */}
+      {/* Floating Panel Dropdown Context */}
       {showAssigneeDropdown && (
-        <div className="absolute top-full left-0 right-0 mt-2 bg-white border border-gray-200 rounded-lg shadow-lg z-50 max-h-80 overflow-hidden">
-          <div className="overflow-y-auto max-h-80">
-            {/* Selected Count & Clear All */}
-            {assignedUsers.length > 0 && (
-              <div 
-                key="header"
-                className="p-3 border-b border-gray-200 flex items-center justify-between bg-gray-50"
+        <div className="absolute top-full left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-150 origin-top">
+          {/* Header Utilities */}
+          {assignedUsers.length > 0 && (
+            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-slate-500 font-extrabold">{assignedUsers.length} Allocated</span>
+              <button
+                type="button"
+                onClick={handleUnassignAll}
+                className="text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2 py-0.5 rounded-md transition-all font-extrabold"
               >
-                <span className="text-sm font-medium text-gray-700">
-                  {assignedUsers.length} selected
-                </span>
-                <div
-                  onClick={handleUnassignAll}
-                  className="text-sm text-indigo-600 hover:text-indigo-700 font-medium cursor-pointer"
-                  role="button"
-                  tabIndex={0}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') {
-                      handleUnassignAll();
-                    }
-                  }}
-                >
-                  Clear all
-                </div>
-              </div>
-            )}
+                Clear all
+              </button>
+            </div>
+          )}
 
-            {/* Available Employees */}
+          {/* List Section Wrapper */}
+          <div className="overflow-y-auto max-h-64 p-1 space-y-0.5">
+            {/* Active Allocated Rows First (Visual feedback checkmarks) */}
+            {assignedUsers.map((user) => (
+              <div
+                key={`assigned-${user.id}`}
+                onClick={() => !loadingIds.includes(user.id) && handleAssignToggle(user)}
+                className="w-full flex items-center gap-3 px-3 py-2 rounded-lg bg-blue-50/40 border border-blue-100/40 text-left transition-colors cursor-pointer"
+                role="button"
+                tabIndex={0}
+              >
+                <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs border shrink-0 ${getAvatarBg(user.id)}`}>
+                  {getInitials(user.username)}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="text-xs font-bold text-blue-900 truncate">{user.username}</div>
+                  {user.company_email && <div className="text-[10px] text-blue-600/70 truncate font-semibold">{user.company_email}</div>}
+                </div>
+                {loadingIds.includes(user.id) ? (
+                  <div className="w-4 h-4 border-2 border-blue-600 border-t-transparent rounded-full animate-spin shrink-0" />
+                ) : (
+                  <Check size={14} strokeWidth={3} className="text-blue-600 shrink-0" />
+                )}
+              </div>
+            ))}
+
+            {/* Unallocated Available Workers */}
             {availableEmployees.map((user) => {
               const isLoading = loadingIds.includes(user.id);
               return (
                 <div
-                  key={user.id}
+                  key={`available-${user.id}`}
                   onClick={() => !isLoading && handleAssignToggle(user)}
-                  className={`w-full flex items-center gap-3 p-3 rounded-lg transition-colors mb-1 ${
-                    isLoading
-                      ? "opacity-50 cursor-wait"
-                      : "hover:bg-gray-50 border border-transparent cursor-pointer"
+                  className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg border border-transparent text-left transition-colors ${
+                    isLoading ? "opacity-50 cursor-wait" : "hover:bg-slate-50 cursor-pointer"
                   }`}
                   role="button"
                   tabIndex={0}
                   onKeyDown={(e) => {
                     if ((e.key === "Enter" || e.key === " ") && !isLoading) {
+                      e.preventDefault();
                       handleAssignToggle(user);
                     }
                   }}
                 >
-                  {/* Avatar */}
-                  <div
-                    className={`w-8 h-8 ${getAvatarColor(
-                      user.id
-                    )} rounded-full flex items-center justify-center text-white text-xs font-bold flex-shrink-0`}
-                  >
+                  <div className={`w-7 h-7 rounded-lg flex items-center justify-center font-bold text-xs border shrink-0 ${getAvatarBg(user.id)}`}>
                     {getInitials(user.username)}
                   </div>
-                  
-                  {/* Name & email */}
-                  <div className="flex-1 text-left min-w-0">
-                    <div className="font-medium truncate text-gray-900">
-                      {user.username}
-                    </div>
-                    {user.company_email && (
-                      <div className="text-xs text-gray-500 truncate">
-                        {user.company_email}
-                      </div>
-                    )}
+                  <div className="flex-1 min-w-0">
+                    <div className="text-xs font-bold text-slate-700 truncate group-hover:text-slate-900">{user.username}</div>
+                    {user.company_email && <div className="text-[10px] text-slate-400 truncate font-medium">{user.company_email}</div>}
                   </div>
-                  
-                  {/* Loading spinner */}
                   {isLoading && (
-                    <div className="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin flex-shrink-0" />
+                    <div className="w-4 h-4 border-2 border-slate-400 border-t-transparent rounded-full animate-spin shrink-0" />
                   )}
                 </div>
               );
             })}
 
-            {/* No available employees message */}
-            {availableEmployees.length === 0 && (
-              <div 
-                key="no-users"
-                className="p-4 text-center text-gray-500"
-              >
-                All team members are assigned
+            {/* Empty Context State Boundary */}
+            {employeeList.length === 0 && (
+              <div className="p-4 text-center text-xs font-semibold text-slate-400 italic">
+                No active company operator records localized
+              </div>
+            )}
+            
+            {employeeList.length > 0 && availableEmployees.length === 0 && assignedUsers.length === 0 && (
+              <div className="p-4 text-center text-xs font-semibold text-slate-400">
+                All personnel deployed to context node
               </div>
             )}
           </div>

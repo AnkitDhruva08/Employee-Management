@@ -179,9 +179,9 @@ const FileUpload = ({
     <div className="flex flex-col gap-4">
       {!isView ? (
         <div className="flex items-center gap-3">
-          <label className="cursor-pointer flex items-center gap-2 px-4 py-2 border-2 border-red-300 rounded hover:bg-red-50 transition">
-            <PreviewIcon width={24} height={24} fill="#D2232A" />
-            <span className="font-semibold text-red-600">Upload</span>
+          <label className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded hover:bg-blue-50 transition">
+            <PreviewIcon width={24} height={24} fill="#2623d2" />
+            <span className="font-semibold text-blue-600">Upload</span>
             <input
               type="file"
               className="hidden"

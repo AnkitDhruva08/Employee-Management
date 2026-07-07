@@ -29,29 +29,34 @@ class LeaveTypeAPIView(APIView):
     permission_classes = [IsAuthenticated]
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
-    def get(self, request):
+    def _get_company_id(self, request_user):
         """
-        Return all active leave types related company of the requesting user.
+        Helper method to firmly extract and verify company scope context
+        """
+        user_data = User.objects.get(email=request_user.email)
+        if user_data.is_employee:
+            employee = Employee.objects.get(company_email=request_user.email)
+            return employee.company_id
+        elif user_data.is_company:
+            company = Company.objects.get(email=user_data.email)
+            return company.id
+        return None
+
+    def get(self, request, pk=None):
+        """
+        Return all active leave types or a specific leave type for the requesting user's company.
         """
         try:
-            user = request.user
-            user_data = User.objects.get(email=user.email)
-            company_id = None
-
-            if user_data.is_employee:
-                employee = Employee.objects.get(company_email=user.email)
-                company_id = employee.company_id
-
-            # COMPANY ADMIN FLOW
-            elif user_data.is_company:
-                company = Company.objects.get(email=user_data.email)
-                company_id = company.id
-
-
-            else:
-                return Response({"detail": "Unauthorized access"}, status=403)
+            company_id = self._get_company_id(request.user)
+            if not company_id:
+                return Response({"detail": "Unauthorized access"}, status=status.HTTP_403_FORBIDDEN)
            
-            # Get all active leave types for user's company
+            if pk:
+                leave_type = CompanyLeaveType.objects.filter(id=pk, company_id=company_id, active=True).values('id', 'name', 'code', 'default_days').first()
+                if not leave_type:
+                    return Response({'error': 'Leave type not found.'}, status=status.HTTP_404_NOT_FOUND)
+                return Response(leave_type, status=status.HTTP_200_OK)
+
             leave_types = CompanyLeaveType.objects.filter(company_id=company_id, active=True).values('id', 'name', 'code', 'default_days')
             return Response({'leave_types': list(leave_types)}, status=status.HTTP_200_OK)
         except Exception as e:
@@ -76,12 +81,12 @@ class LeaveTypeAPIView(APIView):
             if not name or not code:
                 return Response({'error': 'Name and code are required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-            # Check duplicates for the same company
-            if CompanyLeaveType.objects.filter(company=user.company, name__iexact=name).exists():
+            company_id = self._get_company_id(user)
+            if CompanyLeaveType.objects.filter(company_id=company_id, name__iexact=name).exists():
                 return Response({'error': 'Leave type already exists.'}, status=status.HTTP_400_BAD_REQUEST)
 
             leave_type = CompanyLeaveType.objects.create(
-                company=user.company,
+                company_id=company_id,
                 name=name,
                 code=code,
                 default_days=default_days
@@ -95,271 +100,84 @@ class LeaveTypeAPIView(APIView):
         except Exception as e:
             return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-        
+    def put(self, request, pk=None):
+        """
+        Update an existing configuration profile based on ID.
+        """
+        if not pk:
+            return Response({'error': 'ID parameters required for context updates.'}, status=status.HTTP_400_BAD_REQUEST)
 
+        try:
+            user = request.user
+            role_id = getattr(user, 'role_id', None)
+            is_company = getattr(user, 'is_company', False)
 
+            if not (is_company or role_id in [1, 2]):
+                return Response({'error': 'You are not allowed to edit leave types.'}, status=status.HTTP_403_FORBIDDEN)
 
-# class LeaveRequestViewSet(APIView):
-#     queryset = LeaveRequest.objects.all()
-#     serializer_class = LeaveRequestSerializer
-#     permission_classes = [IsAuthenticated]
-#     parser_classes = [JSONParser, MultiPartParser, FormParser]
-        
-#     def get(self, request):
-#         try:
-#             email = request.user.email
-#             is_company = Company.objects.filter(email=email).exists()
-#             role_id = None
-#             emp_id = None
-#             company_id = None
-#             if not is_company:
-#                 try:
-#                     employee = Employee.objects.get(company_email=email)
-#                     role_id = employee.role_id
-#                     emp_id = employee.id
-#                     company_id = employee.company_id
-#                 except Employee.DoesNotExist:
-#                     return Response({'error': 'Employee not found'}, status=404)
-                
-#             if(is_company):
-#                 company_data = Company.objects.get(email = request.user.email)
-#                 company_id = company_data.id
+            company_id = self._get_company_id(user)
+            leave_type = CompanyLeaveType.objects.filter(id=pk, company_id=company_id).first()
+            
+            if not leave_type:
+                return Response({'error': 'Target config record instance not found or scope restricted.'}, status=status.HTTP_404_NOT_FOUND)
 
+            name = request.data.get('name', leave_type.name)
+            code = request.data.get('code', leave_type.code)
+            default_days = request.data.get('default_days', leave_type.default_days)
 
-#             data = get_leave_requests(is_company, role_id, emp_id, company_id)
-#             print('data ==<<<>>', data)
-#             if data.get('success') is False:
-#                 return Response({
-#                     "is_complete": data.get('is_complete', False),
-#                     "message": data.get('message', 'Profile incomplete.'),
-#                     "missing_sections": data.get('missing_sections', None),
-#                     "data": None
-#                 }, status=200)
+            if not name or not code:
+                return Response({'error': 'Name and code parameters cannot be dropped blank.'}, status=status.HTTP_400_BAD_REQUEST)
 
-#             return Response(data, status=200)
+            # Check duplicate exclusions excluding current instance
+            if CompanyLeaveType.objects.filter(company_id=company_id, name__iexact=name).exclude(id=pk).exists():
+                return Response({'error': 'Another policy configuration shares this exact identity designation.'}, status=status.HTTP_400_BAD_REQUEST)
 
-#         except Exception as e:
-#             return Response({'error': str(e)}, status=500)
+            leave_type.name = name
+            leave_type.code = code
+            leave_type.default_days = default_days
+            leave_type.save()
 
+            return Response({
+                'success': 'Leave type parameters mutated smoothly.',
+                'leave_type': {'id': leave_type.id, 'name': leave_type.name, 'code': leave_type.code, 'default_days': leave_type.default_days}
+            }, status=status.HTTP_200_OK)
 
-#     def post(self, request, *args, **kwargs):
-#         try:
-#             # Get employee & company
-#             employee = Employee.objects.get(company_email=request.user.email)
-#             company = Company.objects.get(id=employee.company_id, active=True)
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-#             # Make request.data mutable
-#             request.data._mutable = True
+    def delete(self, request, pk=None):
+        """
+        Soft delete or completely terminate a configuration instance safely.
+        """
+        if not pk:
+            return Response({'error': 'Target reference parameter index missing.'}, status=status.HTTP_400_BAD_REQUEST)
 
-#             # Enrich request data
-#             request.data['employee'] = employee.id
-#             request.data['company_id'] = employee.company_id
-#             request.data['active'] = True
+        try:
+            user = request.user
+            role_id = getattr(user, 'role_id', None)
+            is_company = getattr(user, 'is_company', False)
 
-#             # HR auto-approval
-#             if employee.role_id == 2:
-#                 request.data['hr_reviewed'] = True
-#                 request.data['status'] = 'HR Approved'
+            if not (is_company or role_id in [1, 2]):
+                return Response({'error': 'Action permissions rejected.'}, status=status.HTTP_403_FORBIDDEN)
 
-#             # Handle single day leave
-#             if request.data.get('duration', '').lower() == 'single day':
-#                 request.data['to_date'] = request.data.get('from_date')
+            company_id = self._get_company_id(user)
+            leave_type = CompanyLeaveType.objects.filter(id=pk, company_id=company_id).first()
 
-#             # Remove to_date if empty
-#             if not request.data.get('to_date'):
-#                 request.data.pop('to_date', None)
+            if not leave_type:
+                return Response({'error': 'Target configuration profile record not found.'}, status=status.HTTP_404_NOT_FOUND)
 
-#             # Handle file upload
-#             if 'attachment' in request.FILES:
-#                 request.data['leave_document'] = request.FILES['attachment']
+            # Option A: Soft delete (Recommended if referencing historical leave request logs)
+            leave_type.active = False
+            leave_type.save()
+            
+            # Option B: Complete removal alternative (Uncomment if preferred)
+            # leave_type.delete()
 
-#             # Serialize request
-#             serializer = LeaveRequestSerializer(data=request.data)
-#             if serializer.is_valid():
-#                 leave_instance = serializer.save()
+            return Response({'success': 'Leave configuration parameters removed cleanly.'}, status=status.HTTP_200_OK)
 
-#                 # --- Email Notification ---
-#                 # Prepare recipients
-#                 recipients = []
+        except Exception as e:
+            return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
-#                 # Superuser
-#                 super_user = User.objects.filter(is_superuser=True).first()
-#                 if super_user:
-#                     recipients.append(super_user.email)
-
-#                 # HR
-#                 hr_user = Employee.objects.filter(role_id=2, company_id=company.id).first()
-#                 if hr_user and hr_user.company_email not in recipients and hr_user.company_email != employee.company_email:
-#                     recipients.append(hr_user.company_email)
-
-#                 # Admin
-#                 admin_user = Employee.objects.filter(role_id=1, company_id=company.id).first()
-#                 if admin_user and admin_user.company_email not in recipients:
-#                     recipients.append(admin_user.company_email)
-
-#                 # Company user
-#                 if company.user.email not in recipients:
-#                     recipients.append(company.user.email)
-
-#                 print("Recipients list before sending email:", recipients)
-
-#                 # Email content
-#                 employee_name = f"{employee.first_name} {employee.last_name}"
-#                 leave_type_name = leave_instance.leave_type.name
-#                 from_date = leave_instance.from_date
-#                 to_date = leave_instance.to_date or "-"
-#                 reason = leave_instance.reason
-#                 submitted_on = timezone.now().strftime("%B %d, %Y %I:%M %p")
-#                 current_status = 'HR Approved' if employee.role_id == 2 else 'Pending Review'
-
-#                 subject = f"📩 Leave Request Submitted by {employee_name}"
-#                 print('subject ==<<<', subject)
-#                 print('recipients ==<<<', recipients)
-#                 print('employee.company_email ==<<<>>', employee.company_email)
-#                 message = (
-#                     f"Hello Team,\n\n"
-#                     f"A new leave request has been submitted in the Employee Management System.\n\n"
-#                     f"👤 Employee: {employee_name}\n"
-#                     f"🏢 Company: {company.company_name}\n"
-#                     f"📧 Email: {employee.company_email}\n"
-#                     f"🗓️ Leave Type: {leave_type_name}\n"
-#                     f"📅 From: {from_date}\n"
-#                     f"📅 To: {to_date}\n"
-#                     f"📝 Reason: {reason}\n"
-#                     f"🕒 Submitted On: {submitted_on}\n\n"
-#                     f"📌 Current Status: {current_status}\n\n"
-#                     f"➡️ Please log in to the system to review and take appropriate action:\n"
-#                     f"🔗 http://localhost:5173/login\n\n"
-#                     f"Thank you,\nEmployee Management System"
-#                 )
-
-#                 # Send emails
-#                 for email in recipients:
-#                     send_email_task.delay(subject, message, email)
-
-#                 return Response(
-#                     {'success': 'Leave request created successfully.', 'data': serializer.data},
-#                     status=status.HTTP_201_CREATED
-#                 )
-#             else:
-#                 print("Serializer errors:", serializer.errors)
-#                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-#         except ObjectDoesNotExist:
-#             return Response({'error': 'Employee or Company not found.'}, status=status.HTTP_404_NOT_FOUND)
-#         except Exception as e:
-#             print("Leave request error:", str(e))
-#             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
-
-
-
-
-#     def put(self, request, pk, *args, **kwargs):
-#         try:
-#             leave_request = LeaveRequest.objects.get(pk=pk)
-#             data = request.data.copy()
-#             print('data ===>>>', data)
-#             leave_status = request.data.get('status')
-#             leave_comments = request.data.get('comment')
-
-#             # Get current user
-#             user_data = User.objects.get(email=request.user.email)
-#             company_id = None
-#             recipients = []
-
-#             # Superuser email
-#             try:
-#                 super_user = User.objects.get(is_superuser=True)
-#                 recipients.append(super_user.email)
-#             except User.DoesNotExist:
-#                 pass  # Optional: Log or handle missing superuser
-
-#             # Determine company ID and add HR/Admin emails
-#             if user_data.is_company:
-#                 company_data = Company.objects.get(user_id=user_data)
-#                 company_id = company_data.id
-
-#             elif user_data.is_employee:
-#                 employee_data = Employee.objects.get(user_id=user_data.id)
-#                 company_id = employee_data.company_id
-
-#                 # Add Admin & HR (only if not the same user)
-#                 admin_user = Employee.objects.filter(company_id=company_id, role_id=1, active=True).exclude(id=employee_data.id).first()
-#                 hr_user = Employee.objects.filter(company_id=company_id, role_id=2, active=True).exclude(id=employee_data.id).first()
-
-#                 if admin_user:
-#                     recipients.append(admin_user.company_email)
-#                 if hr_user:
-#                     recipients.append(hr_user.company_email)
-
-#             # Set review flags based on status
-#             status_val = data.get('status')
-#             if status_val == 'HR Approved':
-#                 data['hr_reviewed'] = True
-#             if status_val == 'Admin Approved':
-#                 data['admin_reviewed'] = True
-#                 data['hr_reviewed'] = True
-
-#             # Get leave and employee data
-#             leave_data = LeaveRequest.objects.get(id=pk)
-#             leave_applicant = Employee.objects.get(id=leave_data.employee_id)
-#             recipients.append(leave_applicant.company_email)
-
-#             # Get company info
-#             company_user = Company.objects.get(id=company_id)
-
-#             # Update the leave request
-#             serializer = LeaveRequestSerializer(leave_request, data=data, partial=True)
-#             if serializer.is_valid():
-#                 serializer.save()
-
-#                 # Get full name of the employee
-#                 employee_name = f"{leave_applicant.first_name} {leave_applicant.last_name}"
-#                 leave_status = data.get("status", "Updated")
-#                 leave_comments = data.get("comments", "").strip()
-
-#                 # Format the subject
-#                 subject = f"📢 Leave Request {leave_status} Notification"
-
-#                 # Format the message body
-#                 message = (
-#                     f"Dear {employee_name},\n\n"
-#                     f"This is to inform you that the status of your leave request has been updated in the Employee Management System.\n\n"
-#                     f"📝 **Leave Details**:\n"
-#                     f"• Type: {leave_data.leave_type}\n"
-#                     f"• From: {leave_data.from_date}\n"
-#                     f"• To: {leave_data.to_date}\n"
-#                     f"• Reason: {leave_data.reason}\n"
-#                 )
-
-#                 # Add comments if available
-#                 if leave_comments:
-#                     message += f"• Reviewer Comments: {leave_comments}\n"
-
-#                 # Add status and login info
-#                 message += (
-#                     f"\n📌 **Updated Status**: {leave_status}\n\n"
-#                     f"You can log in to your account for more details or to take further action:\n"
-#                     f"🔗 http://localhost:5173/login\n\n"
-#                     f"Best regards,\n"
-#                     f"{company_user.company_name} HR Team\n"
-#                     f"Employee Management System"
-#                 )
-
-#                 # Send to the specific employee only
-#                 send_email_task.delay(subject, message, [leave_applicant.company_email])
-
-#                 return Response({'success': 'Leave request updated successfully.'}, status=status.HTTP_200_OK)
-#             else:
-#                 print("Serializer errors:", serializer.errors)
-#                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
-
-#         except LeaveRequest.DoesNotExist:
-#             return Response({'error': 'Leave request not found'}, status=status.HTTP_404_NOT_FOUND)
-
-#         except Exception as e:
-#             print("Error during update:", str(e))
-#             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 class LeaveRequestViewSet(APIView):
     queryset = LeaveRequest.objects.all()

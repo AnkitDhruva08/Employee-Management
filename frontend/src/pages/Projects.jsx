@@ -3,10 +3,11 @@ import { useNavigate, useParams } from "react-router-dom";
 import Header from "../components/header/Header";
 import FileUpload from "../components/File/FileUpload";
 import Sidebar from "../components/sidebar/Sidebar";
-import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Eye, Pencil, Trash2, X, Search, FolderOpen, Zap, CheckCircle, AlertCircle, MapPin, PauseCircle } from "lucide-react";
 import Select from "react-select";
 import ProjectCreationModal from "../components/modal/ProjectCreationModal";
 import CompanyLogo from "../components/CompanyLogo";
+import { toast } from "../components/Toast";
 import {
   fetchDashboard,
   fetchProjects,
@@ -29,7 +30,43 @@ import {
   CartesianGrid,
   Legend,
 } from "recharts";
-import Swal from "sweetalert2";
+
+// ── react-select light theme styles ──
+const lightSelectStyles = {
+  control: (base, state) => ({
+    ...base,
+    backgroundColor: "#f9fafb",
+    borderColor: state.isFocused ? "#3b82f6" : "#e5e7eb",
+    boxShadow: state.isFocused ? "0 0 0 2px rgba(59, 130, 246, 0.1)" : "none",
+    color: "#1f2937",
+    borderRadius: "0.75rem",
+    minHeight: "38px",
+    "&:hover": { borderColor: "#3b82f6" },
+  }),
+  menu: (base) => ({
+    ...base,
+    backgroundColor: "#ffffff",
+    border: "1px solid #e5e7eb",
+    borderRadius: "0.75rem",
+    overflow: "hidden",
+  }),
+  option: (base, state) => ({
+    ...base,
+    backgroundColor: state.isSelected
+      ? "#3b82f6"
+      : state.isFocused
+      ? "#f3f4f6"
+      : "transparent",
+    color: state.isSelected ? "#ffffff" : "#1f2937",
+    fontSize: "0.875rem",
+  }),
+  singleValue: (base) => ({ ...base, color: "#1f2937", fontSize: "0.875rem" }),
+  placeholder: (base) => ({ ...base, color: "#9ca3af", fontSize: "0.875rem" }),
+  input: (base) => ({ ...base, color: "#1f2937" }),
+  clearIndicator: (base) => ({ ...base, color: "#9ca3af", "&:hover": { color: "#1f2937" } }),
+  dropdownIndicator: (base) => ({ ...base, color: "#9ca3af", "&:hover": { color: "#3b82f6" } }),
+  indicatorSeparator: (base) => ({ ...base, backgroundColor: "#e5e7eb" }),
+};
 
 const Projects = () => {
   const navigate = useNavigate();
@@ -45,12 +82,10 @@ const Projects = () => {
   const [employees, setEmployees] = useState([]);
   const [projectDropdownOptions, setProjectDropdownOptions] = useState([]);
 
-  // Filters and pagination state for the "all projects" view
   const [statusFilter, setStatusFilter] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
 
-  // State to hold the counts for different project statuses
   const [projectStatusCounts, setProjectStatusCounts] = useState({
     "In Progress": 0,
     Done: 0,
@@ -69,42 +104,35 @@ const Projects = () => {
 
   const [selectedProjectId, setSelectedProjectId] = useState(null);
 
-  // Consolidated status options for table display and filter
   const statusColors = {
     "In Progress": "#F97316",
-    Done: "#22C55E",
-    Blocked: "#EF4444",
-    Planned: "#3B82F6",
-    "On Hold": "#F59E0B",
+    Done:          "#22C55E",
+    Blocked:       "#EF4444",
+    Planned:       "#3B82F6",
+    "On Hold":     "#F59E0B",
   };
 
   const HeaderTitle = isSuperUser
-  ? "Superuser Project Hub"
-  : isCompany
-  ? "Company Projects Overview"
-  : roleId === 3
-  ? "My Projects & Tasks"
-  : roleId === 2
-  ? "HR Project Tracker"
-  : roleId === 1
-  ? "Admin Project Control"
-  : "Projects Workspace";
+    ? "Superuser Project Hub"
+    : isCompany
+    ? "Company Projects Overview"
+    : roleId === 3
+    ? "My Projects & Tasks"
+    : roleId === 2
+    ? "HR Project Tracker"
+    : roleId === 1
+    ? "Admin Project Control"
+    : "Projects Workspace";
 
-  // Using useCallback to memoize fetchData and prevent unnecessary re-renders
   const fetchData = useCallback(async () => {
     try {
-      // const links = await fetchProjectSidebar(token);
       const empDashboard = await fetchDashboard(token);
       const employeesData = await fetchEmployees(token);
       const projectDropdownResponse = await fetchProjectDropdown(token);
       const links = await fetchDashboardLink(token);
       setQuickLinks(links.data || links);
       setDashboardData(empDashboard);
-      setEmployees(
-        Array.isArray(employeesData) ? employeesData : [employeesData]
-      );
-
-      // Assuming projectDropdownResponse contains a 'projects' array
+      setEmployees(Array.isArray(employeesData) ? employeesData : [employeesData]);
       setProjectDropdownOptions(
         projectDropdownResponse.projects.map((p) => ({
           value: p.id,
@@ -113,70 +141,48 @@ const Projects = () => {
       );
 
       if (id) {
-        // If ID is present in the URL, fetch only that specific project
         const projectData = await fetchProjectById(token, id);
         setProjects([projectData]);
         setTotalCount(1);
         setSelectedProjectId(projectData.id);
         setCurrentProjectData(projectData);
-
-        // For a single project view, update counts based on that project
-        setProjectStatusCounts((prevCounts) => ({
-          ...prevCounts,
+        setProjectStatusCounts((prev) => ({
+          ...prev,
           "In Progress": projectData.status === "In Progress" ? 1 : 0,
-          Done: projectData.status === "Done" ? 1 : 0,
-          Blocked: projectData.status === "Blocked" ? 1 : 0,
-          Planned: projectData.status === "Planned" ? 1 : 0,
-          "On Hold": projectData.status === "On Hold" ? 1 : 0,
+          Done:          projectData.status === "Done"          ? 1 : 0,
+          Blocked:       projectData.status === "Blocked"       ? 1 : 0,
+          Planned:       projectData.status === "Planned"       ? 1 : 0,
+          "On Hold":     projectData.status === "On Hold"       ? 1 : 0,
           Total: 1,
         }));
       } else {
-        // Otherwise, fetch all projects with filters and pagination
         const projectsData = await fetchProjects(
-          token,
-          currentPage,
-          pageSize,
-          statusFilter?.value || "",
-          selectedProjectId
+          token, currentPage, pageSize, statusFilter?.value || "", selectedProjectId
         );
-
         setProjects(projectsData.results);
         setTotalCount(projectsData.count);
-
-        // Update project status counts from the API response
         setProjectStatusCounts({
           "In Progress": projectsData["In Progress"] || 0,
-          Done: projectsData.Done || 0,
-          Blocked: projectsData.Blocked || 0,
-          Planned: projectsData.Planned || 0,
-          "On Hold": projectsData["On Hold"] || 0,
-          Total: projectsData.count || 0,
+          Done:          projectsData.Done            || 0,
+          Blocked:       projectsData.Blocked         || 0,
+          Planned:       projectsData.Planned         || 0,
+          "On Hold":     projectsData["On Hold"]      || 0,
+          Total:         projectsData.count           || 0,
         });
       }
     } catch (err) {
       console.error("Error fetching data:", err);
-      Swal.fire("Error", "Failed to fetch data. Please log in again.", "error");
+      toast.error("Failed to load projects. Please log in again.");
       localStorage.removeItem("token");
       sessionStorage.clear();
     }
-  }, [
-    token,
-    navigate,
-    currentPage,
-    pageSize,
-    statusFilter,
-    selectedProjectId,
-    id,
-  ]);
+  }, [token, navigate, currentPage, pageSize, statusFilter, selectedProjectId, id]);
 
   useEffect(() => {
     if (!token) return;
-    if (token) {
-      fetchData();
-    }
+    fetchData();
   }, [fetchData, token]);
 
-  // Function for handle create and update project
   const handleAddOrUpdateProject = async (formData) => {
     const data = new FormData();
     for (const key in formData) {
@@ -196,37 +202,23 @@ const Projects = () => {
     try {
       const response = await fetch(url, {
         method: isEditMode ? "PUT" : "POST",
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
         body: data,
       });
-
       if (!response.ok) {
         const errorData = await response.json();
-        console.error("API Error:", errorData);
-        throw new Error(
-          errorData.detail || errorData.message || JSON.stringify(errorData)
-        );
+        throw new Error(errorData.detail || errorData.message || JSON.stringify(errorData));
       }
-
-      Swal.fire(
-        "Success!",
-        `Project ${isEditMode ? "updated" : "created"} successfully.`,
-        "success"
-      );
+      toast.success(`Project ${isEditMode ? "updated" : "created"} successfully.`);
       setModalOpen(false);
       setIsEditMode(false);
       setCurrentProjectData(null);
-
-      // Re-fetch all data after successful add/update
       fetchData();
     } catch (err) {
-      Swal.fire("Error", err.message, "error");
+      toast.error(err.message || "Failed to save project.");
     }
   };
 
-  // Open modal
   const openAddModal = () => {
     setIsEditMode(false);
     setCurrentProjectData(null);
@@ -239,7 +231,6 @@ const Projects = () => {
     setModalOpen(true);
   };
 
-  // Normalize projects to always be an array for chart and table rendering
   const normalizedProjects = Array.isArray(projects)
     ? projects
     : projects && typeof projects === "object"
@@ -247,375 +238,371 @@ const Projects = () => {
     : [];
 
   const statusDistribution = Object.keys(statusColors).map((status) => ({
-    name: status,
+    name:  status,
     value: normalizedProjects.filter((p) => p.status === status).length,
   }));
 
   const timelineData = normalizedProjects
     .sort((a, b) => new Date(a.start_date) - new Date(b.start_date))
-    .map((proj, index) => ({
-      date: proj.start_date,
-      total: index + 1,
-    }));
+    .map((proj, index) => ({ date: proj.start_date, total: index + 1 }));
 
   const handleDelete = async (projectId) => {
-    Swal.fire({
-      title: "Are you sure?",
-      text: "You won't be able to revert this!",
-      icon: "warning",
-      showCancelButton: true,
-      confirmButtonColor: "#3085d6",
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Yes, delete it!",
-    }).then(async (result) => {
-      if (result.isConfirmed) {
-        try {
-          const response = await fetch(
-            `http://localhost:8000/api/project-management/${projectId}/`,
-            {
-              method: "DELETE",
-              headers: {
-                "Content-Type": "application/json",
-                Authorization: `Bearer ${token}`,
-              },
-            }
-          );
-          if (!response.ok) {
-            const errorData = await response.json();
-            throw new Error(errorData.detail || "Failed to delete project");
+    const confirmed = window.confirm("Are you sure you want to delete this project?");
+    if (confirmed) {
+      try {
+        const response = await fetch(
+          `http://localhost:8000/api/project-management/${projectId}/`,
+          {
+            method: "DELETE",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
           }
-          Swal.fire(
-            "Deleted!",
-            "Project has been deleted successfully.",
-            "success"
-          );
-          // Re-fetch data after successful deletion
-          if (id) {
-            navigate("/projects");
-          } else {
-            fetchData();
-          }
-        } catch (err) {
-          Swal.fire("Error", err.message, "error");
+        );
+        if (!response.ok) {
+          const errorData = await response.json();
+          throw new Error(errorData.detail || "Failed to delete project");
         }
+        toast.success("Project deleted successfully.");
+        if (id) navigate("/projects");
+        else fetchData();
+      } catch (err) {
+        toast.error(err.message || "Failed to delete project.");
       }
-    });
+    }
   };
 
-  // Filtered projects based on selected filters (only applied if not viewing a single project by ID)
   const filteredProjects = id
     ? normalizedProjects
     : normalizedProjects.filter((project) => {
-        const matchesProject =
-          !selectedProjectId || project.id === selectedProjectId;
-        const matchesStatus =
-          !statusFilter || project.status === statusFilter.value;
+        const matchesProject = !selectedProjectId || project.id === selectedProjectId;
+        const matchesStatus  = !statusFilter       || project.status === statusFilter.value;
         return matchesProject && matchesStatus;
       });
 
-  return (
-    <div className="flex h-screen bg-gray-100 overflow-hidden">
-      <aside className="bg-gray-800 text-white w-64 p-6 h-screen overflow-y-auto">
-        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
-        <Sidebar quickLinks={quickLinks} />
-      </aside>
+  // ── stat cards config ──
+  const statCards = [
+    { label: "Total Projects", value: projectStatusCounts["Total"],       color: "from-[#f43f5e] to-[#f97316]", icon: FolderOpen },
+    { label: "In Progress",    value: projectStatusCounts["In Progress"], color: "from-[#10b981] to-[#06b6d4]", icon: Zap },
+    { label: "Done",           value: projectStatusCounts["Done"],        color: "from-[#6366f1] to-[#3b82f6]", icon: CheckCircle },
+    { label: "Blocked",        value: projectStatusCounts["Blocked"],     color: "from-[#ec4899] to-[#8b5cf6]", icon: AlertCircle },
+    { label: "Planned",        value: projectStatusCounts["Planned"],     color: "from-[#22c55e] to-[#84cc16]", icon: MapPin },
+    { label: "On Hold",        value: projectStatusCounts["On Hold"],     color: "from-[#f43f5e] to-[#ef4444]", icon: PauseCircle },
+  ];
 
-      <div className="flex flex-col flex-1">
+  return (
+    <div className="flex h-screen bg-slate-50">
+      {/* Sidebar */}
+      <Sidebar quickLinks={quickLinks} />
+
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
         <Header
           title={
-            <div className="text-center sm:text-left">
-              <span className="block text-2xl font-bold text-blue-400 ">
-              ✦ {HeaderTitle} ✦
-              </span>
-            
-            </div>
+            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
+              ✦ {HeaderTitle}
+            </span>
           }
         />
 
-        <main className="flex-1 overflow-y-auto p-6">
-          
+        <div className="flex-1 overflow-y-auto p-6">
 
-   {/* Dashboard cards - Only show if not viewing a single project */}
-{!id && (
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-4 mb-6">
-    {[
-      { label: "Total Projects", value: projectStatusCounts["Total"], color: "from-[#f43f5e] to-[#f97316]", icon: "👥" },
-      { label: "In Progress", value: projectStatusCounts["In Progress"], color: "from-[#10b981] to-[#06b6d4]", icon: "⏳" },
-      { label: "Done", value: projectStatusCounts["Done"], color: "from-[#6366f1] to-[#3b82f6]", icon: "✅" },
-      { label: "Blocked", value: projectStatusCounts["Blocked"], color: "from-[#ec4899] to-[#8b5cf6]", icon: "🚫" },
-      { label: "Planned", value: projectStatusCounts["Planned"], color: "from-[#22c55e] to-[#84cc16]", icon: "📝" },
-      { label: "On Hold", value: projectStatusCounts["On Hold"], color: "from-[#f43f5e] to-[#ef4444]", icon: "⏸️" },
-    ].map((card, idx) => (
+          {/* Stat Cards */}
+          {!id && (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-5 mb-6">
+  {statCards.map((card, idx) => {
+    const Icon = card.icon;
+    return (
       <div
         key={idx}
-        className={`flex flex-col justify-between rounded-2xl p-5 text-white shadow-lg bg-gradient-to-r ${card.color} transform transition-all duration-300 hover:scale-[1.03]`}
+        className={`relative overflow-hidden rounded-2xl p-6 text-white shadow-lg bg-gradient-to-br ${card.color} 
+          transition-all duration-300 ease-out
+          hover:scale-[1.05] hover:shadow-2xl hover:shadow-black/20
+          border border-white/15 flex flex-col justify-between min-h-[150px]
+          group cursor-pointer`}
       >
-        <div className="flex justify-between items-center mb-2">
-          <p className="text-sm font-medium opacity-90">{card.label}</p>
-          <span className="text-2xl">{card.icon}</span>
-        </div>
-        <h3 className="text-4xl font-extrabold">{card.value ?? 0}</h3>
-      </div>
-    ))}
-  </div>
-)}
+        {/* Decorative animated glow background */}
+        <div className="absolute -right-6 -top-6 w-28 h-28 bg-white/10 rounded-full blur-2xl transition-all duration-500 group-hover:scale-125 group-hover:bg-white/15" />
+        <div className="absolute -left-4 -bottom-4 w-20 h-20 bg-black/10 rounded-full blur-xl" />
 
+        {/* Top Section: Label & Icon */}
+        <div className="flex items-start justify-between z-10 mb-3">
+          <div>
+            <p className="text-xs font-bold tracking-widest text-white/80 uppercase">
+              {card.label}
+            </p>
+            <div className="h-1 w-8 bg-white/40 rounded-full mt-2 transition-all duration-300 group-hover:w-12 group-hover:bg-white/60" />
+          </div>
+          
+          {/* Icon Container */}
+          <div className="p-2.5 rounded-lg bg-white/15 backdrop-blur-sm border border-white/20 group-hover:bg-white/25 group-hover:border-white/40 transition-all duration-300 shadow-lg">
+            <Icon className="w-6 h-6 text-white opacity-90" strokeWidth={1.5} />
+          </div>
+        </div>
+
+        {/* Main Value Section */}
+        <div className="mt-auto z-10">
+          <div className="flex items-baseline gap-2">
+            <h3 className="text-4xl md:text-5xl font-black tracking-tight drop-shadow-sm">
+              {card.value ?? 0}
+            </h3>
+          </div>
+          
+          {/* Subtle hover indicator */}
+          <div className="flex items-center gap-1 text-xs font-semibold text-white/60 mt-3 opacity-0 group-hover:opacity-100 transition-all duration-300 transform group-hover:translate-x-1">
+            <span>View More</span>
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+            </svg>
+          </div>
+        </div>
+      </div>
+    );
+  })}
+</div>
+          )}
 
           {/* Charts */}
-          <div className="grid md:grid-cols-2 gap-6 mb-8">
-            <div className="bg-white p-6 rounded shadow">
-              <h3 className="text-lg font-semibold mb-4">Project Status</h3>
-              <ResponsiveContainer width="100%" height={250}>
+          <div className="grid md:grid-cols-2 gap-5 mb-6">
+            {/* Pie Chart */}
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-1 h-5 bg-blue-500 rounded-full" />
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">Project Status</h3>
+              </div>
+              <ResponsiveContainer width="100%" height={220}>
                 <PieChart>
-                  <Pie
-                    data={statusDistribution}
-                    dataKey="value"
-                    nameKey="name"
-                    outerRadius={80}
-                    label
-                  >
+                  <Pie data={statusDistribution} dataKey="value" nameKey="name" outerRadius={80} label>
                     {statusDistribution.map((entry, index) => (
                       <Cell key={index} fill={statusColors[entry.name]} />
                     ))}
                   </Pie>
-                  <Tooltip />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "0.5rem", color: "#1f2937" }}
+                  />
                 </PieChart>
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-white p-6 rounded shadow">
-              <h3 className="text-lg font-semibold mb-4">Timeline</h3>
-              <ResponsiveContainer width="100%" height={250}>
+            {/* Line Chart */}
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-1 h-5 bg-blue-500 rounded-full" />
+                <h3 className="text-sm font-bold text-slate-800 tracking-tight">Timeline</h3>
+              </div>
+              <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={timelineData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Line
-                    type="monotone"
-                    dataKey="total"
-                    stroke="#6366F1"
-                    strokeWidth={2}
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="date" tick={{ fill: "#6b7280", fontSize: 11 }} />
+                  <YAxis tick={{ fill: "#6b7280", fontSize: 11 }} />
+                  <Tooltip
+                    contentStyle={{ backgroundColor: "#ffffff", border: "1px solid #e5e7eb", borderRadius: "0.5rem", color: "#1f2937" }}
                   />
+                  <Legend wrapperStyle={{ color: "#6b7280", fontSize: 12 }} />
+                  <Line type="monotone" dataKey="total" stroke="#3b82f6" strokeWidth={2} dot={{ fill: "#3b82f6" }} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
 
-          <div className="mx-4 bg-[#2b4d76] text-white px-6 py-5 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 rounded-xl mt-6 shadow-lg">
-  {/* Title Section */}
-  <h2 className="text-2xl font-bold flex items-center gap-2">
-    Projects
-  </h2>
+          {/* Projects Header Bar */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 mb-5 shadow-sm">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+              {/* Title */}
+              <div className="flex items-center gap-2">
+                <span className="text-blue-500 font-bold">✦</span>
+                <h2 className="text-sm font-bold text-slate-800 tracking-tight">Projects</h2>
+              </div>
 
-  {/* Right Section */}
-  <div className="flex flex-col sm:flex-row gap-3 w-full lg:w-auto items-start sm:items-center">
-    {/* Add Project Button */}
-    {(roleId === 1 || isCompany) && (
-      <button
-        className="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700 whitespace-nowrap"
-        onClick={openAddModal}
-      >
-        + Add Project
-      </button>
-    )}
+              {/* Controls */}
+              <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                {(roleId === 1 || isCompany) && (
+                  <button
+                    onClick={openAddModal}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-xl font-semibold text-xs hover:bg-blue-700 transition-all duration-200 shadow-sm whitespace-nowrap"
+                  >
+                    + Add Project
+                  </button>
+                )}
 
-    {/* Filters */}
-    {!id && (
-      <div className="flex flex-wrap gap-4 lg:gap-6 items-center flex-1 lg:justify-end">
-        {/* Project Dropdown */}
-        <Select
-          className="w-full sm:w-48 lg:w-60 text-gray-700"
-          options={projectDropdownOptions}
-          onChange={(opt) => setSelectedProjectId(opt?.value || null)}
-          isClearable
-          value={
-            selectedProjectId
-              ? projectDropdownOptions.find(
-                  (p) => p.value === selectedProjectId
-                )
-              : null
-          }
-        />
+                {!id && (
+                  <div className="flex flex-wrap gap-3 items-center w-full lg:w-auto">
+                    <Select
+                      styles={lightSelectStyles}
+                      className="w-full lg:w-48"
+                      options={projectDropdownOptions}
+                      onChange={(opt) => setSelectedProjectId(opt?.value || null)}
+                      isClearable
+                      placeholder="Filter by Project"
+                      value={
+                        selectedProjectId
+                          ? projectDropdownOptions.find((p) => p.value === selectedProjectId)
+                          : null
+                      }
+                    />
+                    <Select
+                      styles={lightSelectStyles}
+                      className="w-full lg:w-48"
+                      options={[
+                        { value: "In Progress", label: "In Progress" },
+                        { value: "Done",        label: "Done"        },
+                        { value: "Blocked",     label: "Blocked"     },
+                        { value: "Planned",     label: "Planned"     },
+                        { value: "On Hold",     label: "On Hold"     },
+                      ]}
+                      onChange={setStatusFilter}
+                      isClearable
+                      placeholder="Filter by Status"
+                      value={statusFilter}
+                    />
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
 
-        {/* Status Dropdown */}
-        <Select
-          className="w-full sm:w-48 lg:w-60 text-gray-700"
-          options={[
-            { value: "In Progress", label: "In Progress" },
-            { value: "Done", label: "Done" },
-            { value: "Blocked", label: "Blocked" },
-            { value: "Planned", label: "Planned" },
-            { value: "On Hold", label: "On Hold" },
-          ]}
-          onChange={setStatusFilter}
-          isClearable
-          placeholder="Filter by Status"
-          value={statusFilter}
-        />
-      </div>
-    )}
-  </div>
-</div>
-
-
-          {/* Project Table */}
-          <div className="overflow-x-auto p-4">
-          <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-          <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
-                <tr>
-                  <th className="px-6 py-4 text-left">Project Name</th>
-                  <th className="px-6 py-4 text-left">Started Date</th>
-                  <th className="px-6 py-4 text-left">Project Phase</th>
-                  <th className="px-6 py-4 text-left">Status</th>
-                  {roleId === 3 && (
-                    <th className="px-6 py-4 text-left">Progress</th>
-                  )}
-                  {roleId === 3 && (
-                    <th className="px-6 py-4 text-left">Team Leader</th>
-                  )}
-                  <th className="px-6 py-4 text-left">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-100">
-                {filteredProjects.length > 0 ? (
-                  filteredProjects.map((project) => (
-                    <tr
-                      key={project.id}
-                      className="hover:bg-blue-50 transition-all duration-150"
-                    >
-                      <td className="px-6 py-4 font-medium">
-                        {project.project_name}
-                      </td>
-                      <td className="px-6 py-4">{project.start_date}</td>
-                      <td className="px-6 py-4">{project.phase}</td>
-                      <td className="px-6 py-4">
-                        <span
-                          className="inline-block px-2 py-1 whitespace-nowrap rounded-full text-white text-xs font-medium"
-                          style={{
-                            backgroundColor:
-                              statusColors[project.status] || "#9CA3AF",
-                          }}
-                        >
-                          {project.status}
-                        </span>
-                      </td>
-                      {roleId === 3 && (
+          {/* Projects Table */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
+            <div className="overflow-x-auto">
+              <table className="min-w-full text-sm">
+                <thead>
+                  <tr className="border-b border-slate-200/80 bg-slate-50/50">
+                    {["Project Name", "Started Date", "Project Phase", "Status",
+                      ...(roleId === 3 ? ["Progress", "Team Leader"] : []),
+                      "Actions",
+                    ].map((h) => (
+                      <th
+                        key={h}
+                        className="px-6 py-3 text-left text-xs font-bold text-slate-600 uppercase tracking-wider"
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200/80">
+                  {filteredProjects.length > 0 ? (
+                    filteredProjects.map((project) => (
+                      <tr
+                        key={project.id}
+                        className="hover:bg-slate-50 transition-colors duration-150"
+                      >
+                        <td className="px-6 py-4 font-semibold text-slate-900">{project.project_name}</td>
+                        <td className="px-6 py-4 text-slate-600">{project.start_date}</td>
+                        <td className="px-6 py-4 text-slate-600">{project.phase}</td>
                         <td className="px-6 py-4">
-                          {project.progress ? (
-                            <div className="w-full bg-gray-200 rounded-full h-4">
-                              <div
-                                className="h-4 rounded-full text-[10px] font-semibold text-white text-center"
-                                style={{
-                                  width: `${project.progress}%`,
-                                  backgroundColor:
-                                    project.progress >= 80
-                                      ? "#22C55E"
-                                      : project.progress >= 50
-                                      ? "#F97316"
+                          <span
+                            className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold text-white whitespace-nowrap"
+                            style={{ backgroundColor: statusColors[project.status] || "#9CA3AF" }}
+                          >
+                            {project.status}
+                          </span>
+                        </td>
+
+                        {roleId === 3 && (
+                          <td className="px-6 py-4">
+                            {project.progress ? (
+                              <div className="w-full bg-slate-200 rounded-full h-4">
+                                <div
+                                  className="h-4 rounded-full text-[10px] font-semibold text-white text-center leading-4"
+                                  style={{
+                                    width: `${project.progress}%`,
+                                    backgroundColor:
+                                      project.progress >= 80 ? "#22C55E"
+                                      : project.progress >= 50 ? "#F97316"
                                       : "#EF4444",
-                                }}
-                              >
-                                {project.progress}%
+                                  }}
+                                >
+                                  {project.progress}%
+                                </div>
                               </div>
-                            </div>
-                          ) : (
-                            <span className="text-gray-400">N/A</span>
-                          )}
-                        </td>
-                      )}
-                      {roleId === 3 && (
-                        <td className="px-6 py-4 text-gray-800">
-                          {project.team_leader || (
-                            <span className="text-gray-400">N/A</span>
-                          )}
-                        </td>
-                      )}
-                      <td className="px-6 py-4 space-x-2 whitespace-nowrap">
-                        <button
-                          className="text-blue-500 hover:text-blue-700 transition"
-                          onClick={() => {
-                            setViewProject(project);
-                            setViewModalOpen(true);
-                          }}
-                        >
-                          <Eye size={18} />
-                        </button>
-                        <button
-                          className="text-green-500 hover:text-green-700 transition"
-                          onClick={() => openEditModal(project)}
-                        >
-                          <Pencil size={18} />
-                        </button>
-                        {roleId === 1 ||
-                          (isCompany && (
+                            ) : (
+                              <span className="text-slate-400">N/A</span>
+                            )}
+                          </td>
+                        )}
+
+                        {roleId === 3 && (
+                          <td className="px-6 py-4 text-slate-700">
+                            {project.team_leader || <span className="text-slate-400">N/A</span>}
+                          </td>
+                        )}
+
+                        <td className="px-6 py-4 space-x-3 whitespace-nowrap">
+                          <button
+                            className="text-slate-400 hover:text-blue-600 transition-colors"
+                            onClick={() => { setViewProject(project); setViewModalOpen(true); }}
+                            title="View"
+                          >
+                            <Eye size={17} />
+                          </button>
+                          <button
+                            className="text-slate-400 hover:text-emerald-600 transition-colors"
+                            onClick={() => openEditModal(project)}
+                            title="Edit"
+                          >
+                            <Pencil size={17} />
+                          </button>
+                          {(roleId === 1 || isCompany) && (
                             <button
-                              className="text-red-500 hover:text-red-700 transition"
+                              className="text-slate-400 hover:text-red-600 transition-colors"
                               onClick={() => handleDelete(project.id)}
                               title="Delete"
                             >
-                              <Trash2 size={18} />
+                              <Trash2 size={17} />
                             </button>
-                          ))}
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td
+                        colSpan={roleId === 3 ? 7 : 5}
+                        className="px-6 py-12 text-center text-slate-500"
+                      >
+                        No projects found.
                       </td>
                     </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td
-                      colSpan={roleId === 3 ? 7 : 5}
-                      className="px-6 py-4 text-center text-gray-500"
-                    >
-                      No projects found.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+                  )}
+                </tbody>
+              </table>
+            </div>
           </div>
 
-          {/* Pagination controls - Only show if not viewing a single project */}
+          {/* Pagination */}
           {!id && (
-            <div className="flex justify-between items-center mt-4 px-6 py-2 bg-gray-100 rounded-b">
-              <div className="text-sm text-gray-600">
-                Showing {currentPage} out of {Math.ceil(totalCount / pageSize)} entries
-              </div>
-              <div className="flex space-x-2">
+            <div className="flex justify-between items-center mt-5 px-5 py-3 bg-white border border-slate-200/80 rounded-2xl shadow-sm">
+              <p className="text-xs text-slate-600 font-medium">
+                Page {currentPage} of {Math.ceil(totalCount / pageSize) || 1}
+              </p>
+              <div className="flex items-center gap-2 flex-wrap">
                 <button
-                  onClick={() => {
-                    if (currentPage > 1) {
-                      setCurrentPage(currentPage - 1);
-                    }
-                  }}
+                  onClick={() => { if (currentPage > 1) setCurrentPage(currentPage - 1); }}
                   disabled={currentPage === 1}
-                  className="px-3 py-1 rounded bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium"
                 >
-                  Previous
+                  ← Prev
                 </button>
-                {Array.from({ length: totalCount }, (_, i) => (
-                        <button
-                          key={i + 1}
-                          onClick={() => setCurrentPage(i + 1)}
-                          className={`px-3 py-1 rounded border ${
-                            currentPage === i + 1
-                              ? "bg-blue-500 text-white"
-                              : "bg-white hover:bg-gray-100"
-                          }`}
-                        >
-                          {i + 1}
-                        </button>
-                      ))}
+
+                {Array.from({ length: Math.ceil(totalCount / pageSize) }, (_, i) => (
+                  <button
+                    key={i + 1}
+                    onClick={() => setCurrentPage(i + 1)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-all ${
+                      currentPage === i + 1
+                        ? "bg-blue-600 text-white border-blue-600"
+                        : "bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+
                 <button
-                  onClick={() => {
-                    if (currentPage < Math.ceil(totalCount / pageSize)) {
-                      setCurrentPage(currentPage + 1);
-                    }
-                  }}
+                  onClick={() => { if (currentPage < Math.ceil(totalCount / pageSize)) setCurrentPage(currentPage + 1); }}
                   disabled={currentPage === Math.ceil(totalCount / pageSize)}
-                  className="px-3 py-1 rounded bg-gray-200 text-gray-700 hover:bg-gray-300 disabled:opacity-50"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 disabled:cursor-not-allowed transition-all font-medium"
                 >
-                  Next
+                  Next →
                 </button>
               </div>
             </div>
@@ -633,167 +620,112 @@ const Projects = () => {
 
           {/* View Project Details Modal */}
           {viewModalOpen && viewProject && (
-            <div className="fixed inset-0 bg-black bg-opacity-40 flex items-center justify-center z-50 p-4">
-              <div className="bg-white w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-2xl p-6 animate-fade-in">
-                <h2 className="text-2xl font-bold mb-6 text-gray-900 border-b pb-3">
-                  Project Details
-                </h2>
-                <div className="space-y-5 text-gray-800">
+            <div className="fixed inset-0 bg-black/30 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+              <div className="bg-white border border-slate-200/80 w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl shadow-xl p-6">
+
+                {/* Modal Header */}
+                <div className="flex items-center justify-between mb-6 pb-4 border-b border-slate-200/80">
+                  <div className="flex items-center gap-2">
+                    <span className="text-blue-500 font-bold">✦</span>
+                    <h2 className="text-lg font-bold text-slate-900 tracking-tight">Project Details</h2>
+                  </div>
+                  <button
+                    onClick={() => setViewModalOpen(false)}
+                    className="text-slate-400 hover:text-slate-900 transition-colors text-2xl leading-none"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+
+                <div className="space-y-5 text-slate-700">
+                  {/* Grid details */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <p className="font-semibold text-gray-700">
-                        Project Name:
-                      </p>
-                      <p className="ml-2 text-gray-900">
-                        {viewProject.project_name}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-700">Status:</p>
+                    {[
+                      { label: "Project Name", value: viewProject.project_name },
+                      { label: "Start Date",   value: viewProject.start_date   },
+                      { label: "End Date",     value: viewProject.end_date     },
+                      { label: "Phase",        value: viewProject.phase        },
+                      { label: "Company",      value: viewProject.company      },
+                      { label: "Client Name",  value: viewProject.client_name  },
+                      { label: "Design Available", value: viewProject.design_available ? "Yes" : "No" },
+                    ].filter((f) => f.value).map(({ label, value }) => (
+                      <div key={label} className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">{label}</p>
+                        <p className="text-sm text-slate-900 font-semibold">{value}</p>
+                      </div>
+                    ))}
+
+                    {/* Status badge */}
+                    <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-1">Status</p>
                       <span
-                        className="inline-block px-3 py-1 rounded-full text-white text-sm font-medium ml-2"
-                        style={{
-                          backgroundColor:
-                            statusColors[viewProject.status] || "#9CA3AF",
-                        }}
+                        className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold text-white"
+                        style={{ backgroundColor: statusColors[viewProject.status] || "#9CA3AF" }}
                       >
                         {viewProject.status}
                       </span>
                     </div>
-                    <div>
-                      <p className="font-semibold text-gray-700">Start Date:</p>
-                      <p className="ml-2 text-gray-900">
-                        {viewProject.start_date}
-                      </p>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-gray-700">End Date:</p>
-                      <p className="ml-2 text-gray-900">
-                        {viewProject.end_date}
-                      </p>
-                    </div>
-                    {viewProject.phase && (
-                      <div>
-                        <p className="font-semibold text-gray-700">Phase:</p>
-                        <p className="ml-2 text-gray-900">
-                          {viewProject.phase}
-                        </p>
-                      </div>
-                    )}
-                    {viewProject.company && (
-                      <div>
-                        <p className="font-semibold text-gray-700">
-                          Company Name:
-                        </p>
-                        <p className="ml-2 text-gray-900">
-                          {viewProject.company}
-                        </p>
-                      </div>
-                    )}
-                    {viewProject.client_name && (
-                      <div>
-                        <p className="font-semibold text-gray-700">
-                          Client Name:
-                        </p>
-                        <p className="ml-2 text-gray-900">
-                          {viewProject.client_name}
-                        </p>
-                      </div>
-                    )}
-                    <div>
-                      <p className="font-semibold text-gray-700">
-                        Design Available:
-                      </p>
-                      <p className="ml-2 text-gray-900">
-                        {viewProject.design_available ? "Yes" : "No"}
-                      </p>
-                    </div>
                   </div>
 
-                  <div className="pt-4 border-t">
-                    <p className="font-semibold text-gray-700 mb-2">
-                      Description:
-                    </p>
+                  {/* Description */}
+                  <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
+                    <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Description</p>
                     <div
-                      className="prose prose-sm max-w-none p-3 border rounded-lg bg-gray-50 overflow-auto max-h-48 text-gray-800"
-                      dangerouslySetInnerHTML={{
-                        __html: viewProject.description,
-                      }}
+                      className="prose prose-sm max-w-none overflow-auto max-h-40 text-slate-700"
+                      dangerouslySetInnerHTML={{ __html: viewProject.description }}
                     />
                   </div>
 
-                  {/* Enhanced Assigned To section */}
-                  {viewProject.assigned_to &&
-                    viewProject.assigned_to.length > 0 && (
-                      <div className="pt-4 border-t">
-                        <p className="font-semibold text-gray-700 mb-3">
-                          Assigned Employees:
-                        </p>
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {viewProject.assigned_to.map((employee, index) => (
-                            <div
-                              key={employee.id || index}
-                              className="bg-blue-50 p-4 rounded-lg shadow-sm"
-                            >
-                              <p className="font-medium text-blue-800">
-                                {employee.first_name} {employee.middle_name}{" "}
-                                {employee.last_name}
-                              </p>
-                              {employee.role_name && (
-                                <p className="text-sm text-gray-600">
-                                  Role: {employee.role_name}
-                                </p>
-                              )}
-                              {employee.company_email && (
-                                <p className="text-sm text-gray-600">
-                                  Email: {employee.company_email}
-                                </p>
-                              )}
-                              {employee.contact_number && (
-                                <p className="text-sm text-gray-600">
-                                  Contact: {employee.contact_number}
-                                </p>
-                              )}
-                            </div>
-                          ))}
-                        </div>
+                  {/* Assigned Employees */}
+                  {viewProject.assigned_to && viewProject.assigned_to.length > 0 && (
+                    <div>
+                      <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
+                        Assigned Employees
+                      </p>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {viewProject.assigned_to.map((employee, index) => (
+                          <div
+                            key={employee.id || index}
+                            className="bg-slate-50 border border-slate-200/80 rounded-xl p-3 hover:border-blue-200 hover:bg-blue-50/30 transition-all"
+                          >
+                            <p className="font-semibold text-slate-900 text-sm">
+                              {employee.first_name} {employee.middle_name} {employee.last_name}
+                            </p>
+                            {employee.role_name      && <p className="text-xs text-slate-600 mt-1">Role: {employee.role_name}</p>}
+                            {employee.company_email  && <p className="text-xs text-slate-600">Email: {employee.company_email}</p>}
+                            {employee.contact_number && <p className="text-xs text-slate-600">Contact: {employee.contact_number}</p>}
+                          </div>
+                        ))}
                       </div>
-                    )}
+                    </div>
+                  )}
 
-                  {/* File Uploads for View Mode */}
-                  <div className="pt-4 border-t grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* File Uploads */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 border-t border-slate-200/80">
                     {viewProject.srs_file && (
                       <div>
-                        <p className="font-semibold text-gray-700 mb-2">
-                          SRS Document:
-                        </p>
-                        <FileUpload
-                          isView={true}
-                          initialFiles={[viewProject.srs_file]}
-                          onFilesSelected={() => {}}
-                        />
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">SRS Document</p>
+                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                          <FileUpload isView={true} initialFiles={[viewProject.srs_file]} onFilesSelected={() => {}} />
+                        </div>
                       </div>
                     )}
-                    {viewProject.wireframe_file &&
-                      viewProject.design_available && (
-                        <div>
-                          <p className="font-semibold text-gray-700 mb-2">
-                            Wireframe Document:
-                          </p>
-                          <FileUpload
-                            isView={true}
-                            initialFiles={[viewProject.wireframe_file]}
-                            onFilesSelected={() => {}}
-                          />
+                    {viewProject.wireframe_file && viewProject.design_available && (
+                      <div>
+                        <p className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Wireframe Document</p>
+                        <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-3">
+                          <FileUpload isView={true} initialFiles={[viewProject.wireframe_file]} onFilesSelected={() => {}} />
                         </div>
-                      )}
+                      </div>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex justify-end mt-6">
+                {/* Modal Footer */}
+                <div className="flex justify-end mt-6 pt-4 border-t border-slate-200/80">
                   <button
                     onClick={() => setViewModalOpen(false)}
-                    className="px-5 py-2 text-sm font-medium text-white bg-red-600 rounded-md hover:bg-red-700 transition-colors duration-200"
+                    className="px-6 py-2.5 bg-slate-100 text-slate-700 border border-slate-200 rounded-xl font-semibold text-sm hover:bg-slate-200 hover:text-slate-900 transition-all duration-200"
                   >
                     Close
                   </button>
@@ -801,8 +733,9 @@ const Projects = () => {
               </div>
             </div>
           )}
-        </main>
-      </div>
+
+        </div>
+      </main>
     </div>
   );
 };

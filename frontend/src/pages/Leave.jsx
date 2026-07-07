@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { format, differenceInDays, parseISO } from "date-fns";
 import { useNavigate } from "react-router-dom";
-import Swal from "sweetalert2";
+import { Pencil, Trash2, PlusCircle } from "lucide-react";
 import Header from "../components/header/Header";
 import Sidebar from "../components/sidebar/Sidebar";
 import CompanyLogo from "../components/CompanyLogo";
 import FileUpload from "../components/File/FileUpload";
+import { toast } from "../components/Toast";
 import {
   fetchDashboardLink,
   fetchDashboard,
@@ -41,59 +42,41 @@ const LeaveRequest = () => {
   const navigate = useNavigate();
 
   const handleAuthenticationError = (msg) => {
-    Swal.fire({
-      icon: "error",
-      title: "Session Expired",
-      text: msg || "Please log in again.",
-      confirmButtonColor: "#3b82f6",
-    }).then(() => {
+    toast.error("Session Expired", msg || "Please log in again.");
+    setTimeout(() => {
       localStorage.removeItem("token");
       sessionStorage.clear();
       navigate("/login");
-    });
+    }, 1500);
   };
 
   const calculateLeaveStats = () => {
     if (!leaveRequests.length)
       return { total: 0, approved: 0, rejected: 0, pending: 0 };
-
     const total = leaveRequests.length;
     const approved = leaveRequests.filter(
-      (leave) =>
-        leave.status === "Admin Approved" || leave.status === "HR Approved"
+      (l) => l.status === "Admin Approved" || l.status === "HR Approved"
     ).length;
     const rejected = leaveRequests.filter(
-      (leave) =>
-        leave.status === "Admin Rejected" || leave.status === "HR Rejected"
+      (l) => l.status === "Admin Rejected" || l.status === "HR Rejected"
     ).length;
     const pending = leaveRequests.filter(
-      (leave) =>
-        ![
-          "Admin Approved",
-          "HR Approved",
-          "Admin Rejected",
-          "HR Rejected",
-        ].includes(leave.status)
+      (l) =>
+        !["Admin Approved", "HR Approved", "Admin Rejected", "HR Rejected"].includes(l.status)
     ).length;
-
     return { total, approved, rejected, pending };
   };
 
   const calculateLeaveDays = (fromDate, toDate, duration) => {
     if (!fromDate) return 0;
-
-    if (duration === "Single day") {
-      return 1;
-    } else if (duration === "Half day") {
-      return 0.5;
-    } else if (duration === "Multiple days" && toDate) {
+    if (duration === "Single day") return 1;
+    if (duration === "Half day") return 0.5;
+    if (duration === "Multiple days" && toDate) {
       try {
         const from = parseISO(fromDate);
         const to = parseISO(toDate);
-        const days = differenceInDays(to, from) + 1;
-        return Math.max(days, 1);
-      } catch (error) {
-        console.error("Error calculating days:", error);
+        return Math.max(differenceInDays(to, from) + 1, 1);
+      } catch {
         return 1;
       }
     }
@@ -110,32 +93,20 @@ const LeaveRequest = () => {
         fetchEmployeeLeaveRequest(token),
         fetchEmployeeLeaveBalance(token),
       ]);
-
       setQuickLinks(links);
       setDashboardData(dashboard);
       setLeaveTypes(types.leave_types || []);
       setLeaveBalance(balance);
-
-      const leaveRequestsData = requests.results || requests || [];
-      setLeaveRequests(leaveRequestsData);
-
+      setLeaveRequests(requests.results || requests || []);
       if (types.leave_types?.length) {
-        setNewLeave((prev) => ({
-          ...prev,
-          leave_type: types.leave_types[0].id,
-        }));
+        setNewLeave((prev) => ({ ...prev, leave_type: types.leave_types[0].id }));
       }
     } catch (err) {
       console.error("Fetch error:", err);
-      if (err.message.includes("Unauthorized")) {
+      if (err.message?.includes("Unauthorized")) {
         handleAuthenticationError();
       } else {
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: "Failed to load initial data",
-          confirmButtonColor: "#3b82f6",
-        });
+        toast.error("Error", "Failed to load initial data.");
       }
     } finally {
       setLoading(false);
@@ -143,18 +114,14 @@ const LeaveRequest = () => {
   };
 
   useEffect(() => {
-    if (!token)
-      return handleAuthenticationError("No authentication token found.");
+    if (!token) return handleAuthenticationError("No authentication token found.");
     fetchInitialData();
   }, [token]);
 
   useEffect(() => {
-    const days = calculateLeaveDays(
-      newLeave.from_date,
-      newLeave.to_date,
-      newLeave.duration
+    setCalculatedDays(
+      calculateLeaveDays(newLeave.from_date, newLeave.to_date, newLeave.duration)
     );
-    setCalculatedDays(days);
   }, [newLeave.from_date, newLeave.to_date, newLeave.duration]);
 
   const handleOpen = () => {
@@ -180,14 +147,11 @@ const LeaveRequest = () => {
     } else {
       setNewLeave((prev) => {
         const updates = { [name]: value };
-
         if (name === "duration") {
           if (value !== "Half day") updates.half_day_period = "";
           if (value !== "Multiple days") updates.to_date = "";
-          if (value === "Single day" && prev.from_date)
-            updates.to_date = prev.from_date;
+          if (value === "Single day" && prev.from_date) updates.to_date = prev.from_date;
         }
-
         return { ...prev, ...updates };
       });
     }
@@ -195,65 +159,28 @@ const LeaveRequest = () => {
 
   const validateForm = () => {
     if (!newLeave.leave_type) {
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: "Please select a leave type",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Validation Error", "Please select a leave type.");
       return false;
     }
     if (!newLeave.from_date) {
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: "Please select a from date",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Validation Error", "Please select a from date.");
       return false;
     }
     if (newLeave.duration === "Multiple days" && !newLeave.to_date) {
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: "Please select a to date for multiple days leave",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Validation Error", "Please select a to date for multiple days leave.");
       return false;
     }
     if (newLeave.duration === "Half day" && !newLeave.half_day_period) {
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: "Please select a half day period",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Validation Error", "Please select a half day period.");
       return false;
     }
     if (!newLeave.reason.trim()) {
-      Swal.fire({
-        icon: "warning",
-        title: "Validation Error",
-        text: "Please provide a reason for leave",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Validation Error", "Please provide a reason for leave.");
       return false;
     }
-
-    if (
-      newLeave.duration === "Multiple days" &&
-      newLeave.from_date &&
-      newLeave.to_date
-    ) {
-      const from = parseISO(newLeave.from_date);
-      const to = parseISO(newLeave.to_date);
-      if (to < from) {
-        Swal.fire({
-          icon: "warning",
-          title: "Validation Error",
-          text: "To date cannot be before from date",
-          confirmButtonColor: "#3b82f6",
-        });
+    if (newLeave.duration === "Multiple days" && newLeave.from_date && newLeave.to_date) {
+      if (parseISO(newLeave.to_date) < parseISO(newLeave.from_date)) {
+        toast.error("Validation Error", "To date cannot be before from date.");
         return false;
       }
     }
@@ -262,14 +189,12 @@ const LeaveRequest = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     if (!validateForm()) return;
 
     const formData = new FormData();
     Object.entries(newLeave).forEach(([key, val]) => {
       if (val && key !== "half_day_period") formData.append(key, val);
     });
-
     if (newLeave.duration === "Half day" && newLeave.half_day_period) {
       formData.append("half_day_period", newLeave.half_day_period);
     }
@@ -280,17 +205,9 @@ const LeaveRequest = () => {
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
       });
-
       if (res.status === 401) return handleAuthenticationError();
-
       if (res.ok) {
-        Swal.fire({
-          icon: "success",
-          title: "Success!",
-          text: "Leave applied successfully!",
-          confirmButtonColor: "#10b981",
-          timer: 2000,
-        });
+        toast.success("Success!", "Leave applied successfully.");
         setOpen(false);
         setNewLeave({
           duration: "Single day",
@@ -302,39 +219,26 @@ const LeaveRequest = () => {
           half_day_period: "",
         });
         setCalculatedDays(1);
-
         const updatedRequests = await fetchEmployeeLeaveRequest(token);
         setLeaveRequests(updatedRequests.results || updatedRequests || []);
-
         const updatedBalance = await fetchEmployeeLeaveBalance(token);
         setLeaveBalance(updatedBalance);
       } else {
         const errData = await res.json();
-        Swal.fire({
-          icon: "error",
-          title: "Error",
-          text: errData.message || "Failed to apply leave.",
-          confirmButtonColor: "#3b82f6",
-        });
+        toast.error("Error", errData.message || "Failed to apply leave.");
       }
     } catch (err) {
       console.error("Submit error:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Error",
-        text: "Failed to connect to server.",
-        confirmButtonColor: "#3b82f6",
-      });
+      toast.error("Error", "Failed to connect to server.");
     }
   };
 
   const leaveRequestsArray = Array.isArray(leaveRequests) ? leaveRequests : [];
   const filteredLeaveRequests = leaveRequestsArray.filter((leave) => {
     const name = leave.username || leave.employee_name || "";
-    const searchLower = searchTerm.toLowerCase();
     return (
-      name.toLowerCase().includes(searchLower) ||
-      leave.leave_type_name?.toLowerCase().includes(searchLower)
+      name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      leave.leave_type_name?.toLowerCase().includes(searchTerm.toLowerCase())
     );
   });
 
@@ -345,572 +249,254 @@ const LeaveRequest = () => {
     currentPage * employeesPerPage
   );
 
-  const getStatusText = (leave) => {
+  const getStatusText = (status) => {
     const map = {
       "Admin Approved": "Approved",
       "HR Approved": "HR Approved",
       "Admin Rejected": "Rejected",
       "HR Rejected": "Rejected",
     };
-    return map[leave.status] || "Pending";
+    return map[status] || "Pending";
   };
 
-  const getTotalDaysForLeave = (leave) => {
-    return calculateLeaveDays(leave.from_date, leave.to_date, leave.duration);
-  };
+  const getTotalDaysForLeave = (leave) =>
+    calculateLeaveDays(leave.from_date, leave.to_date, leave.duration);
 
   const renderStatusBadge = (status) => {
-    const statusText = getStatusText({ status });
+    const text = getStatusText(status);
     const base =
-      "px-4 py-1.5 rounded-full text-xs font-bold shadow-sm uppercase tracking-wide";
-    switch (statusText) {
+      "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border";
+    switch (text) {
       case "Approved":
         return (
-          <span
-            className={`${base} bg-gradient-to-r from-green-500 to-green-600 text-white`}
-          >
+          <span className={`${base} bg-green-50 text-green-700 border-green-200/60`}>
             ✓ Approved
           </span>
         );
       case "HR Approved":
         return (
-          <span
-            className={`${base} bg-gradient-to-r from-blue-500 to-blue-600 text-white`}
-          >
+          <span className={`${base} bg-blue-50 text-blue-700 border-blue-200/60`}>
             → HR Approved
           </span>
         );
       case "Rejected":
         return (
-          <span
-            className={`${base} bg-gradient-to-r from-red-500 to-red-600 text-white`}
-          >
+          <span className={`${base} bg-red-50 text-red-700 border-red-200/60`}>
             ✕ Rejected
           </span>
         );
       default:
         return (
-          <span
-            className={`${base} bg-gradient-to-r from-yellow-400 to-yellow-500 text-gray-800 animate-pulse`}
-          >
+          <span className={`${base} bg-yellow-50 text-yellow-700 border-yellow-200/60`}>
             ⏱ Pending
           </span>
         );
     }
   };
 
+  const statCards = [
+    { label: "Total Leaves", value: leaveStats.total, color: "bg-blue-50 text-blue-700 border-blue-200/60", dot: "bg-blue-500" },
+    { label: "Approved", value: leaveStats.approved, color: "bg-green-50 text-green-700 border-green-200/60", dot: "bg-green-500" },
+    { label: "Pending", value: leaveStats.pending, color: "bg-yellow-50 text-yellow-700 border-yellow-200/60", dot: "bg-yellow-500" },
+    { label: "Rejected", value: leaveStats.rejected, color: "bg-red-50 text-red-700 border-red-200/60", dot: "bg-red-500" },
+  ];
+
   return (
-    <div className="flex min-h-screen bg-gradient-to-br from-gray-50 to-gray-100">
-      <div
-        className="fixed lg:sticky top-0 h-screen
-        bg-gradient-to-b from-slate-900 via-slate-800 to-slate-900 
-        text-white w-72 p-6 overflow-y-auto z-50
-        transform transition-transform duration-300 ease-in-out
-        -translate-x-full lg:translate-x-0
-        shadow-2xl"
-      >
-        {dashboardData && <CompanyLogo logoPath={dashboardData.company_logo} />}
-        <Sidebar quickLinks={quickLinks} />
-      </div>
+    <div className="flex h-screen bg-slate-50">
+      {/* Sidebar */}
+      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
 
-      <div className="flex-1 flex flex-col overflow-y-auto">
-        <Header title={HeaderTitle} />
+      {/* Main Content */}
+      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
+        <Header
+          title={
+            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
+              ✦ {HeaderTitle}
+            </span>
+          }
+        />
 
-        {/* Leave Balance Overview */}
-        {leaveBalance && (
-          <div className="mx-4 mt-6 bg-[#2b4d76] rounded-2xl p-6 text-white shadow-2xl">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <h3 className="text-2xl font-bold flex items-center gap-2">
-                  🎯 Leave Balance Summary
-                </h3>
-                <p className="text-indigo-100 mt-1">
-                  {leaveBalance.employee} • {leaveBalance.company} • Year{" "}
-                  {leaveBalance.year}
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
+
+          {/* Leave Balance */}
+          {leaveBalance && (
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-sm">
+              <div className="mb-4">
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                  Leave <span className="text-blue-600">Balance</span>
+                </h2>
+                <p className="text-xs font-medium text-slate-400 mt-0.5">
+                  {leaveBalance.employee} • {leaveBalance.company} • Year {leaveBalance.year}
                 </p>
               </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-              <div className="bg-white bg-opacity-20 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-indigo-100 text-sm font-semibold">
-                  Total Allocated
-                </p>
-                <p className="text-3xl font-bold mt-1">
-                  {leaveBalance.total_allocated} days
-                </p>
+              {/* Summary row */}
+              <div className="grid grid-cols-3 gap-3 mb-4">
+                {[
+                  { label: "Total Allocated", value: leaveBalance.total_allocated, color: "text-slate-800" },
+                  { label: "Total Used", value: leaveBalance.total_used, color: "text-red-600" },
+                  { label: "Total Remaining", value: leaveBalance.total_remaining, color: "text-blue-600" },
+                ].map((item) => (
+                  <div key={item.label} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4">
+                    <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{item.label}</p>
+                    <p className={`text-2xl font-black mt-1 ${item.color}`}>{item.value} <span className="text-sm font-semibold">days</span></p>
+                  </div>
+                ))}
               </div>
-              <div className="bg-white bg-opacity-20 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-red-100 text-sm font-semibold">Total Used</p>
-                <p className="text-3xl font-bold mt-1">
-                  {leaveBalance.total_used} days
-                </p>
-              </div>
-              <div className="bg-white bg-opacity-20 rounded-xl p-4 backdrop-blur-sm">
-                <p className="text-green-100 text-sm font-semibold">
-                  Total Remaining
-                </p>
-                <p className="text-3xl font-bold mt-1">
-                  {leaveBalance.total_remaining} days
-                </p>
-              </div>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-              {leaveBalance.leave_breakdown?.map((leave, index) => (
-                <div
-                  key={index}
-                  className="bg-white rounded-xl p-5 text-gray-800 shadow-lg hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="bg-indigo-100 px-3 py-1 rounded-full">
-                      <span className="text-indigo-700 font-bold text-xs uppercase">
+              {/* Breakdown */}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+                {leaveBalance.leave_breakdown?.map((leave, index) => (
+                  <div key={index} className="bg-slate-50 border border-slate-200/80 rounded-xl p-4 hover:border-blue-300 transition-colors">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
                         {leave.code}
                       </span>
+                      <div className="text-right">
+                        <p className="text-lg font-black text-blue-600">{leave.remaining_days}</p>
+                        <p className="text-[10px] text-slate-400">remaining</p>
+                      </div>
                     </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-indigo-600">
-                        {leave.remaining_days}
-                      </p>
-                      <p className="text-xs text-gray-500">remaining</p>
+                    <h4 className="text-xs font-bold text-slate-700 mb-3">{leave.leave_type}</h4>
+                    <div className="space-y-1 text-[11px]">
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Allocated</span>
+                        <span className="font-semibold text-slate-700">{leave.total_allocated}d</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-slate-400">Used</span>
+                        <span className="font-semibold text-red-600">{leave.used_days}d</span>
+                      </div>
                     </div>
-                  </div>
-
-                  <h4 className="font-bold text-gray-800 mb-3">
-                    {leave.leave_type}
-                  </h4>
-
-                  <div className="space-y-2">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-600">Allocated:</span>
-                      <span className="font-semibold text-gray-800">
-                        {leave.total_allocated} days
-                      </span>
-                    </div>
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-600">Used:</span>
-                      <span className="font-semibold text-red-600">
-                        {leave.used_days} days
-                      </span>
-                    </div>
-                    <div className="w-full bg-gray-200 rounded-full h-2 mt-3">
+                    <div className="w-full bg-slate-200 rounded-full h-1.5 mt-3">
                       <div
-                        className="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full transition-all duration-300"
-                        style={{
-                          width: `${
-                            (leave.remaining_days / leave.total_allocated) * 100
-                          }%`,
-                        }}
+                        className="bg-gradient-to-r from-blue-600 to-cyan-600 h-1.5 rounded-full transition-all duration-300"
+                        style={{ width: `${Math.min((leave.remaining_days / leave.total_allocated) * 100, 100)}%` }}
                       />
                     </div>
-                    <p className="text-xs text-gray-500 text-center mt-1">
-                      {Math.round(
-                        (leave.remaining_days / leave.total_allocated) * 100
-                      )}
-                      % available
+                    <p className="text-[10px] text-slate-400 text-center mt-1">
+                      {Math.round((leave.remaining_days / leave.total_allocated) * 100)}% available
                     </p>
                   </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Stat Cards */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            {statCards.map((card) => (
+              <div key={card.label} className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-sm">
+                <div className="flex items-center gap-2 mb-2">
+                  <span className={`w-2 h-2 rounded-full ${card.dot}`} />
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">{card.label}</p>
                 </div>
-              ))}
-            </div>
+                <p className="text-3xl font-black text-slate-800">{card.value}</p>
+              </div>
+            ))}
           </div>
-        )}
 
-        {/* Leave Statistics Cards */}
-        <div className="mx-4 mt-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-gradient-to-r from-blue-500 to-blue-600 rounded-2xl p-6 text-white shadow-xl transform hover:scale-105 transition-all duration-300">
-            <div className="flex items-center justify-between">
+          {/* Table Section */}
+          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm">
+            {/* Top bar */}
+            <div className="px-5 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 border-b border-slate-100">
               <div>
-                <p className="text-blue-100 text-sm font-semibold">
-                  Total Leaves
-                </p>
-                <p className="text-3xl font-bold mt-2">{leaveStats.total}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 p-3 rounded-full">
-                <span className="text-2xl">📊</span>
-              </div>
-            </div>
-            <div className="mt-4 text-blue-100 text-sm">
-              All time leave requests
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-r from-green-500 to-green-600 rounded-2xl p-6 text-white shadow-xl transform hover:scale-105 transition-all duration-300">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-green-100 text-sm font-semibold">Approved</p>
-                <p className="text-3xl font-bold mt-2">{leaveStats.approved}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 p-3 rounded-full">
-                <span className="text-2xl">✅</span>
-              </div>
-            </div>
-            <div className="mt-4 text-green-100 text-sm">
-              Successfully approved leaves
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-r from-yellow-500 to-yellow-600 rounded-2xl p-6 text-white shadow-xl transform hover:scale-105 transition-all duration-300">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-yellow-100 text-sm font-semibold">Pending</p>
-                <p className="text-3xl font-bold mt-2">{leaveStats.pending}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 p-3 rounded-full">
-                <span className="text-2xl">⏳</span>
-              </div>
-            </div>
-            <div className="mt-4 text-yellow-100 text-sm">
-              Waiting for approval
-            </div>
-          </div>
-
-          <div className="bg-gradient-to-r from-red-500 to-red-600 rounded-2xl p-6 text-white shadow-xl transform hover:scale-105 transition-all duration-300">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-red-100 text-sm font-semibold">Rejected</p>
-                <p className="text-3xl font-bold mt-2">{leaveStats.rejected}</p>
-              </div>
-              <div className="bg-white bg-opacity-20 p-3 rounded-full">
-                <span className="text-2xl">❌</span>
-              </div>
-            </div>
-            <div className="mt-4 text-red-100 text-sm">
-              Rejected leave requests
-            </div>
-          </div>
-        </div>
-
-        {/* Apply Modal */}
-        {open && (
-          <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50 p-4 backdrop-blur-sm">
-            <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white px-8 py-6 rounded-t-2xl flex items-center justify-between sticky top-0 z-10">
-                <h2 className="text-2xl font-bold flex items-center gap-2">
-                  📝 Apply for Leave
+                <h2 className="text-lg font-black text-slate-900 tracking-tight">
+                  My Leave <span className="text-blue-600">Requests</span>
                 </h2>
+                <p className="text-xs font-medium text-slate-400 mt-0.5">
+                  Track and manage your leave applications
+                </p>
+              </div>
+              <div className="flex gap-2 items-center w-full sm:w-auto">
+                <input
+                  type="text"
+                  placeholder="Search by name or leave type..."
+                  value={searchTerm}
+                  onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
+                  className="w-full sm:w-64 px-3.5 py-2 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                />
                 <button
                   onClick={handleOpen}
-                  className="text-white hover:text-gray-200 text-3xl font-bold transition-colors"
-                >
-                  ×
-                </button>
-              </div>
-
-              <div className="p-8 space-y-6">
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Leave Type <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    name="leave_type"
-                    value={newLeave.leave_type || ""}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 transition-all"
-                  >
-                    <option value="" disabled>
-                      Select leave type
-                    </option>
-                    {leaveTypes.map((type) => (
-                      <option key={type.id} value={type.id}>
-                        {type.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Duration <span className="text-red-500">*</span>
-                  </label>
-                  <select
-                    name="duration"
-                    value={newLeave.duration}
-                    onChange={handleChange}
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 transition-all"
-                  >
-                    <option value="Half day">🕐 Half Day (0.5 days)</option>
-                    <option value="Single day">📅 Single Day (1 day)</option>
-                    <option value="Multiple days">📆 Multiple Days</option>
-                  </select>
-                </div>
-
-                <div className="bg-gradient-to-r from-indigo-50 to-purple-50 p-4 rounded-xl border-2 border-indigo-200">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-sm font-semibold text-gray-700">
-                        Total Leave Days
-                      </p>
-                      <p className="text-xs text-gray-500">
-                        Calculated automatically
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-2xl font-bold text-indigo-600">
-                        {calculatedDays} {calculatedDays === 1 ? "day" : "days"}
-                      </p>
-                      {newLeave.duration === "Half day" && (
-                        <p className="text-xs text-indigo-500 mt-1">
-                          {newLeave.half_day_period === "first_half"
-                            ? "🌅 First Half"
-                            : newLeave.half_day_period === "second_half"
-                            ? "🌆 Second Half"
-                            : "Select period"}
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {newLeave.duration === "Half day" && (
-                  <div className="bg-purple-50 p-4 rounded-xl border-2 border-purple-200">
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      Select Half Day Period{" "}
-                      <span className="text-red-500">*</span>
-                    </label>
-                    <select
-                      name="half_day_period"
-                      value={newLeave.half_day_period}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-gray-800 bg-white transition-all"
-                    >
-                      <option value="">-- Select Period --</option>
-                      <option value="first_half">
-                        🌅 First Half (Morning)
-                      </option>
-                      <option value="second_half">
-                        🌆 Second Half (Afternoon)
-                      </option>
-                    </select>
-                  </div>
-                )}
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-2">
-                      From Date <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="date"
-                      name="from_date"
-                      value={newLeave.from_date}
-                      onChange={handleChange}
-                      className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 transition-all"
-                    />
-                  </div>
-                  {newLeave.duration === "Multiple days" && (
-                    <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-2">
-                        To Date <span className="text-red-500">*</span>
-                      </label>
-                      <input
-                        type="date"
-                        name="to_date"
-                        value={newLeave.to_date}
-                        onChange={handleChange}
-                        min={newLeave.from_date}
-                        className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 transition-all"
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Reason for Leave <span className="text-red-500">*</span>
-                  </label>
-                  <textarea
-                    name="reason"
-                    value={newLeave.reason}
-                    onChange={handleChange}
-                    rows="4"
-                    placeholder="Please provide a detailed reason for your leave request..."
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 resize-none transition-all"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-sm font-semibold text-gray-700 mb-2">
-                    Attachment (Optional)
-                  </label>
-                  <input
-                    type="file"
-                    name="attachment"
-                    onChange={handleChange}
-                    accept=".jpg,.jpeg,.png,.pdf"
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent text-gray-800 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-all"
-                  />
-                  <p className="text-xs text-gray-500 mt-2">
-                    Accepted formats: JPG, PNG, PDF (Max 5MB)
-                  </p>
-                </div>
-              </div>
-
-              <div className="bg-gray-50 px-8 py-6 rounded-b-2xl flex justify-end gap-3 border-t">
-                <button
-                  onClick={handleOpen}
-                  className="px-6 py-3 border-2 border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-100 transition-all"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSubmit}
-                  className="px-6 py-3 bg-gradient-to-r from-blue-500 to-blue-600 hover:from-blue-600 hover:to-blue-700 text-white rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all"
-                >
-                  Submit Leave Request ({calculatedDays}{" "}
-                  {calculatedDays === 1 ? "day" : "days"})
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Leave Table */}
-
-        <div className="mx-[10px]  text-white px-6 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 rounded-t mt-6 mb-0">
-          <div className="flex items-center gap-3">
-            <h2 className="text-2xl font-bold text-white"></h2>
-          </div>
-        </div>
-        <div className="p-4">
-          <div className="bg-white rounded-xl shadow-xl overflow-hidden">
-            {/* Search & Apply */}
-            <div className="mx-4 bg-[#2b4d76] text-white px-6 py-5 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 rounded-xl mt-6 mb-0 shadow-lg">
-              <h2 className="text-2xl font-bold flex items-center gap-2">
-                📋 My Leave <span className="font-extrabold">Requests</span>
-              </h2>
-              <div className="flex gap-3 items-center w-full sm:w-auto">
-                <div className="relative flex-1 sm:w-72">
-                  <input
-                    type="text"
-                    placeholder="🔍 Search by name or leave type..."
-                    value={searchTerm}
-                    onChange={(e) => {
-                      setSearchTerm(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full px-4 py-2.5 pl-10 rounded-lg border-2 border-transparent focus:outline-none focus:border-white focus:ring-2 focus:ring-white text-gray-800 shadow-md transition-all"
-                  />
-                </div>
-                <button
-                  onClick={handleOpen}
-                  className="bg-blue-700 text-white py-2.5 px-5 rounded-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-200 whitespace-nowrap"
+                  className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm shadow-blue-600/20 flex items-center gap-2 whitespace-nowrap"
                 >
                   + Apply for Leave
                 </button>
               </div>
             </div>
 
-            {loading ? (
-              <div className="text-center py-12">
-                <div className="inline-block animate-spin rounded-full h-12 w-12 border-4 border-blue-500 border-t-transparent"></div>
-                <p className="text-gray-500 mt-4">Loading leave requests...</p>
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-                  <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
-                    <tr>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Sr No.
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Name
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Leave Type
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        From Date
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        To Date
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Duration
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Days
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Reason
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Documents
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Comments
-                      </th>
-                      <th className="px-6 py-4 text-left text-xs font-bold text-gray-700 uppercase tracking-wider text-nowrap">
-                        Status
-                      </th>
+            {/* Table */}
+            <div className="overflow-x-auto">
+              {loading ? (
+                <div className="p-12 text-center">
+                  <div className="relative w-10 h-10 mx-auto mb-3">
+                    <div className="absolute inset-0 rounded-full border-2 border-blue-500/10 border-t-blue-500 animate-spin" />
+                    <div className="absolute inset-1.5 rounded-full border-2 border-cyan-500/10 border-b-cyan-500 animate-spin [animation-direction:reverse]" />
+                  </div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
+                    Loading leave requests...
+                  </p>
+                </div>
+              ) : (
+                <table className="min-w-full text-sm">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-100">
+                      {["Sr No.", "Name", "Leave Type", "From Date", "To Date", "Duration", "Days", "Reason", "Documents", "Comments", "Status"].map((col) => (
+                        <th key={col} className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap">
+                          {col}
+                        </th>
+                      ))}
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody>
                     {currentLeaveRequests.length ? (
                       currentLeaveRequests.map((leave, i) => {
                         const leaveDocumentUrl = leave.leave_document
                           ? `http://localhost:8000/${leave.leave_document}`
                           : "";
                         const totalDays = getTotalDaysForLeave(leave);
-
                         return (
-                          <tr
-                            key={i}
-                            className="border-b hover:bg-blue-50 even:bg-gray-50 transition-all duration-150"
-                          >
-                            <td className="px-4 py-4 border-r text-nowrap ">
-                              {(currentPage - 1) * employeesPerPage + i + 1}
+                          <tr key={i} className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">
+                            <td className="px-4 py-3 text-xs font-bold text-slate-400 whitespace-nowrap">
+                              {String((currentPage - 1) * employeesPerPage + i + 1).padStart(2, "0")}
                             </td>
-                            <td className="px-4 py-4 border-r text-nowrap font-medium text-gray-800">
+                            <td className="px-4 py-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
                               {leave.username}
                             </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
-                              <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold text-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
                                 {leave.leave_type_name}
                               </span>
                             </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
-                              {leave.from_date}
-                            </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
-                              {leave.to_date || "—"}
-                            </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
-                              <span className="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-xs font-semibold text-nowrap">
+                            <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{leave.from_date}</td>
+                            <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">{leave.to_date || "—"}</td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200/60">
                                 {leave.duration}
                               </span>
                             </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
-                              <span className="bg-green-100 text-green-800 px-3 py-1 rounded-full text-xs font-semibold font-mono">
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-green-50 text-green-700 border border-green-200/60">
                                 {totalDays} {totalDays === 1 ? "day" : "days"}
                               </span>
                             </td>
-                            <td
-                              className="px-4 py-4 border-r text-nowrap max-w-xs truncate"
-                              title={leave.reason}
-                            >
+                            <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap max-w-xs truncate" title={leave.reason}>
                               {leave.reason}
                             </td>
-                            <td className="px-4 py-4 border-r text-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               <FileUpload
                                 isView={true}
                                 isCombine={false}
-                                initialFiles={
-                                  leaveDocumentUrl ? [leaveDocumentUrl] : []
-                                }
+                                initialFiles={leaveDocumentUrl ? [leaveDocumentUrl] : []}
                                 accept=".jpg,.jpeg,.png,.pdf"
                                 onFilesSelected={() => {}}
                                 onDeletedFiles={() => {}}
                               />
                             </td>
-                            <td
-                              className="px-4 py-4 border-r text-nowrap max-w-xs truncate"
-                              title={leave.comment}
-                            >
+                            <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap max-w-xs truncate" title={leave.comment}>
                               {leave.comment || "—"}
                             </td>
-                            <td className="px-4 py-4 text-nowrap">
+                            <td className="px-4 py-3 whitespace-nowrap">
                               {renderStatusBadge(leave.status)}
                             </td>
                           </tr>
@@ -918,44 +504,32 @@ const LeaveRequest = () => {
                       })
                     ) : (
                       <tr>
-                        <td
-                          colSpan="11"
-                          className="text-center py-12 text-gray-500"
-                        >
-                          <div className="flex flex-col items-center gap-3">
-                            <span className="text-5xl">📭</span>
-                            <p className="font-semibold">
-                              No leave requests found
-                            </p>
-                          </div>
+                        <td colSpan={11} className="px-4 py-12 text-center text-xs font-semibold text-slate-400">
+                          No leave requests found.
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
-              </div>
-            )}
+              )}
+            </div>
           </div>
 
           {/* Pagination */}
-          {filteredLeaveRequests.length > employeesPerPage && (
-            <div className="flex flex-col sm:flex-row justify-between items-center px-6 py-4 bg-white mt-4 rounded-xl shadow-lg text-sm gap-3">
-              <span className="text-gray-700 font-medium">
+          {!loading && filteredLeaveRequests.length > employeesPerPage && (
+            <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm">
+              <span className="text-xs font-medium text-slate-400">
                 Showing{" "}
-                <span className="font-bold text-blue-600">
-                  {currentLeaveRequests.length}
-                </span>{" "}
-                out of{" "}
-                <span className="font-bold text-blue-600">
-                  {filteredLeaveRequests.length}
-                </span>{" "}
+                <span className="text-slate-700 font-bold">{currentLeaveRequests.length}</span>{" "}
+                of{" "}
+                <span className="text-slate-700 font-bold">{filteredLeaveRequests.length}</span>{" "}
                 entries
               </span>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex gap-1.5">
                 <button
                   onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
                   disabled={currentPage === 1}
-                  className="px-4 py-2 rounded-lg bg-white border-2 border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
                 >
                   Previous
                 </button>
@@ -963,21 +537,19 @@ const LeaveRequest = () => {
                   <button
                     key={i + 1}
                     onClick={() => setCurrentPage(i + 1)}
-                    className={`px-4 py-2 rounded-lg border-2 font-medium transition-all ${
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
                       currentPage === i + 1
-                        ? "bg-blue-600 text-white border-blue-600 shadow-md"
-                        : "bg-white border-gray-300 hover:bg-gray-100"
+                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 border-transparent text-white shadow-sm"
+                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600"
                     }`}
                   >
                     {i + 1}
                   </button>
                 ))}
                 <button
-                  onClick={() =>
-                    setCurrentPage((p) => Math.min(p + 1, totalPages))
-                  }
+                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className="px-4 py-2 rounded-lg bg-white border-2 border-gray-300 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed font-medium transition-all"
+                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
                 >
                   Next
                 </button>
@@ -985,7 +557,180 @@ const LeaveRequest = () => {
             </div>
           )}
         </div>
-      </div>
+      </main>
+
+      {/* Apply for Leave Modal */}
+      {open && (
+        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
+            {/* Modal header */}
+            <div className="flex items-center justify-between border-b border-slate-100 px-7 py-5 sticky top-0 bg-white z-10 rounded-t-2xl">
+              <div>
+                <h3 className="text-base font-black text-slate-800 tracking-tight">Apply for Leave</h3>
+                <p className="text-xs text-slate-400 mt-0.5">Fill in the details to submit your leave request</p>
+              </div>
+              <button
+                onClick={handleOpen}
+                className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-300 hover:text-red-500 transition text-lg font-bold"
+              >
+                ×
+              </button>
+            </div>
+
+            <div className="px-7 py-6 space-y-4">
+              {/* Leave Type */}
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Leave Type <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="leave_type"
+                  value={newLeave.leave_type || ""}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                >
+                  <option value="" disabled>Select leave type</option>
+                  {leaveTypes.map((type) => (
+                    <option key={type.id} value={type.id}>{type.name}</option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Duration */}
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Duration <span className="text-red-500">*</span>
+                </label>
+                <select
+                  name="duration"
+                  value={newLeave.duration}
+                  onChange={handleChange}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                >
+                  <option value="Half day">Half Day (0.5 days)</option>
+                  <option value="Single day">Single Day (1 day)</option>
+                  <option value="Multiple days">Multiple Days</option>
+                </select>
+              </div>
+
+              {/* Calculated Days */}
+              <div className="bg-slate-50 border border-slate-200/80 rounded-xl px-4 py-3 flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Leave Days</p>
+                  <p className="text-[10px] text-slate-400 mt-0.5">Calculated automatically</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-xl font-black text-blue-600">
+                    {calculatedDays} {calculatedDays === 1 ? "day" : "days"}
+                  </p>
+                  {newLeave.duration === "Half day" && newLeave.half_day_period && (
+                    <p className="text-[10px] text-slate-400 mt-0.5">
+                      {newLeave.half_day_period === "first_half" ? "Morning" : "Afternoon"}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Half day period */}
+              {newLeave.duration === "Half day" && (
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                    Half Day Period <span className="text-red-500">*</span>
+                  </label>
+                  <select
+                    name="half_day_period"
+                    value={newLeave.half_day_period}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                  >
+                    <option value="">-- Select Period --</option>
+                    <option value="first_half">First Half (Morning)</option>
+                    <option value="second_half">Second Half (Afternoon)</option>
+                  </select>
+                </div>
+              )}
+
+              {/* Dates */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                    From Date <span className="text-red-500">*</span>
+                  </label>
+                  <input
+                    type="date"
+                    name="from_date"
+                    value={newLeave.from_date}
+                    onChange={handleChange}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                  />
+                </div>
+                {newLeave.duration === "Multiple days" && (
+                  <div>
+                    <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                      To Date <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      name="to_date"
+                      value={newLeave.to_date}
+                      onChange={handleChange}
+                      min={newLeave.from_date}
+                      className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Reason */}
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Reason for Leave <span className="text-red-500">*</span>
+                </label>
+                <textarea
+                  name="reason"
+                  value={newLeave.reason}
+                  onChange={handleChange}
+                  rows="4"
+                  placeholder="Please provide a detailed reason for your leave request..."
+                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all resize-none"
+                />
+              </div>
+
+              {/* Attachment */}
+              <div>
+                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
+                  Attachment <span className="text-slate-300">(Optional)</span>
+                </label>
+                <input
+                  type="file"
+                  name="attachment"
+                  onChange={handleChange}
+                  accept=".jpg,.jpeg,.png,.pdf"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 outline-none focus:border-blue-500/50 file:mr-3 file:py-1 file:px-3 file:rounded-lg file:border-0 file:text-[10px] file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 transition-all"
+                />
+                <p className="text-[10px] text-slate-400 mt-1.5">Accepted: JPG, PNG, PDF (Max 5MB)</p>
+              </div>
+            </div>
+
+            {/* Modal footer */}
+            <div className="bg-slate-50 px-7 py-5 rounded-b-2xl flex justify-end gap-2.5 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={handleOpen}
+                className="px-4 py-2 rounded-xl bg-white border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSubmit}
+                className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition"
+              >
+                Submit Request ({calculatedDays} {calculatedDays === 1 ? "day" : "days"})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
