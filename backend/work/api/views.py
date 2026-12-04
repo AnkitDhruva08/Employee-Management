@@ -1,7 +1,7 @@
 """REST API for Jira-style work management (mounted at /api/work/)."""
 from datetime import timedelta
 
-from django.db.models import Count, Q, Sum
+from django.db.models import F, Case, Count, IntegerField, Q, Sum, Value, When
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import mixins, permissions, status, viewsets
@@ -51,6 +51,13 @@ TRACKED_FIELDS = {
     "story_points": "Story points", "due_date": "Due date", "start_date": "Start date",
     "original_estimate": "Original estimate",
 }
+
+
+PRIORITY_ORDER = ["lowest", "low", "medium", "high", "highest"]
+
+
+def priority_weight():
+    return Case(*[When(priority=p, then=Value(i)) for i, p in enumerate(PRIORITY_ORDER)], output_field=IntegerField())
 
 
 def issue_queryset():
@@ -165,6 +172,12 @@ class ProjectViewSet(WorkBaseViewSet, mixins.ListModelMixin, mixins.RetrieveMode
         project = self.get_object()
         services.ensure_project_setup(project)
         return Response(self.get_serializer(project).data)
+
+    @action(detail=False, methods=["get"])
+    def people(self, request):
+        """Active employees of the caller's company (member / lead pickers)."""
+        qs = Employee.objects.filter(company=self.actor.company, active=True).order_by("first_name", "last_name")
+        return Response(PersonSerializer(qs, many=True).data)
 
     # ---- board ------------------------------------------------------------
     @action(detail=True, methods=["get"])
@@ -408,7 +421,15 @@ class IssueViewSet(WorkBaseViewSet, mixins.ListModelMixin, mixins.RetrieveModelM
             allowed = {"key", "-key", "updated_at", "-updated_at", "created_at", "-created_at", "priority",
                        "-priority", "due_date", "-due_date", "rank", "summary", "-summary", "status__position",
                        "-status__position"}
-            qs = qs.order_by(ordering if ordering in allowed else "-updated_at")
+            ordering = ordering if ordering in allowed else "-updated_at"
+            desc = ordering.startswith("-")
+            field = ordering.lstrip("-")
+            if field == "key":  # EPR-2 before EPR-10
+                qs = qs.order_by(f"{'-' if desc else ''}number")
+            elif field == "priority":  # semantic order, not alphabetical
+                qs = qs.annotate(priority_weight=priority_weight()).order_by(f"{'-' if desc else ''}priority_weight", "-updated_at")
+            else:
+                qs = qs.order_by(ordering)
         return qs
 
     def get_serializer_class(self):
@@ -583,7 +604,9 @@ class MyWorkViewSet(WorkBaseViewSet):
         projects = self.allowed_projects()
         qs = issue_queryset().filter(project__in=projects)
         emp = self.actor.employee
-        assigned = qs.filter(assignee=emp).exclude(status__category=StatusCategory.DONE).order_by("due_date", "-priority") if emp else qs.none()
+        assigned = (qs.filter(assignee=emp).exclude(status__category=StatusCategory.DONE)
+                    .annotate(priority_weight=priority_weight())
+                    .order_by(F("due_date").asc(nulls_last=True), "-priority_weight") if emp else qs.none())
         return Response({
             "assigned": IssueBriefSerializer(assigned[:50], many=True).data,
             "recent": IssueBriefSerializer(qs.order_by("-updated_at")[:20], many=True).data,

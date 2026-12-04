@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 
 import { BACKEND_URL } from "@/config";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, Card, Tabs, EmptyState, PageLoader } from "@/shared/components/ui";
 
 // ─── Dummy Data ────────────────────────────────────────────────────────────────
 const DUMMY_EMPLOYEE = {
@@ -118,92 +120,86 @@ const DUMMY_EMPLOYEE = {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 const statusColor = (s = "") => {
-  const m = {
-    "Admin Approved": "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "HR Approved":    "bg-teal-100    text-teal-700    border-teal-200",
-    "Pending":        "bg-amber-100   text-amber-700   border-amber-200",
-    "HR Rejected":    "bg-red-100     text-red-600     border-red-200",
-    "Admin Rejected": "bg-red-100     text-red-600     border-red-200",
-    "Done":           "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "In Progress":    "bg-blue-100    text-blue-700    border-blue-200",
-    "Open":           "bg-amber-100   text-amber-700   border-amber-200",
-    "Blocked":        "bg-red-100     text-red-600     border-red-200",
-    "Completed":      "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "On Hold":        "bg-slate-100   text-slate-600   border-slate-200",
-    "Present":        "bg-emerald-100 text-emerald-700 border-emerald-200",
-    "Absent":         "bg-red-100     text-red-600     border-red-200",
-    "Late":           "bg-amber-100   text-amber-700   border-amber-200",
+  const m: Record<string, string> = {
+    "Admin Approved": "badge-green",
+    "HR Approved": "badge-aqua",
+    Pending: "badge-amber",
+    "HR Rejected": "badge-red",
+    "Admin Rejected": "badge-red",
+    Done: "badge-green",
+    "In Progress": "badge-brand",
+    Open: "badge-amber",
+    Blocked: "badge-red",
+    Completed: "badge-green",
+    "On Hold": "badge-slate",
+    Present: "badge-green",
+    Absent: "badge-red",
+    Late: "badge-amber",
   };
-  return m[s] ?? "bg-slate-100 text-slate-600 border-slate-200";
+  return m[s] ?? "badge-slate";
 };
 
 const priorityColor = (p = "") => {
-  const m = {
-    Critical: "bg-red-100 text-red-700 border-red-200",
-    High:     "bg-orange-100 text-orange-700 border-orange-200",
-    Medium:   "bg-amber-100 text-amber-700 border-amber-200",
-    Low:      "bg-green-100 text-green-700 border-green-200",
+  const m: Record<string, string> = {
+    Critical: "badge-red",
+    High: "badge-amber",
+    Medium: "badge-brand",
+    Low: "badge-green",
   };
-  return m[p] ?? "bg-slate-100 text-slate-500 border-slate-200";
+  return m[p] ?? "badge-slate";
 };
 
-const Badge = ({ children, className = "" }: any) => (
-  <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold border ${className}`}>
-    {children}
-  </span>
-);
+/** className must be one of the .badge-* classes */
+const Badge = ({ children, className = "badge-slate" }: any) => <span className={className}>{children}</span>;
 
 const InfoRow = ({ icon: Icon, label, value }: any) => {
   if (!value) return null;
   return (
-    <div className="flex items-start gap-3 py-2.5 border-b border-slate-50 last:border-0">
-      <div className="w-7 h-7 rounded-lg bg-slate-50 border border-slate-100 flex items-center justify-center shrink-0 mt-0.5">
-        <Icon size={12} className="text-teal-600" />
-      </div>
+    <div className="flex items-start gap-3 border-b border-ink-100 py-3 last:border-0">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-600">
+        <Icon size={14} />
+      </span>
       <div className="min-w-0">
-        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-0.5">{label}</p>
-        <p className="text-xs font-semibold text-slate-700 break-words">{value}</p>
+        <p className="text-xs font-medium text-ink-500">{label}</p>
+        <p className="break-words text-sm font-semibold text-ink-800">{value}</p>
       </div>
     </div>
   );
 };
 
-const SectionCard = ({ title, icon: Icon, children, collapsible = false, accent = "teal" }: any) => {
+const SectionCard = ({ title, children, collapsible = false }: any) => {
   const [open, setOpen] = useState(true);
-  const accents = {
-    teal:    "bg-teal-50 border-teal-100 text-teal-600",
-    blue:    "bg-blue-50 border-blue-100 text-blue-600",
-    violet:  "bg-violet-50 border-violet-100 text-violet-600",
-    amber:   "bg-amber-50 border-amber-100 text-amber-600",
-    emerald: "bg-emerald-50 border-emerald-100 text-emerald-600",
-    rose:    "bg-rose-50 border-rose-100 text-rose-600",
-  };
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl shadow-sm overflow-hidden">
-      <div
-        className={`flex items-center justify-between px-5 py-4 border-b border-slate-100 ${collapsible ? "cursor-pointer select-none" : ""}`}
-        onClick={collapsible ? () => setOpen(p => !p) : undefined}
-      >
-        <div className="flex items-center gap-2.5">
-          <div className={`w-7 h-7 rounded-lg border flex items-center justify-center ${accents[accent]}`}>
-            <Icon size={13} />
-          </div>
-          <h3 className="text-xs font-black uppercase tracking-wider text-slate-600">{title}</h3>
-        </div>
-        {collapsible && (open ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />)}
-      </div>
-      {open && <div className="p-5">{children}</div>}
-    </div>
+    <Card
+      title={title}
+      actions={
+        collapsible ? (
+          <button type="button" className="btn-icon" onClick={() => setOpen((p) => !p)} aria-label="Toggle section">
+            {open ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+          </button>
+        ) : undefined
+      }
+    >
+      {open ? children : null}
+    </Card>
   );
 };
 
 const ProgressBar = ({ value, color = "teal" }: any) => {
-  const colors = { teal: "bg-teal-500", blue: "bg-blue-500", emerald: "bg-emerald-500", amber: "bg-amber-500", red: "bg-red-500" };
+  const colors: Record<string, string> = { teal: "bg-aqua-500", blue: "bg-brand-500", emerald: "bg-emerald-500", amber: "bg-amber-500", red: "bg-red-500" };
   return (
-    <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+    <div className="h-1.5 w-full overflow-hidden rounded-full bg-ink-100">
       <div className={`h-full rounded-full transition-all duration-500 ${colors[color] ?? colors.teal}`} style={{ width: `${Math.min(100, value)}%` }} />
     </div>
   );
+};
+
+const MINI_TONES: Record<string, string> = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
+  red: "bg-red-50 text-red-700 ring-red-600/15",
+  amber: "bg-amber-50 text-amber-700 ring-amber-600/20",
+  blue: "bg-brand-50 text-brand-700 ring-brand-600/15",
+  teal: "bg-aqua-50 text-aqua-700 ring-aqua-600/20",
 };
 
 // ─── Main Component ────────────────────────────────────────────────────────────
@@ -229,21 +225,19 @@ const EmployeeView = () => {
   }, [id]);
 
   if (loading) return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-3 bg-slate-50">
-      <div className="relative w-12 h-12">
-        <div className="absolute inset-0 rounded-full border-2 border-teal-500/20 border-t-teal-500 animate-spin" />
-        <div className="absolute inset-2 rounded-full border-2 border-cyan-500/20 border-b-cyan-500 animate-spin [animation-direction:reverse]" />
-      </div>
-      <p className="text-[10px] font-black uppercase tracking-widest text-slate-400">Loading profile…</p>
-    </div>
+    <AppShell title="Employees">
+      <PageLoader label="Loading profile…" />
+    </AppShell>
   );
 
   if (error && !emp) return (
-    <div className="flex flex-col items-center justify-center min-h-screen gap-3 bg-slate-50">
-      <AlertCircle size={32} className="text-red-400" />
-      <p className="text-sm font-semibold text-slate-500">Employee not found.</p>
-      <Link to="/employees" className="text-xs text-teal-600 font-bold hover:underline">← Back to list</Link>
-    </div>
+    <AppShell title="Employees">
+      <EmptyState
+        icon={AlertCircle}
+        title="Employee not found"
+        action={<Link to="/employee-details" className="btn-secondary">Back to employees</Link>}
+      />
+    </AppShell>
   );
 
   const fullName   = `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim();
@@ -262,107 +256,81 @@ const EmployeeView = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 font-sans">
-      {/* ── Top bar ── */}
-      <div className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200 px-6 py-3 flex items-center justify-between">
-        <Link to="/employees" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-400 hover:text-teal-600 transition">
-          <ArrowLeft size={13} /> Back to Employees
-        </Link>
-        <span className="text-xs font-black tracking-widest uppercase text-transparent bg-clip-text bg-gradient-to-r from-teal-600 to-cyan-500">
-          Employee Profile
-        </span>
-        <div className="w-20" />
-      </div>
+    <AppShell title="Employees">
+      <PageHeader
+        breadcrumbs={[{ label: "Employees", to: "/employee-details" }, { label: fullName || "Employee" }]}
+        title={fullName || "Employee"}
+        description="Profile, leave, attendance and records."
+        actions={
+          <Link to="/employee-details" className="btn-secondary">
+            <ArrowLeft size={14} /> Back to employees
+          </Link>
+        }
+      />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-5">
-
-        {/* ── Hero Card ── */}
-        <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
-          {/* Cover gradient */}
-          <div className="h-24 bg-gradient-to-r from-teal-500 via-cyan-500 to-blue-500 relative">
-            <div className="absolute inset-0 opacity-20" style={{ backgroundImage: "url(\"data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.4'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E\")" }} />
-          </div>
-
-          <div className="px-6 pb-5">
-            <div className="flex flex-col sm:flex-row items-start sm:items-end gap-4 -mt-10 mb-4">
-              {/* Avatar */}
+      <div className="space-y-6">
+        {/* Profile header card */}
+        <div className="card overflow-hidden">
+          <div className="p-6">
+            <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
               <div className="relative shrink-0">
                 {profileImg ? (
-                  <img src={profileImg} alt={fullName} className="w-20 h-20 rounded-2xl object-cover border-4 border-white shadow-lg" />
+                  <img src={profileImg} alt={fullName} className="h-20 w-20 rounded-2xl object-cover ring-4 ring-white shadow-card" />
                 ) : (
-                  <div className="w-20 h-20 rounded-2xl border-4 border-white shadow-lg bg-gradient-to-br from-teal-500 to-cyan-600 flex items-center justify-center text-white font-black text-2xl">
+                  <div className="flex h-20 w-20 items-center justify-center rounded-2xl bg-brand-gradient text-2xl font-bold text-white">
                     {initials}
                   </div>
                 )}
-                <span className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full border-2 border-white ${emp.active ? "bg-emerald-500" : "bg-red-400"}`} />
+                <span className={`absolute -bottom-0.5 -right-0.5 h-4 w-4 rounded-full border-2 border-white ${emp.active ? "bg-emerald-500" : "bg-red-500"}`} />
               </div>
 
-              {/* Name block */}
-              <div className="flex-1 pt-2 sm:pt-0">
-                <div className="flex flex-wrap items-center gap-2 mb-0.5">
-                  <h1 className="text-xl font-black text-slate-900 tracking-tight">{fullName}</h1>
-                  <Badge className={emp.active ? "bg-emerald-100 text-emerald-700 border-emerald-200" : "bg-red-100 text-red-600 border-red-200"}>
-                    {emp.active ? "Active" : "Inactive"}
-                  </Badge>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h3 className="text-xl font-bold tracking-tight text-ink-900">{fullName}</h3>
+                  <Badge className={emp.active ? "badge-green" : "badge-red"}>{emp.active ? "Active" : "Inactive"}</Badge>
                 </div>
-                <p className="text-sm font-bold text-teal-600">{emp.designation ?? emp.role_name ?? "—"}</p>
-                <div className="flex flex-wrap gap-3 mt-1.5 text-xs text-slate-400 font-medium">
-                  {emp.company_email && <span className="flex items-center gap-1"><Mail size={10} />{emp.company_email}</span>}
-                  {emp.contact_number && <span className="flex items-center gap-1"><Phone size={10} />{emp.contact_number}</span>}
-                  {emp.company_name && <span className="flex items-center gap-1"><Building2 size={10} />{emp.company_name}</span>}
+                <p className="mt-0.5 text-sm font-semibold text-brand-700">{emp.designation ?? emp.role_name ?? "—"}</p>
+                <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-medium text-ink-600">
+                  {emp.company_email && <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-1"><Mail size={12} />{emp.company_email}</span>}
+                  {emp.contact_number && <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-1"><Phone size={12} />{emp.contact_number}</span>}
+                  {emp.company_name && <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-1"><Building2 size={12} />{emp.company_name}</span>}
                 </div>
               </div>
 
-              {/* Quick stats */}
-              <div className="flex gap-2 shrink-0 flex-wrap">
+              <div className="flex shrink-0 flex-wrap gap-2">
                 {[
-                  { label: "Joined",   value: emp.date_of_joining ?? "—" },
-                  { label: "Role",     value: emp.role_name ?? "—" },
-                  { label: "Reports To", value: emp.reporting_to ?? "—" },
+                  { label: "Joined",     value: emp.date_of_joining ?? "—" },
+                  { label: "Role",       value: emp.role_name ?? "—" },
+                  { label: "Reports to", value: emp.reporting_to ?? "—" },
                 ].map(({ label, value }: any) => (
-                  <div key={label} className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-2.5 text-center min-w-[90px]">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 mb-0.5">{label}</p>
-                    <p className="text-[11px] font-black text-slate-700 leading-snug">{value}</p>
+                  <div key={label} className="min-w-[96px] rounded-xl border border-ink-100 bg-ink-50 px-4 py-2.5">
+                    <p className="text-xs font-medium text-ink-500">{label}</p>
+                    <p className="mt-0.5 text-sm font-semibold text-ink-800">{value}</p>
                   </div>
                 ))}
               </div>
             </div>
 
-            {/* Attendance mini-stats */}
             {emp.attendance_summary && (
-              <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-2">
+              <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-5">
                 {[
-                  { label: "Present",    value: emp.attendance_summary.present,          color: "text-emerald-600 bg-emerald-50 border-emerald-100" },
-                  { label: "Absent",     value: emp.attendance_summary.absent,           color: "text-red-500    bg-red-50    border-red-100"    },
-                  { label: "Late",       value: emp.attendance_summary.late,             color: "text-amber-600  bg-amber-50  border-amber-100"  },
-                  { label: "Working Days",value: emp.attendance_summary.total_working_days, color: "text-blue-600  bg-blue-50   border-blue-100"  },
-                  { label: "Avg Hours",  value: emp.attendance_summary.avg_hours_per_day, color: "text-teal-600  bg-teal-50   border-teal-100"  },
+                  { label: "Present",      value: emp.attendance_summary.present,            color: "emerald" },
+                  { label: "Absent",       value: emp.attendance_summary.absent,             color: "red" },
+                  { label: "Late",         value: emp.attendance_summary.late,               color: "amber" },
+                  { label: "Working days", value: emp.attendance_summary.total_working_days, color: "blue" },
+                  { label: "Avg hours",    value: emp.attendance_summary.avg_hours_per_day,  color: "teal" },
                 ].map(({ label, value, color }: any) => (
-                  <div key={label} className={`rounded-xl border px-3 py-2 ${color}`}>
-                    <p className="text-[9px] font-black uppercase tracking-wider opacity-60 mb-0.5">{label}</p>
-                    <p className="text-base font-black">{value}</p>
+                  <div key={label} className={`rounded-xl px-3.5 py-2.5 ring-1 ring-inset ${MINI_TONES[color]}`}>
+                    <p className="text-xs font-medium opacity-80">{label}</p>
+                    <p className="text-lg font-bold">{value}</p>
                   </div>
                 ))}
               </div>
             )}
           </div>
 
-          {/* Tab Bar */}
-          <div className="border-t border-slate-100 flex overflow-x-auto">
-            {TABS.map(({ id, label, icon: Icon }: any) => (
-              <button
-                key={id}
-                onClick={() => setTab(id)}
-                className={`flex items-center gap-1.5 px-4 py-3 text-[11px] font-bold whitespace-nowrap border-b-2 transition ${
-                  tab === id
-                    ? "border-teal-500 text-teal-600 bg-teal-50/40"
-                    : "border-transparent text-slate-400 hover:text-slate-600 hover:bg-slate-50"
-                }`}
-              >
-                <Icon size={11} />
-                {label}
-              </button>
-            ))}
+          <div className="border-t border-ink-100 px-3">
+            <Tabs items={TABS as any} value={tab as any} onChange={(t: any) => setTab(t)} className="border-b-0" />
           </div>
         </div>
 
@@ -372,42 +340,42 @@ const EmployeeView = () => {
         {tab === "overview" && (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
             {/* Personal */}
-            <SectionCard title="Personal Info" icon={User} accent="teal">
-              <InfoRow icon={Mail}     label="Personal Email"  value={emp.personal_email} />
-              <InfoRow icon={Phone}    label="Contact"         value={emp.contact_number} />
+            <SectionCard title="Personal Info">
+              <InfoRow icon={Mail} label="Personal Email"  value={emp.personal_email} />
+              <InfoRow icon={Phone} label="Contact"         value={emp.contact_number} />
               <InfoRow icon={Calendar} label="Date of Birth"   value={emp.date_of_birth} />
-              <InfoRow icon={User}     label="Gender"          value={emp.gender ? emp.gender.charAt(0).toUpperCase() + emp.gender.slice(1) : null} />
+              <InfoRow icon={User} label="Gender"          value={emp.gender ? emp.gender.charAt(0).toUpperCase() + emp.gender.slice(1) : null} />
             </SectionCard>
 
             {/* Work */}
-            <SectionCard title="Work Details" icon={Briefcase} accent="blue">
-              <InfoRow icon={Building2}  label="Company"         value={emp.company_name} />
-              <InfoRow icon={Mail}       label="Company Email"   value={emp.company_email} />
-              <InfoRow icon={Award}      label="Role"            value={emp.role_name} />
-              <InfoRow icon={Briefcase}  label="Designation"     value={emp.designation} />
-              <InfoRow icon={UserCheck}  label="Reporting To"    value={emp.reporting_to} />
-              <InfoRow icon={Calendar}   label="Date of Joining" value={emp.date_of_joining} />
-              <InfoRow icon={Calendar}   label="Probation End"   value={emp.probation_end} />
+            <SectionCard title="Work Details">
+              <InfoRow icon={Building2} label="Company"         value={emp.company_name} />
+              <InfoRow icon={Mail} label="Company Email"   value={emp.company_email} />
+              <InfoRow icon={Award} label="Role"            value={emp.role_name} />
+              <InfoRow icon={Briefcase} label="Designation"     value={emp.designation} />
+              <InfoRow icon={UserCheck} label="Reporting To"    value={emp.reporting_to} />
+              <InfoRow icon={Calendar} label="Date of Joining" value={emp.date_of_joining} />
+              <InfoRow icon={Calendar} label="Probation End"   value={emp.probation_end} />
             </SectionCard>
 
             {/* Account */}
-            <SectionCard title="Account Info" icon={ShieldCheck} accent="violet">
+            <SectionCard title="Account Info">
               <InfoRow icon={ShieldCheck} label="Status"   value={emp.active ? "Active" : "Inactive"} />
-              <InfoRow icon={User}        label="Username" value={emp.username} />
-              <InfoRow icon={Hash}        label="Employee ID" value={emp.id ? `EMP-${String(emp.id).padStart(5, "0")}` : null} />
-              <InfoRow icon={Mail}        label="Email"    value={emp.company_email} />
+              <InfoRow icon={User} label="Username" value={emp.username} />
+              <InfoRow icon={Hash} label="Employee ID" value={emp.id ? `EMP-${String(emp.id).padStart(5, "0")}` : null} />
+              <InfoRow icon={Mail} label="Email"    value={emp.company_email} />
             </SectionCard>
 
             {/* Emergency Contacts */}
             {emp.emergency_contacts?.length > 0 && (
               <div className="lg:col-span-3">
-                <SectionCard title="Emergency Contacts" icon={AlertCircle} accent="rose">
+                <SectionCard title="Emergency Contacts">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {emp.emergency_contacts.map((ec, i) => (
-                      <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
-                        <p className="text-xs font-black text-slate-800 mb-1">{ec.emergency_name}</p>
-                        <Badge className="bg-rose-50 text-rose-600 border-rose-200">{ec.emergency_relation}</Badge>
-                        <p className="text-xs text-slate-500 mt-2 flex items-center gap-1"><Phone size={10} />{ec.emergency_contact}</p>
+                      <div key={i} className="bg-ink-50 border border-ink-100 rounded-xl p-3.5">
+                        <p className="text-xs font-semibold text-ink-800 mb-1">{ec.emergency_name}</p>
+                        <Badge className="badge-red">{ec.emergency_relation}</Badge>
+                        <p className="text-xs text-ink-500 mt-2 flex items-center gap-1"><Phone size={10} />{ec.emergency_contact}</p>
                       </div>
                     ))}
                   </div>
@@ -418,15 +386,15 @@ const EmployeeView = () => {
             {/* Nominees */}
             {emp.nominee_details?.length > 0 && (
               <div className="lg:col-span-3">
-                <SectionCard title="Nominee Details" icon={Users} accent="amber">
+                <SectionCard title="Nominee Details">
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {emp.nominee_details.map((nom, i) => (
-                      <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-3.5">
-                        <p className="text-xs font-black text-slate-800 mb-1">{nom.nominee_name}</p>
-                        <Badge className="bg-amber-50 text-amber-700 border-amber-200">{nom.nominee_relation}</Badge>
+                      <div key={i} className="bg-ink-50 border border-ink-100 rounded-xl p-3.5">
+                        <p className="text-xs font-semibold text-ink-800 mb-1">{nom.nominee_name}</p>
+                        <Badge className="badge-amber">{nom.nominee_relation}</Badge>
                         <div className="mt-2 space-y-1">
-                          <p className="text-xs text-slate-500 flex items-center gap-1"><Calendar size={10} />DOB: {nom.nominee_dob}</p>
-                          <p className="text-xs text-slate-500 flex items-center gap-1"><Phone size={10} />{nom.nominee_contact}</p>
+                          <p className="text-xs text-ink-500 flex items-center gap-1"><Calendar size={10} />DOB: {nom.nominee_dob}</p>
+                          <p className="text-xs text-ink-500 flex items-center gap-1"><Phone size={10} />{nom.nominee_contact}</p>
                         </div>
                       </div>
                     ))}
@@ -444,20 +412,20 @@ const EmployeeView = () => {
           <div className="space-y-5">
             {/* Leave Balance Cards */}
             {emp.leave_balances?.length > 0 && (
-              <SectionCard title="Leave Balance" icon={BarChart3} accent="emerald">
+              <SectionCard title="Leave Balance">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {emp.leave_balances.map((lb, i) => {
                     const pct = lb.total_days > 0 ? Math.round((lb.used_days / lb.total_days) * 100) : 0;
                     const remaining = lb.total_days - lb.used_days;
                     return (
-                      <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                      <div key={i} className="bg-ink-50 border border-ink-100 rounded-xl p-4">
                         <div className="flex items-center justify-between mb-1.5">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">{lb.code}</span>
-                          <Badge className="bg-teal-50 text-teal-700 border-teal-200">{remaining} left</Badge>
+                          <span className="text-xs font-medium text-ink-400">{lb.code}</span>
+                          <Badge className="badge-aqua">{remaining} left</Badge>
                         </div>
-                        <p className="text-xs font-bold text-slate-700 mb-2">{lb.leave_type_name}</p>
+                        <p className="text-xs font-bold text-ink-700 mb-2">{lb.leave_type_name}</p>
                         <ProgressBar value={pct} color={pct > 70 ? "red" : pct > 40 ? "amber" : "teal"} />
-                        <div className="flex justify-between mt-1.5 text-[10px] text-slate-400 font-semibold">
+                        <div className="flex justify-between mt-1.5 text-xs text-ink-400 font-semibold">
                           <span>{lb.used_days} used</span>
                           <span>{lb.total_days} total</span>
                         </div>
@@ -470,25 +438,25 @@ const EmployeeView = () => {
 
             {/* Leave Requests Table */}
             {emp.leave_requests?.length > 0 && (
-              <SectionCard title="Leave Requests" icon={BookOpen} accent="blue">
+              <SectionCard title="Leave Requests">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
+                  <table className="table">
                     <thead>
-                      <tr className="border-b border-slate-100">
+                      <tr>
                         {["Leave Type", "From", "To", "Duration", "Reason", "Status"].map(h => (
-                          <th key={h} className="text-left py-2 px-3 text-[10px] font-black uppercase tracking-wider text-slate-400 whitespace-nowrap">{h}</th>
+                          <th key={h} className="whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {emp.leave_requests.map((lr, i) => (
-                        <tr key={i} className="border-b border-slate-50 hover:bg-slate-50 transition">
-                          <td className="py-2.5 px-3 font-bold text-slate-700">{lr.leave_type_name}</td>
-                          <td className="py-2.5 px-3 text-slate-500">{lr.from_date}</td>
-                          <td className="py-2.5 px-3 text-slate-500">{lr.to_date ?? lr.from_date}</td>
-                          <td className="py-2.5 px-3"><Badge className="bg-slate-100 text-slate-600 border-slate-200">{lr.duration}</Badge></td>
-                          <td className="py-2.5 px-3 text-slate-500 max-w-[180px] truncate">{lr.reason}</td>
-                          <td className="py-2.5 px-3"><Badge className={statusColor(lr.status)}>{lr.status}</Badge></td>
+                        <tr key={i}>
+                          <td className="font-semibold text-ink-800">{lr.leave_type_name}</td>
+                          <td>{lr.from_date}</td>
+                          <td>{lr.to_date ?? lr.from_date}</td>
+                          <td><Badge className="badge-slate">{lr.duration}</Badge></td>
+                          <td className="max-w-[180px] truncate">{lr.reason}</td>
+                          <td><Badge className={statusColor(lr.status)}>{lr.status}</Badge></td>
                         </tr>
                       ))}
                     </tbody>
@@ -506,7 +474,7 @@ const EmployeeView = () => {
           <div className="space-y-5">
             {/* Summary */}
             {emp.attendance_summary && (
-              <SectionCard title={`Attendance Summary — ${emp.attendance_summary.this_month}`} icon={Activity} accent="teal">
+              <SectionCard title={`Attendance Summary — ${emp.attendance_summary.this_month}`}>
                 <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                   {[
                     { label: "Present",      value: emp.attendance_summary.present,          color: "emerald" },
@@ -516,16 +484,16 @@ const EmployeeView = () => {
                     { label: "Avg Hours",    value: emp.attendance_summary.avg_hours_per_day, color: "teal"   },
                   ].map(({ label, value, color }: any) => {
                     const cls = {
-                      emerald: "from-emerald-50 to-emerald-100/50 text-emerald-700 border-emerald-200",
-                      red:     "from-red-50     to-red-100/50     text-red-600     border-red-200",
-                      amber:   "from-amber-50   to-amber-100/50   text-amber-700   border-amber-200",
-                      blue:    "from-blue-50    to-blue-100/50    text-blue-700    border-blue-200",
-                      teal:    "from-teal-50    to-teal-100/50    text-teal-700    border-teal-200",
+                      emerald: MINI_TONES.emerald,
+                      red:     MINI_TONES.red,
+                      amber:   MINI_TONES.amber,
+                      blue:    MINI_TONES.blue,
+                      teal:    MINI_TONES.teal,
                     }[color];
                     return (
-                      <div key={label} className={`bg-gradient-to-br ${cls} border rounded-xl px-4 py-3`}>
-                        <p className="text-[9px] font-black uppercase tracking-wider opacity-60 mb-0.5">{label}</p>
-                        <p className="text-2xl font-black">{value}</p>
+                      <div key={label} className={`${cls} ring-1 ring-inset rounded-xl px-4 py-3`}>
+                        <p className="text-xs font-medium opacity-60 mb-0.5">{label}</p>
+                        <p className="text-2xl font-semibold">{value}</p>
                       </div>
                     );
                   })}
@@ -533,9 +501,9 @@ const EmployeeView = () => {
 
                 {/* Attendance rate bar */}
                 <div className="mt-4">
-                  <div className="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                  <div className="flex justify-between text-xs font-bold text-ink-500 mb-1">
                     <span>Attendance Rate</span>
-                    <span className="text-teal-600">{Math.round((emp.attendance_summary.present / emp.attendance_summary.total_working_days) * 100)}%</span>
+                    <span className="text-aqua-600">{Math.round((emp.attendance_summary.present / emp.attendance_summary.total_working_days) * 100)}%</span>
                   </div>
                   <ProgressBar value={(emp.attendance_summary.present / emp.attendance_summary.total_working_days) * 100} color="teal" />
                 </div>
@@ -544,24 +512,24 @@ const EmployeeView = () => {
 
             {/* Recent Attendance Table */}
             {emp.recent_attendance?.length > 0 && (
-              <SectionCard title="Recent Attendance" icon={Timer} accent="blue">
+              <SectionCard title="Recent Attendance">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-xs">
+                  <table className="table">
                     <thead>
-                      <tr className="border-b border-slate-100">
+                      <tr>
                         {["Date", "Check In", "Check Out", "Hours", "Status"].map(h => (
-                          <th key={h} className="text-left py-2 px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">{h}</th>
+                          <th key={h} className="whitespace-nowrap">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {emp.recent_attendance.map((a, i) => (
-                        <tr key={i} className="border-b border-slate-50 hover:bg-slate-50 transition">
-                          <td className="py-2.5 px-3 font-bold text-slate-700">{a.date}</td>
-                          <td className="py-2.5 px-3 text-slate-500 font-mono">{a.check_in ?? "—"}</td>
-                          <td className="py-2.5 px-3 text-slate-500 font-mono">{a.check_out ?? "—"}</td>
-                          <td className="py-2.5 px-3 font-bold text-slate-700">{a.hours}</td>
-                          <td className="py-2.5 px-3"><Badge className={statusColor(a.status)}>{a.status}</Badge></td>
+                        <tr key={i}>
+                          <td className="font-semibold text-ink-800">{a.date}</td>
+                          <td className="font-mono text-ink-600">{a.check_in ?? "—"}</td>
+                          <td className="font-mono text-ink-600">{a.check_out ?? "—"}</td>
+                          <td className="font-semibold text-ink-800">{a.hours}</td>
+                          <td><Badge className={statusColor(a.status)}>{a.status}</Badge></td>
                         </tr>
                       ))}
                     </tbody>
@@ -576,27 +544,27 @@ const EmployeeView = () => {
             TAB: PROJECTS
         ══════════════════════════════════════════════════════════════════════ */}
         {tab === "projects" && (
-          <SectionCard title="Assigned Projects" icon={FolderOpen} accent="violet">
+          <SectionCard title="Assigned Projects">
             {emp.projects?.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {emp.projects.map((p, i) => (
-                  <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-4 hover:border-violet-200 transition">
+                  <div key={i} className="bg-ink-50 border border-ink-100 rounded-xl p-4 hover:border-brand-200 transition">
                     <div className="flex items-start justify-between mb-2">
-                      <div className="w-8 h-8 rounded-lg bg-violet-50 border border-violet-100 flex items-center justify-center">
-                        <FolderOpen size={14} className="text-violet-600" />
+                      <div className="w-8 h-8 rounded-lg bg-brand-50 border border-brand-100 flex items-center justify-center">
+                        <FolderOpen size={14} className="text-brand-600" />
                       </div>
                       <Badge className={statusColor(p.status)}>{p.status}</Badge>
                     </div>
-                    <p className="text-sm font-black text-slate-800 mb-0.5">{p.project_name}</p>
-                    <p className="text-[10px] text-violet-600 font-bold mb-2">Role: {p.role}</p>
-                    <div className="space-y-1 text-[10px] text-slate-400 font-semibold">
+                    <p className="text-sm font-semibold text-ink-800 mb-0.5">{p.project_name}</p>
+                    <p className="text-xs text-brand-600 font-bold mb-2">Role: {p.role}</p>
+                    <div className="space-y-1 text-xs text-ink-400 font-semibold">
                       <p className="flex items-center gap-1"><Building2 size={9} />Client: {p.client_name}</p>
                       <p className="flex items-center gap-1"><Calendar size={9} />{p.start_date} → {p.end_date}</p>
                     </div>
                   </div>
                 ))}
               </div>
-            ) : <p className="text-xs text-slate-400 font-semibold text-center py-6">No projects assigned yet.</p>}
+            ) : <p className="py-6 text-center text-sm text-ink-500">No projects assigned yet.</p>}
           </SectionCard>
         )}
 
@@ -604,15 +572,15 @@ const EmployeeView = () => {
             TAB: TASKS
         ══════════════════════════════════════════════════════════════════════ */}
         {tab === "tasks" && (
-          <SectionCard title="Tasks" icon={Target} accent="blue">
+          <SectionCard title="Tasks">
             {emp.tasks?.length > 0 ? (
               <div className="space-y-3">
                 {emp.tasks.map((t, i) => (
-                  <div key={i} className="bg-slate-50 border border-slate-100 rounded-xl p-4">
+                  <div key={i} className="bg-ink-50 border border-ink-100 rounded-xl p-4">
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div>
-                        <p className="text-xs font-black text-slate-800">{t.task_name}</p>
-                        <p className="text-[10px] text-blue-500 font-bold mt-0.5">{t.project}</p>
+                        <p className="text-xs font-semibold text-ink-800">{t.task_name}</p>
+                        <p className="text-xs text-brand-500 font-bold mt-0.5">{t.project}</p>
                       </div>
                       <div className="flex gap-1.5 shrink-0">
                         <Badge className={statusColor(t.status)}>{t.status}</Badge>
@@ -622,13 +590,13 @@ const EmployeeView = () => {
                       <div className="flex-1">
                         <ProgressBar value={t.progress} color={t.progress === 100 ? "emerald" : t.status === "Blocked" ? "red" : "blue"} />
                       </div>
-                      <span className="text-[10px] font-black text-slate-500 shrink-0">{t.progress}%</span>
-                      <span className="text-[10px] text-slate-400 font-semibold shrink-0 flex items-center gap-0.5"><Calendar size={9} />{t.due_date}</span>
+                      <span className="text-xs font-semibold text-ink-500 shrink-0">{t.progress}%</span>
+                      <span className="text-xs text-ink-400 font-semibold shrink-0 flex items-center gap-0.5"><Calendar size={9} />{t.due_date}</span>
                     </div>
                   </div>
                 ))}
               </div>
-            ) : <p className="text-xs text-slate-400 font-semibold text-center py-6">No tasks assigned yet.</p>}
+            ) : <p className="py-6 text-center text-sm text-ink-500">No tasks assigned yet.</p>}
           </SectionCard>
         )}
 
@@ -636,30 +604,30 @@ const EmployeeView = () => {
             TAB: BUGS
         ══════════════════════════════════════════════════════════════════════ */}
         {tab === "bugs" && (
-          <SectionCard title="Bug Reports" icon={Bug} accent="rose">
+          <SectionCard title="Bug Reports">
             {emp.bugs?.length > 0 ? (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="table">
                   <thead>
-                    <tr className="border-b border-slate-100">
+                    <tr>
                       {["Bug Title", "Project", "Priority", "Status"].map(h => (
-                        <th key={h} className="text-left py-2 px-3 text-[10px] font-black uppercase tracking-wider text-slate-400">{h}</th>
+                        <th key={h} className="whitespace-nowrap">{h}</th>
                       ))}
                     </tr>
                   </thead>
                   <tbody>
                     {emp.bugs.map((b, i) => (
-                      <tr key={i} className="border-b border-slate-50 hover:bg-slate-50 transition">
-                        <td className="py-2.5 px-3 font-bold text-slate-700">{b.title}</td>
-                        <td className="py-2.5 px-3 text-slate-500">{b.project}</td>
-                        <td className="py-2.5 px-3"><Badge className={priorityColor(b.priority)}>{b.priority}</Badge></td>
-                        <td className="py-2.5 px-3"><Badge className={statusColor(b.status)}>{b.status}</Badge></td>
+                      <tr key={i}>
+                        <td className="font-semibold text-ink-800">{b.title}</td>
+                        <td>{b.project}</td>
+                        <td><Badge className={priorityColor(b.priority)}>{b.priority}</Badge></td>
+                        <td><Badge className={statusColor(b.status)}>{b.status}</Badge></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-            ) : <p className="text-xs text-slate-400 font-semibold text-center py-6">No bugs assigned.</p>}
+            ) : <p className="py-6 text-center text-sm text-ink-500">No bugs assigned.</p>}
           </SectionCard>
         )}
 
@@ -669,7 +637,7 @@ const EmployeeView = () => {
         {tab === "documents" && emp.documents && (
           <div className="space-y-5">
             {/* File docs */}
-            <SectionCard title="Uploaded Documents" icon={FileText} accent="teal">
+            <SectionCard title="Uploaded Documents">
               <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2">
                 {[
                   { key: "aadhar",      label: "Aadhar Card"   },
@@ -684,37 +652,37 @@ const EmployeeView = () => {
                     key={key}
                     className={`flex items-center gap-2 border rounded-xl px-3 py-3 ${
                       emp.documents[key]
-                        ? "bg-white border-slate-200 hover:border-teal-300 hover:bg-teal-50/30 cursor-pointer"
-                        : "bg-slate-50 border-slate-100 opacity-40 cursor-not-allowed"
+                        ? "bg-white border-ink-200 hover:border-aqua-300 hover:bg-aqua-50/30 cursor-pointer"
+                        : "bg-ink-50 border-ink-100 opacity-40 cursor-not-allowed"
                     } transition`}
                     onClick={() => emp.documents[key] && window.open(`${BACKEND_URL}/media/${emp.documents[key]}`, "_blank")}
                   >
-                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 ${emp.documents[key] ? "bg-teal-50 border-teal-100" : "bg-slate-100 border-slate-200"}`}>
-                      <FileText size={12} className={emp.documents[key] ? "text-teal-600" : "text-slate-400"} />
+                    <div className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 ${emp.documents[key] ? "bg-aqua-50 border-aqua-100" : "bg-ink-100 border-ink-200"}`}>
+                      <FileText size={12} className={emp.documents[key] ? "text-aqua-600" : "text-ink-400"} />
                     </div>
                     <div>
-                      <p className="text-[10px] font-bold text-slate-600">{label}</p>
-                      <p className={`text-[9px] font-semibold ${emp.documents[key] ? "text-teal-500" : "text-slate-400"}`}>
+                      <p className="text-xs font-bold text-ink-600">{label}</p>
+                      <p className={`text-xs font-semibold ${emp.documents[key] ? "text-aqua-600" : "text-ink-400"}`}>
                         {emp.documents[key] ? "Available" : "Not uploaded"}
                       </p>
                     </div>
-                    {emp.documents[key] && <Download size={10} className="text-slate-300 ml-auto" />}
+                    {emp.documents[key] && <Download size={10} className="text-ink-300 ml-auto" />}
                   </div>
                 ))}
               </div>
             </SectionCard>
 
             {/* ID Numbers */}
-            <SectionCard title="Identity & Compliance Numbers" icon={Hash} accent="violet">
+            <SectionCard title="Identity & Compliance Numbers">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {[
                   { label: "Insurance Number", value: emp.documents.insurance_number },
                   { label: "EPF Member ID",    value: emp.documents.epf_member       },
                   { label: "UAN",              value: emp.documents.uan              },
                 ].map(({ label, value }: any) => (
-                  <div key={label} className="bg-slate-50 border border-slate-100 rounded-xl px-4 py-3">
-                    <p className="text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1">{label}</p>
-                    <p className="text-xs font-black text-slate-800 font-mono">{value ?? <span className="text-slate-300">—</span>}</p>
+                  <div key={label} className="bg-ink-50 border border-ink-100 rounded-xl px-4 py-3">
+                    <p className="text-xs font-medium text-ink-400 mb-1">{label}</p>
+                    <p className="text-xs font-semibold text-ink-800 font-mono">{value ?? <span className="text-ink-300">—</span>}</p>
                   </div>
                 ))}
               </div>
@@ -726,11 +694,11 @@ const EmployeeView = () => {
             TAB: BANK
         ══════════════════════════════════════════════════════════════════════ */}
         {tab === "bank" && (
-          <SectionCard title="Bank Details" icon={Landmark} accent="emerald">
+          <SectionCard title="Bank Details">
             {emp.bank_details?.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {emp.bank_details.map((bank, i) => (
-                  <div key={i} className="bg-gradient-to-br from-slate-800 to-slate-900 rounded-2xl p-5 text-white shadow-lg relative overflow-hidden">
+                  <div key={i} className="surface-hero rounded-2xl p-5 text-white">
                     {/* Decorative circles */}
                     <div className="absolute -top-6 -right-6 w-24 h-24 rounded-full bg-white/5" />
                     <div className="absolute -bottom-4 -left-4 w-16 h-16 rounded-full bg-white/5" />
@@ -738,16 +706,16 @@ const EmployeeView = () => {
                     <div className="relative z-10">
                       <div className="flex items-center justify-between mb-4">
                         <div>
-                          <p className="text-[9px] font-black uppercase tracking-widest text-white/50">Bank</p>
-                          <p className="text-sm font-black text-white">{bank.bank_name}</p>
+                          <p className="text-xs font-medium text-white/50">Bank</p>
+                          <p className="text-sm font-semibold text-white">{bank.bank_name}</p>
                         </div>
                         <div className="w-10 h-10 rounded-xl bg-white/10 border border-white/10 flex items-center justify-center">
                           <CreditCard size={18} className="text-white/80" />
                         </div>
                       </div>
 
-                      <p className="text-[9px] font-black uppercase tracking-widest text-white/40 mb-0.5">Account Number</p>
-                      <p className="text-base font-black font-mono tracking-widest text-white mb-4">
+                      <p className="text-xs font-medium text-white/40 mb-0.5">Account Number</p>
+                      <p className="text-base font-semibold font-mono tracking-widest text-white mb-4">
                         {"•••• ".repeat(Math.floor((bank.account_number?.length ?? 4) / 4 - 1))}
                         {bank.account_number?.slice(-4)}
                       </p>
@@ -760,8 +728,8 @@ const EmployeeView = () => {
                           { label: "Type",     value: bank.account_type        },
                         ].map(({ label, value }: any) => (
                           <div key={label}>
-                            <p className="text-[8px] font-black uppercase tracking-widest text-white/40 mb-0.5">{label}</p>
-                            <p className="text-[11px] font-bold text-white/80 capitalize">{value}</p>
+                            <p className="text-xs font-medium text-white/40 mb-0.5">{label}</p>
+                            <p className="text-xs font-bold text-white/80 capitalize">{value}</p>
                           </div>
                         ))}
                       </div>
@@ -769,12 +737,12 @@ const EmployeeView = () => {
                   </div>
                 ))}
               </div>
-            ) : <p className="text-xs text-slate-400 font-semibold text-center py-6">No bank details added.</p>}
+            ) : <p className="py-6 text-center text-sm text-ink-500">No bank details added.</p>}
           </SectionCard>
         )}
 
       </div>
-    </div>
+    </AppShell>
   );
 };
 

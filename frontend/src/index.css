@@ -3,94 +3,193 @@
 @tailwind utilities;
 
 /* ==========================================================================
-   EmployeeHub design system
-   Brand: blue-600 · Neutrals: slate · Radius: xl/2xl · Font: Inter
+   EmployeeHub design system: "Cobalt & Aqua"
+   Tokens live in tailwind.config.js (brand / aqua / ink).
+   Rules that keep every screen consistent:
+     • Pages render inside <AppShell> and start with <PageHeader>.
+     • Surfaces are .card (white, ink-200 border, radius 2xl).
+     • One primary action per view (.btn-primary); others are .btn-secondary or .btn-ghost.
+     • Status uses .badge-* only; never raw coloured text.
    ========================================================================== */
 
 @layer base {
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "ss01", "cv11";
   }
   body {
-    @apply bg-slate-50 font-sans text-slate-800;
+    @apply bg-ink-50 font-sans text-ink-800;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight;
   }
   ::selection {
-    @apply bg-blue-600/15 text-blue-900;
+    @apply bg-brand-600/15 text-brand-900;
   }
-  /* consistent focus ring for every native form control */
   input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):focus,
   select:focus,
   textarea:focus {
-    @apply outline-none border-blue-500 ring-4 ring-blue-500/10;
+    @apply border-brand-500 outline-none ring-4 ring-brand-500/10;
   }
   input[type="checkbox"],
   input[type="radio"] {
-    @apply accent-blue-600;
+    @apply accent-brand-600;
   }
 }
 
 @layer components {
-  /* ---- Buttons ---- */
+  /* ---- Buttons ---------------------------------------------------------- */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold
-           transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold
+           transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-55;
   }
   .btn-primary {
-    @apply btn bg-blue-600 text-white shadow-sm shadow-blue-600/20 hover:bg-blue-700;
+    @apply btn bg-brand-600 text-white shadow-glow shadow-inner-hl hover:bg-brand-700;
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.10), rgb(255 255 255 / 0));
+  }
+  .btn-accent {
+    @apply btn bg-brand-gradient text-white shadow-glow hover:brightness-110;
   }
   .btn-secondary {
-    @apply btn border border-slate-200 bg-white text-slate-700 hover:border-blue-200 hover:bg-blue-50 hover:text-blue-700;
+    @apply btn border border-ink-200 bg-white text-ink-700 shadow-sm hover:border-brand-200 hover:bg-brand-50 hover:text-brand-700;
   }
   .btn-danger {
     @apply btn bg-red-600 text-white shadow-sm hover:bg-red-700;
   }
   .btn-ghost {
-    @apply btn text-slate-600 hover:bg-slate-100 hover:text-slate-900;
+    @apply btn text-ink-600 hover:bg-ink-100 hover:text-ink-900;
+  }
+  .btn-sm {
+    @apply px-3 py-1.5 text-xs;
+  }
+  .btn-icon {
+    @apply btn p-2 text-ink-500 hover:bg-ink-100 hover:text-ink-900;
   }
 
-  /* ---- Surfaces ---- */
+  /* ---- Surfaces --------------------------------------------------------- */
   .card {
-    @apply rounded-2xl border border-slate-200/80 bg-white shadow-card;
+    @apply rounded-2xl border border-ink-200/80 bg-white shadow-card;
   }
   .card-hover {
-    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-blue-200 hover:shadow-card-hover;
+    @apply card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-card-hover;
+  }
+  .card-header {
+    @apply flex items-center justify-between gap-3 border-b border-ink-100 px-6 py-4;
+  }
+  .card-title {
+    @apply text-base font-semibold text-ink-900;
+  }
+  .card-body {
+    @apply p-6;
+  }
+  /* Signature dark surface: ink with cobalt/aqua glow and a fine grid */
+  .surface-hero {
+    @apply relative overflow-hidden bg-ink-950 text-white;
+    background-image:
+      radial-gradient(900px 420px at 0% 0%, rgb(47 68 242 / 0.45), transparent 60%),
+      radial-gradient(700px 380px at 100% 100%, rgb(14 174 179 / 0.30), transparent 60%),
+      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
+    background-size: auto, auto, 28px 28px, 28px 28px;
+  }
+  /* thin cobalt→aqua line used as the brand signature on top of key cards */
+  .brand-rule {
+    @apply relative;
+  }
+  .brand-rule::before {
+    content: "";
+    @apply absolute inset-x-0 top-0 h-1 rounded-t-2xl bg-brand-gradient;
   }
 
-  /* ---- Forms ---- */
+  /* ---- Forms ------------------------------------------------------------ */
   .form-label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply mb-1.5 block text-xs font-semibold text-ink-600;
   }
   .form-input {
-    @apply w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-800
-           placeholder:text-slate-400 transition;
+    @apply w-full rounded-xl border border-ink-200 bg-white px-3.5 py-2.5 text-sm text-ink-800 shadow-sm shadow-ink-950/[0.02]
+           transition placeholder:text-ink-400 disabled:bg-ink-50 disabled:text-ink-500;
+  }
+  .form-help {
+    @apply mt-1 text-xs text-ink-500;
+  }
+  .form-error {
+    @apply mt-1 text-xs font-medium text-red-600;
   }
 
-  /* ---- Typography ---- */
+  /* ---- Typography ------------------------------------------------------- */
   .page-title {
-    @apply text-2xl font-bold tracking-tight text-slate-900;
+    @apply text-2xl font-bold tracking-tight text-ink-900 md:text-[1.7rem];
   }
   .page-subtitle {
-    @apply mt-1 text-sm text-slate-500;
+    @apply mt-1 text-sm text-ink-500;
   }
   .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-wider text-blue-600;
+    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-aqua-600;
+  }
+  .text-gradient {
+    @apply bg-brand-gradient bg-clip-text text-transparent;
+  }
+  .link {
+    @apply font-semibold text-brand-700 hover:text-brand-800 hover:underline;
   }
 
-  /* ---- Badges ---- */
+  /* ---- Badges ----------------------------------------------------------- */
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold;
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold;
   }
-  .badge-blue { @apply badge bg-blue-50 text-blue-700 ring-1 ring-inset ring-blue-600/15; }
+  .badge-brand { @apply badge bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-600/15; }
+  .badge-blue { @apply badge-brand; }
+  .badge-aqua { @apply badge bg-aqua-50 text-aqua-700 ring-1 ring-inset ring-aqua-600/20; }
   .badge-green { @apply badge bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/15; }
-  .badge-amber { @apply badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/15; }
+  .badge-amber { @apply badge bg-amber-50 text-amber-700 ring-1 ring-inset ring-amber-600/20; }
   .badge-red { @apply badge bg-red-50 text-red-700 ring-1 ring-inset ring-red-600/15; }
-  .badge-slate { @apply badge bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-500/10; }
+  .badge-violet { @apply badge bg-violet-50 text-violet-700 ring-1 ring-inset ring-violet-600/15; }
+  .badge-slate { @apply badge bg-ink-100 text-ink-600 ring-1 ring-inset ring-ink-500/10; }
 
-  /* ---- Brand ---- */
+  /* ---- Tables ----------------------------------------------------------- */
+  .table {
+    @apply w-full text-sm;
+  }
+  .table thead tr {
+    @apply border-b border-ink-200 bg-ink-50/70;
+  }
+  .table th {
+    @apply px-4 py-3 text-left text-[11px] font-bold uppercase tracking-wider text-ink-500;
+  }
+  .table td {
+    @apply border-b border-ink-100 px-4 py-3 text-ink-700;
+  }
+  .table tbody tr:last-child td {
+    @apply border-0;
+  }
+  .table tbody tr {
+    @apply transition-colors hover:bg-brand-50/40;
+  }
+
+  /* ---- Tabs (underline) -------------------------------------------------- */
+  .tab {
+    @apply -mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 border-transparent px-3 py-2.5 text-sm font-medium text-ink-500 transition hover:border-ink-300 hover:text-ink-800;
+  }
+  .tab-active {
+    @apply border-brand-600 text-brand-700 hover:border-brand-600 hover:text-brand-700;
+  }
+
+  /* ---- Segmented control (pill tabs) ------------------------------------ */
+  .segmented {
+    @apply inline-flex items-center gap-1 rounded-xl bg-ink-100 p-1;
+  }
+  .segment {
+    @apply rounded-lg px-3 py-1.5 text-xs font-semibold text-ink-500 transition hover:text-ink-800;
+  }
+  .segment-active {
+    @apply bg-white text-ink-900 shadow-sm;
+  }
+
+  /* legacy helpers still used by the landing page */
   .brand-gradient {
-    background-image: radial-gradient(1200px 600px at 10% -10%, rgb(37 99 235 / 0.35), transparent 60%),
-      radial-gradient(800px 500px at 110% 110%, rgb(6 182 212 / 0.18), transparent 60%);
+    background-image: radial-gradient(1200px 600px at 10% -10%, rgb(47 68 242 / 0.38), transparent 60%),
+      radial-gradient(800px 500px at 110% 110%, rgb(14 174 179 / 0.22), transparent 60%);
   }
   .grid-pattern {
     background-image: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
@@ -99,17 +198,17 @@
   }
 }
 
-/* ---- Scrollbars ---- */
+/* ---- Scrollbars ---------------------------------------------------------- */
 .scrollbar-custom::-webkit-scrollbar { width: 8px; height: 8px; }
-.scrollbar-custom::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 8px; }
-.scrollbar-custom::-webkit-scrollbar-thumb { background-color: #cbd5e1; border-radius: 8px; border: 2px solid #f1f5f9; }
-.scrollbar-custom { scrollbar-width: thin; scrollbar-color: #cbd5e1 #f1f5f9; }
+.scrollbar-custom::-webkit-scrollbar-track { background: #eef0f6; border-radius: 8px; }
+.scrollbar-custom::-webkit-scrollbar-thumb { background-color: #c9cfdc; border-radius: 8px; border: 2px solid #eef0f6; }
+.scrollbar-custom { scrollbar-width: thin; scrollbar-color: #c9cfdc #eef0f6; }
 
 .scrollbar-dark::-webkit-scrollbar { width: 6px; }
-.scrollbar-dark::-webkit-scrollbar-thumb { background-color: #334155; border-radius: 6px; }
-.scrollbar-dark { scrollbar-width: thin; scrollbar-color: #334155 transparent; }
+.scrollbar-dark::-webkit-scrollbar-thumb { background-color: #262b3e; border-radius: 6px; }
+.scrollbar-dark { scrollbar-width: thin; scrollbar-color: #262b3e transparent; }
 
-/* ---- Animations used on the landing page ---- */
+/* ---- Motion -------------------------------------------------------------- */
 .hero-blob { animation: float 10s ease-in-out infinite; }
 .delay-animation { animation-delay: 2s; }
 @keyframes float {
@@ -122,9 +221,31 @@
   100% { transform: scale(0.95); opacity: 0.75; }
 }
 .pulse-ring { animation: pulse-soft 2.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
 
-/* ---- SweetAlert2: match the design system ---- */
-.swal2-popup { border-radius: 1rem !important; font-family: Inter, ui-sans-serif, system-ui, sans-serif !important; }
-.swal2-styled.swal2-confirm { background-color: #2563eb !important; border-radius: 0.75rem !important; }
-.swal2-styled.swal2-cancel { border-radius: 0.75rem !important; }
-.swal2-styled:focus { box-shadow: 0 0 0 4px rgb(37 99 235 / 0.2) !important; }
+/* ---- SweetAlert2: on-brand dialogs ---------------------------------------- */
+.swal2-popup { border-radius: 1.25rem !important; font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif !important; color: #262b3e !important; }
+.swal2-title { color: #171b2b !important; font-size: 1.25rem !important; }
+.swal2-styled.swal2-confirm { background-color: #2f44f2 !important; border-radius: 0.75rem !important; font-weight: 600 !important; }
+.swal2-styled.swal2-cancel { background-color: #eef0f6 !important; color: #3b4157 !important; border-radius: 0.75rem !important; font-weight: 600 !important; }
+.swal2-styled.swal2-deny { border-radius: 0.75rem !important; }
+.swal2-styled:focus { box-shadow: 0 0 0 4px rgb(47 68 242 / 0.2) !important; }
+.swal2-icon.swal2-success [class^="swal2-success-line"] { background-color: #0eaeb3 !important; }
+.swal2-icon.swal2-success .swal2-success-ring { border-color: rgb(14 174 179 / 0.3) !important; }
+
+/* ---- Rich text (issue descriptions, comments) ----------------------------- */
+.rich-text { @apply text-sm leading-relaxed text-ink-700; }
+.rich-text p { @apply my-1.5; }
+.rich-text h3 { @apply mb-1 mt-3 text-base font-semibold text-ink-900; }
+.rich-text ul { @apply my-1.5 list-disc pl-5; }
+.rich-text ol { @apply my-1.5 list-decimal pl-5; }
+.rich-text blockquote { @apply my-2 border-l-4 border-aqua-300 pl-3 text-ink-500; }
+.rich-text pre { @apply my-2 overflow-x-auto rounded-lg bg-ink-900 p-3 font-mono text-xs text-ink-100; }
+.rich-text code { @apply rounded bg-ink-100 px-1 py-0.5 font-mono text-[0.85em] text-brand-700; }
+.rich-text pre code { @apply bg-transparent p-0 text-ink-100; }
+.rich-text strong { @apply font-semibold text-ink-900; }
+.rich-text a { @apply link; }
+.ProseMirror p.is-editor-empty:first-child::before,
+.ProseMirror:empty::before { content: attr(data-placeholder); @apply pointer-events-none float-left h-0 text-ink-400; }

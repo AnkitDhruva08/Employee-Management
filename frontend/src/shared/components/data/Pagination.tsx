@@ -40,18 +40,18 @@ const Pagination = ({
   const btnBase =
     "px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all disabled:opacity-40 disabled:cursor-not-allowed";
   const btnIdle =
-    "bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600";
+    "bg-white border-ink-200 text-ink-600 hover:border-brand-300 hover:text-brand-700";
   const btnActive =
-    "bg-blue-600 border-transparent text-white shadow-sm";
+    "bg-brand-600 border-transparent text-white shadow-sm";
 
   return (
-    <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm select-none mt-3">
+    <div className="bg-white border border-ink-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm select-none mt-3">
       {/* Count label */}
-      <span className="text-xs font-medium text-slate-400">
+      <span className="text-xs font-medium text-ink-400">
         Showing{" "}
-        <span className="text-slate-700 font-bold">{from}</span>–
-        <span className="text-slate-700 font-bold">{Math.min(to, totalItems)}</span>{" "}
-        of <span className="text-slate-700 font-bold">{totalItems}</span>
+        <span className="text-ink-700 font-bold">{from}</span>–
+        <span className="text-ink-700 font-bold">{Math.min(to, totalItems)}</span>{" "}
+        of <span className="text-ink-700 font-bold">{totalItems}</span>
       </span>
 
       {/* Buttons */}
@@ -66,7 +66,7 @@ const Pagination = ({
 
         {getPages().map((p, i) =>
           p === "…" ? (
-            <span key={`ellipsis-${i}`} className="px-2 py-1.5 text-xs text-slate-400 font-bold">
+            <span key={`ellipsis-${i}`} className="px-2 py-1.5 text-xs text-ink-400 font-bold">
               …
             </span>
           ) : (

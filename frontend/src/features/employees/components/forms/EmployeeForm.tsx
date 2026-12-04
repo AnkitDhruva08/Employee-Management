@@ -5,9 +5,10 @@ import EmergencyContactForm from "@/features/employees/components/forms/Emergenc
 import NomineeDetailsForm from "@/features/employees/components/forms/NomineeDetailsForm";
 import BankDetailsForm from "@/features/employees/components/forms/BankDetailsForm";
 import DocumentsUploadForm from "@/features/employees/components/forms/DocumentsUploadForm";
-import { fetchUserProfile, fetchDashboardLink, fetchDashboard } from "@/shared/api";
-import Header from "@/shared/layouts/Header";
-import Sidebar from "@/shared/layouts/Sidebar";
+import { fetchUserProfile } from "@/shared/api";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, PageLoader } from "@/shared/components/ui";
+import { Check } from "lucide-react";
 
 const steps = [
   "Personal Info",
@@ -21,8 +22,6 @@ const EmployeeForm = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(0);
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [quickLinks, setQuickLinks] = useState<any[]>([]);
   const [userProfile, setUserProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
@@ -56,12 +55,6 @@ const EmployeeForm = () => {
 
   const fetchData = async () => {
     try {
-      const links = await fetchDashboardLink(token);
-      setQuickLinks(links.data || links);
-
-      const dashboard = await fetchDashboard(token);
-      setDashboardData(dashboard);
-
       const profileData = await fetchUserProfile(token);
       setUserProfile(profileData.data || profileData);
 
@@ -78,87 +71,60 @@ const EmployeeForm = () => {
   }, [token]);
 
   return (
-     <div className="flex flex-col md:flex-row h-screen bg-gray-100">
-      {/* Sidebar Navigation */}
-      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
+    <AppShell title="Employees">
+      <PageHeader
+        breadcrumbs={[{ label: "Employees", to: "/employee-details" }, { label: "Employee workspace" }]}
+        title="Employee workspace"
+        description={`Step ${currentStep + 1} of ${steps.length}: ${steps[currentStep]}`}
+      />
 
-      {/* Main Container */}
-      <div className="flex-1 overflow-y-auto text-blue-600">
-        <Header className="text-blue-600" title="Employee Workspace" />
-        
-        <div className="w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          
-          {/* Progress Tracker Card */}
-          <div className="bg-white border border-neutral-200 rounded-2xl p-6 mb-6 shadow-sm">
-            <div className="flex items-center justify-between relative w-full max-w-3xl mx-auto">
-              
-              {steps.map((label, index) => {
-                const isActive = index === currentStep;
-                const isCompleted = index < currentStep;
-
-                return (
-                  <div key={index} className="flex flex-col items-center relative z-10 flex-1">
-                    {/* Circle Node */}
-                    <div
-                      className={`w-9 h-9 flex items-center justify-center rounded-xl text-xs font-bold transition-all duration-300 shadow-sm ${
-                        isActive
-                          ? "bg-blue-600 text-white ring-4 ring-blue-50"
-                          : isCompleted
-                          ? "bg-emerald-500 text-white"
-                          : "bg-white border border-neutral-200 text-neutral-400"
-                      }`}
-                    >
-                      {isCompleted ? "✓" : index + 1}
+      <div className="mx-auto max-w-5xl">
+        {/* Progress tracker */}
+        <div className="card mb-6 p-6">
+          <ol className="mx-auto flex w-full max-w-3xl items-start">
+            {steps.map((label, index) => {
+              const isActive = index === currentStep;
+              const isCompleted = index < currentStep;
+              return (
+                <li key={label} className="relative flex flex-1 flex-col items-center">
+                  {index < steps.length - 1 && (
+                    <div className="absolute left-1/2 right-[-50%] top-[18px] h-0.5 bg-ink-200">
+                      <div className="h-full bg-aqua-500 transition-all duration-500" style={{ width: isCompleted ? "100%" : "0%" }} />
                     </div>
-
-                    {/* Meta Label */}
-                    <span
-                      className={`mt-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors duration-200 ${
-                        isActive ? "text-blue-600" : "text-neutral-400"
-                      }`}
-                    >
-                      {label}
-                    </span>
-
-                    {/* Connecting Track Line */}
-                    {index < steps.length - 1 && (
-                      <div className="absolute left-[50%] right-[-50%] top-4.5 h-[2px] bg-neutral-100 -z-10 pointer-events-none">
-                        <div
-                          className="h-full bg-blue-600 transition-all duration-500"
-                          style={{ width: currentStep > index ? "100%" : "0%" }}
-                        />
-                      </div>
-                    )}
+                  )}
+                  <div
+                    className={`relative z-10 flex h-9 w-9 items-center justify-center rounded-full text-xs font-bold transition-all duration-300 ${
+                      isActive
+                        ? "bg-brand-600 text-white ring-4 ring-brand-100"
+                        : isCompleted
+                        ? "bg-aqua-500 text-white"
+                        : "border border-ink-200 bg-white text-ink-500"
+                    }`}
+                  >
+                    {isCompleted ? <Check size={16} /> : index + 1}
                   </div>
-                );
-              })}
-              
-            </div>
-          </div>
-
-          {/* Form Content Mount View */}
-          <div className="transition-all duration-300">
-            {loading ? (
-              <div className="bg-white border border-neutral-200 rounded-2xl p-16 flex flex-col items-center justify-center shadow-sm">
-                <div className="w-9 h-9 rounded-full border-2 border-neutral-200 border-t-blue-600 animate-spin" />
-                <p className="mt-3 text-xs font-bold text-neutral-400 uppercase tracking-widest">Initialising Step View...</p>
-              </div>
-            ) : error ? (
-              <div className="bg-white border border-red-100 rounded-2xl p-12 text-center shadow-sm">
-                <div className="w-10 h-10 bg-red-50 text-red-500 rounded-full flex items-center justify-center mx-auto mb-3 font-bold">!</div>
-                <p className="text-sm font-semibold text-neutral-700">{error}</p>
-              </div>
-            ) : (
-              <div className="">
-                {renderStep()}
-              </div>
-            )}
-          </div>
-
+                  <span className={`mt-2.5 text-center text-xs font-semibold ${isActive ? "text-brand-700" : "text-ink-500"}`}>{label}</span>
+                </li>
+              );
+            })}
+          </ol>
         </div>
+
+        {loading ? (
+          <div className="card">
+            <PageLoader label="Loading…" />
+          </div>
+        ) : error ? (
+          <div className="card p-12 text-center">
+            <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full bg-red-50 font-bold text-red-600">!</div>
+            <p className="text-sm font-semibold text-ink-700">{error}</p>
+          </div>
+        ) : (
+          renderStep()
+        )}
       </div>
-    </div>
+    </AppShell>
   );
-}
+};
 
 export default EmployeeForm;

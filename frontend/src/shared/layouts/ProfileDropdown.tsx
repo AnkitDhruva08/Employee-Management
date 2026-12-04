@@ -18,7 +18,7 @@ export default function ProfileDropdown() {
   const toggleDropdown = () => setOpen(!open);
 
   return (
-    <div className="relative flex justify-center items-center h-screen bg-gradient-to-r from-blue-500 to-cyan-400">
+    <div className="relative flex justify-center items-center h-screen bg-gradient-to-r from-brand-500 to-aqua-400">
       <div className="relative">
         <button
           onClick={toggleDropdown}
@@ -29,7 +29,7 @@ export default function ProfileDropdown() {
             alt="profile"
             className="w-10 h-10 rounded-full"
           />
-          <ChevronDown className="w-5 h-5 text-gray-600" />
+          <ChevronDown className="w-5 h-5 text-ink-600" />
         </button>
 
         {open && (
@@ -42,11 +42,11 @@ export default function ProfileDropdown() {
               />
               <div>
                 <p className="text-sm font-medium">Godzilla D. White</p>
-                <p className="text-xs text-gray-500">supportingtext@gmail.com</p>
+                <p className="text-xs text-ink-500">supportingtext@gmail.com</p>
               </div>
             </div>
 
-            <div className="divide-y divide-gray-100 text-sm">
+            <div className="divide-y divide-ink-100 text-sm">
               <div className="space-y-1 pb-3">
                 <DropdownItem icon={<User />} label="View Profile" shortcut="⌘ P" />
                 <DropdownItem icon={<Settings />} label="Settings" shortcut="⌘ G" active />
@@ -79,14 +79,14 @@ function DropdownItem({ icon, label, shortcut, active }: any) {
   return (
     <div
       className={`flex items-center justify-between px-3 py-2 rounded-lg cursor-pointer ${
-        active ? "bg-indigo-100 text-indigo-700" : "hover:bg-gray-100"
+        active ? "bg-brand-100 text-brand-700" : "hover:bg-ink-100"
       }`}
     >
       <div className="flex items-center space-x-2">
-        <span className="text-gray-600">{icon}</span>
+        <span className="text-ink-600">{icon}</span>
         <span>{label}</span>
       </div>
-      <span className="text-xs text-gray-400">{shortcut}</span>
+      <span className="text-xs text-ink-400">{shortcut}</span>
     </div>
   );
 }

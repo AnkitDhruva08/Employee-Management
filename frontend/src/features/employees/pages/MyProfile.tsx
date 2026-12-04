@@ -1,12 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams, Link } from "react-router-dom";
-import {
-  fetchUserProfile,
-  fetchDashboardLink,
-  fetchDashboard,
-} from "@/shared/api";
-import Header from "@/shared/layouts/Header";
-import Sidebar from "@/shared/layouts/Sidebar";
+import { fetchUserProfile } from "@/shared/api";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, Card, Tabs, PageLoader } from "@/shared/components/ui";
 import UploadImageModal from "@/shared/components/files/UploadProfileImage";
 import {
   MapPin,
@@ -19,7 +15,6 @@ import {
   Phone,
   Mail,
 } from "lucide-react";
-import CompanyLogo from "@/shared/components/brand/CompanyLogo";
 
 import { BACKEND_URL } from "@/config";
 
@@ -28,8 +23,7 @@ export default function UserProfilePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<any>(null);
   const [showImageModal, setShowImageModal] = useState(false);
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [quickLinks, setQuickLinks] = useState<any[]>([]);
+  const [tab, setTab] = useState<"overview" | "work" | "contacts">("overview");
   const [roleName, setRoleName] = useState("");
   const token = localStorage.getItem("token");
   const roleId = parseInt(localStorage.getItem("role_id"));
@@ -52,19 +46,7 @@ export default function UserProfilePage() {
     return `${baseUrl}${imagePath}`;
   };
 
-  const fetchInitialData = async () => {
-    try {
-      const links = await fetchDashboardLink(token);
-      setQuickLinks(links.data || links);
-      const empDashboard = await fetchDashboard(token);
-      setDashboardData(empDashboard);
-    } catch (err) {
-      console.error("Error fetching dashboard/links:", err);
-    }
-  };
-
   useEffect(() => {
-    fetchInitialData();
     const fetchData = async () => {
       try {
         const profileData = await fetchUserProfile(token);
@@ -152,386 +134,186 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50">
-        <div className="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-indigo-600"></div>
-        <p className="ml-5 text-2xl font-semibold text-gray-800">
-          Loading your profile, just a moment...
-        </p>
-      </div>
+      <AppShell title="Profile">
+        <PageLoader label="Loading your profile…" />
+      </AppShell>
     );
   }
 
   if (error || !userProfile) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-red-50">
-        <div className="text-center p-10 bg-white border border-red-400 text-red-700 rounded-xl shadow-2xl animate-fade-in">
-          <p className="text-3xl font-bold mb-4">Oops! Something went wrong.</p>
-          <p className="text-xl mb-6">{error}</p>
-          <button
-            onClick={() => navigate("/login")}
-            className="mt-6 px-8 py-4 bg-red-600 text-white font-semibold rounded-full hover:bg-red-700 transition-all duration-300 transform hover:scale-105 shadow-lg"
-          >
-            Go to Login
+      <AppShell title="Profile">
+        <div className="card mx-auto max-w-md p-10 text-center">
+          <p className="text-lg font-semibold text-ink-900">Something went wrong</p>
+          <p className="mt-1 text-sm text-ink-500">{error}</p>
+          <button onClick={() => navigate("/login")} className="btn-primary mt-6">
+            Go to login
           </button>
         </div>
-      </div>
+      </AppShell>
     );
   }
 
   const { employee, emergency_contacts } = userProfile;
+  const showEmployee = !isCompany && roleId;
+
+  const Item = ({ label, children }: { label: string; children: React.ReactNode }) => (
+    <div>
+      <dt className="text-xs font-medium text-ink-500">{label}</dt>
+      <dd className="mt-1 break-words text-sm font-semibold text-ink-800">{children}</dd>
+    </div>
+  );
+  const link = (href: string, text: string) => (
+    <a href={href} className="link">{text}</a>
+  );
+
+  const tabs: { id: "overview" | "work" | "contacts"; label: string }[] = [
+    { id: "overview", label: "Overview" },
+    { id: "work", label: isCompany ? "Company" : "Work" },
+    ...(showEmployee ? [{ id: "contacts" as const, label: "Emergency contacts" }] : []),
+  ];
 
   return (
-    <div className="flex min-h-screen bg-gray-50 font-sans">
-      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
+    <AppShell title={isCompany ? "Company profile" : "My profile"}>
+      <PageHeader
+        eyebrow="Account"
+        title={isCompany ? "Company profile" : "My profile"}
+        description="Your account details and contact information."
+        actions={
+          showEmployee ? (
+            <Link to={`/employee-form/${employee?.id}`} className="btn-primary">
+              <Edit size={15} /> Update profile
+            </Link>
+          ) : undefined
+        }
+      />
 
-      <main className="flex-1 flex flex-col overflow-hidden">
-        <Header title={isCompany ? "Company Profile" : "Employee Profile"} />
-
-        <div className="flex-1 overflow-y-auto p-6 md:p-8 lg:p-10 bg-gradient-to-br from-gray-50 to-indigo-50">
-          <div className="max-w-6xl mx-auto">
-            <div className="bg-white shadow-2xl rounded-3xl p-8 mb-8 transform transition-all duration-500 hover:scale-[1.005] border border-gray-100 animate-fade-in-up">
-              <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-8 pb-6 border-b border-gray-200">
-                <div>
-                  <h1 className="text-4xl font-extrabold text-gray-900 leading-tight">
-                    {profileName}
-                  </h1>
-                  <p className="text-indigo-700 font-semibold text-xl mt-2">
-                    {profileRole}
-                  </p>
-                  {contactNumber && (
-                    <p className="text-md text-gray-700 mt-2 flex items-center">
-                      <Phone size={18} className="mr-2 text-indigo-500" />{" "}
-                      {contactNumber}
-                    </p>
-                  )}
-                  {primaryEmail && (
-                    <p className="text-md text-gray-700 flex items-center">
-                      <Mail size={18} className="mr-2 text-indigo-500" />{" "}
-                      {primaryEmail}
-                    </p>
-                  )}
+      <div className="space-y-6">
+        {/* Profile header card */}
+        <div className="card overflow-hidden">
+          <div className="flex flex-col items-start gap-5 p-6 sm:flex-row sm:items-center">
+            <div
+              onClick={handleProfileImageClick}
+              className={`group relative h-24 w-24 shrink-0 cursor-pointer overflow-hidden ring-4 ring-white shadow-card ${isCompany ? "rounded-2xl" : "rounded-full"}`}
+            >
+              {displayImageUrl ? (
+                <img src={displayImageUrl} alt={isCompany ? "Company Logo" : "Profile"} className="h-full w-full object-cover" />
+              ) : (
+                <div className="flex h-full w-full items-center justify-center bg-brand-gradient text-3xl font-bold text-white">
+                  {firstLetter}
                 </div>
-
-                <div className="flex flex-wrap justify-end gap-4 mt-4 sm:mt-0">
-                  {!isCompany && roleId && (
-                    <Link
-                      to={`/employee-form/${employee?.id}`}
-                      className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-purple-700 hover:to-indigo-800 text-white px-6 py-3 rounded-full text-base font-medium shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl"
-                    >
-                      <Edit size={20} /> Update Profile
-                    </Link>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                <div className="space-y-8">
-                  <div className="flex justify-center lg:justify-start">
-                    <div
-                      onClick={handleProfileImageClick}
-                      className={`relative group cursor-pointer ${
-                        isCompany ? "rounded-xl" : "rounded-full"
-                      } overflow-hidden w-52 h-52 border-4 border-white shadow-xl transition-transform duration-300 transform hover:scale-105`}
-                    >
-                      {displayImageUrl ? (
-                        <img
-                          src={displayImageUrl}
-                          alt={isCompany ? "Company Logo" : "Profile"}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div
-                          className={`w-full h-full bg-indigo-600 text-white flex items-center justify-center text-6xl font-bold`}
-                        >
-                          {firstLetter}
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-black bg-opacity-50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                        <Camera size={48} className="text-white" />
-                        <span className="ml-3 text-white text-lg font-semibold">
-                          {isCompany ? "Update Logo" : "Update Picture"}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {!isCompany && roleId && (
-                    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-300 animate-fade-in-up delay-100">
-                      <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                        <span className="text-red-500 mr-3">📞</span> Emergency
-                        Contacts
-                      </h3>
-                      <div className="space-y-4 text-base text-gray-700">
-                        {emergency_contacts?.length > 0 ? (
-                          emergency_contacts.map((c, i) => (
-                            <div
-                              key={i}
-                              className="pb-3 last:pb-0 border-b last:border-b-0 border-gray-100"
-                            >
-                              <p className="font-semibold text-gray-900">
-                                {c.emergency_name}
-                              </p>
-                              <p className="text-gray-600">
-                                {c.emergency_relation}
-                              </p>
-                              <p className="text-blue-600 hover:underline cursor-pointer">
-                                {c.emergency_contact}
-                              </p>
-                            </div>
-                          ))
-                        ) : (
-                          <p className="text-gray-400 italic">
-                            No emergency contacts listed.
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Work Details */}
-                  {!isCompany && roleId && employee && (
-                    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-300 animate-fade-in-up delay-200">
-                      <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                        <span className="text-green-500 mr-3">🏢</span> Work
-                        Details
-                      </h3>
-                      <div className="text-base text-gray-700 space-y-3">
-                        <p>
-                          <strong>Designation:</strong>{" "}
-                          {employee.designation || "N/A"}
-                        </p>
-                        <p>
-                          <strong>Role:</strong> {employee.role_name || "N/A"}
-                        </p>
-                        <p>
-                          <strong>Reporting To:</strong>{" "}
-                          {employee.reporting_to || "N/A"}
-                        </p>
-                        <p>
-                          <strong>Joined:</strong>{" "}
-                          {employee.date_of_joining || "N/A"}
-                        </p>
-                        <p>
-                          <strong>Probation Ends:</strong>{" "}
-                          {employee.probation_end || "N/A"}
-                        </p>
-                        {employee.date_of_leaving && (
-                          <p>
-                            <strong>Left:</strong> {employee.date_of_leaving}
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  )}
-
-                  {isCompany && (
-                    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-300 animate-fade-in-up delay-300">
-                      <h3 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                        <span className="text-blue-500 mr-3">📊</span> Company
-                        Specifics
-                      </h3>
-                      <div className="text-base text-gray-700 space-y-3">
-                        <p>
-                          <strong>Team Size:</strong>{" "}
-                          {userProfile?.team_size || "N/A"}
-                        </p>
-                        <div className="pt-4 border-t border-gray-100">
-                          <h4 className="text-lg font-semibold text-gray-800 mb-3">
-                            Company Address
-                          </h4>
-                          <div className="space-y-2">
-                            <p className="flex items-center">
-                              <MapPin className="h-5 w-5 text-gray-600 mr-2 flex-shrink-0" />
-                              <strong className="text-gray-900 mr-1">
-                                Street:
-                              </strong>
-                              <span className="break-words">
-                                {userProfile?.street_address || "N/A"}
-                              </span>
-                            </p>
-
-                            <p className="flex items-center">
-                              <Building className="h-5 w-5 text-gray-600 mr-2 flex-shrink-0" />
-                              <strong className="text-gray-900 mr-1">
-                                City:
-                              </strong>
-                              <span className="break-words">
-                                {userProfile?.city || "N/A"}
-                              </span>
-                            </p>
-
-                            <p className="flex items-center">
-                              <Globe className="h-5 w-5 text-gray-600 mr-2 flex-shrink-0" />
-                              <strong className="text-gray-900 mr-1">
-                                State/Province:
-                              </strong>
-                              <span className="break-words">
-                                {userProfile?.state_province || "N/A"}
-                              </span>
-                            </p>
-
-                            <p className="flex items-center">
-                              <Hash className="h-5 w-5 text-gray-600 mr-2 flex-shrink-0" />
-                              <strong className="text-gray-900 mr-1">
-                                Zip Code:
-                              </strong>
-                              <span className="break-words">
-                                {userProfile?.zip_code || "N/A"}
-                              </span>
-                            </p>
-
-                            <p className="flex items-center">
-                              <Flag className="h-5 w-5 text-gray-600 mr-2 flex-shrink-0" />
-                              <strong className="text-gray-900 mr-1">
-                                Country:
-                              </strong>
-                              <span className="break-words">
-                                {userProfile?.country || "N/A"}
-                              </span>
-                            </p>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="lg:col-span-2 space-y-8">
-                  <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-100 hover:shadow-lg transition-shadow duration-300 animate-fade-in-up delay-400">
-                    <h2 className="text-xl font-bold text-gray-800 mb-4 flex items-center">
-                      <span className="text-orange-500 mr-3">ℹ️</span> About
-                    </h2>
-
-                    <div className="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200 mb-4">
-                      <h4 className="text-lg font-semibold text-gray-800 mb-3 border-b border-gray-300 pb-2">
-                        Contact Information
-                      </h4>
-                      <div className="space-y-2 text-base text-gray-700">
-                        {!isCompany && employee?.contact_number && (
-                          <p>
-                            <strong>Phone:</strong>{" "}
-                            <a
-                              href={`tel:${employee.contact_number}`}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {employee.contact_number}
-                            </a>
-                          </p>
-                        )}
-                        {!isCompany && employee?.company_email && (
-                          <p>
-                            <strong>Company Email:</strong>{" "}
-                            <a
-                              href={`mailto:${employee.company_email}`}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {employee.company_email}
-                            </a>
-                          </p>
-                        )}
-                        {!isCompany && employee?.personal_email && (
-                          <p>
-                            <strong>Personal Email:</strong>{" "}
-                            <a
-                              href={`mailto:${employee.personal_email}`}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {employee.personal_email}
-                            </a>
-                          </p>
-                        )}
-                        {isCompany && userProfile?.contact_number && (
-                          <p>
-                            <strong>Phone:</strong>{" "}
-                            <a
-                              href={`tel:${userProfile.contact_number}`}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {userProfile.contact_number}
-                            </a>
-                          </p>
-                        )}
-                        {isCompany && userProfile?.email && (
-                          <p>
-                            <strong>Company Email:</strong>{" "}
-                            <a
-                              href={`mailto:${userProfile.email}`}
-                              className="text-blue-600 hover:underline"
-                            >
-                              {userProfile.email}
-                            </a>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-
-                    {!isCompany && roleId && (
-                      <div className="bg-gray-50 p-4 rounded-xl shadow-sm border border-gray-200 mb-4">
-                        <h4 className="text-lg font-semibold text-gray-800 mb-3 border-b border-gray-300 pb-2">
-                          Basic Information
-                        </h4>
-                        <div className="space-y-2 text-base text-gray-700">
-                          {employee?.gender && (
-                            <p>
-                              <strong>Gender:</strong> {employee.gender}
-                            </p>
-                          )}
-                          {employee?.date_of_birth && (
-                            <p>
-                              <strong>DOB:</strong> {employee.date_of_birth}
-                            </p>
-                          )}
-                          {employee?.marital_status && (
-                            <p>
-                              <strong>Marital Status:</strong>{" "}
-                              {employee.marital_status}
-                            </p>
-                          )}
-                          {employee?.nationality && (
-                            <p>
-                              <strong>Nationality:</strong>{" "}
-                              {employee.nationality}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-4 pt-6 border-t border-gray-200">
-                    <button className="flex items-center gap-2 bg-gray-200 hover:bg-gray-300 text-gray-700 px-5 py-2.5 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105">
-                      📩 Message
-                    </button>
-                    <button className="flex items-center gap-2 bg-blue-500 hover:bg-blue-600 text-white px-5 py-2.5 rounded-full text-base font-medium shadow-sm transition-all duration-200 transform hover:scale-105">
-                      📇 Add Contact
-                    </button>
-                    <button className="flex items-center gap-2 text-red-500 text-base hover:underline hover:text-red-700 transition-colors duration-200">
-                      🚫 Report
-                    </button>
-                  </div>
-                </div>
+              )}
+              <div className="absolute inset-0 flex items-center justify-center bg-ink-950/50 opacity-0 transition-opacity group-hover:opacity-100">
+                <Camera size={22} className="text-white" />
               </div>
             </div>
+            <div className="min-w-0 flex-1">
+              <h3 className="text-xl font-bold tracking-tight text-ink-900">{profileName}</h3>
+              {profileRole && <p className="mt-0.5 text-sm font-semibold text-brand-700">{profileRole}</p>}
+              <div className="mt-2.5 flex flex-wrap gap-2 text-xs font-medium text-ink-600">
+                {contactNumber && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-1"><Phone size={12} />{contactNumber}</span>
+                )}
+                {primaryEmail && (
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-ink-100 px-2.5 py-1"><Mail size={12} />{primaryEmail}</span>
+                )}
+              </div>
+            </div>
+            <button type="button" onClick={handleProfileImageClick} className="btn-secondary btn-sm">
+              <Camera size={14} /> {isCompany ? "Update logo" : "Update picture"}
+            </button>
+          </div>
+          <div className="border-t border-ink-100 px-3">
+            <Tabs items={tabs} value={tab} onChange={(t) => setTab(t as typeof tab)} className="border-b-0" />
           </div>
         </div>
 
-        {showImageModal && (
-          <UploadImageModal
-            isOpen={showImageModal}
-            onClose={() => setShowImageModal(false)}
-            onUploadSuccess={async () => {
-              setShowImageModal(false);
-              try {
-                const profileData = await fetchUserProfile(token);
-                setUserProfile(profileData.data || profileData);
-              } catch (err) {
-                setError("Failed to re-fetch profile after image upload.");
-              }
-            }}
-            uploadFor={isCompany ? "company" : "employee"}
-          />
+        {tab === "overview" && (
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Card title="Contact information">
+              <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                {!isCompany && employee?.contact_number && <Item label="Phone">{link(`tel:${employee.contact_number}`, employee.contact_number)}</Item>}
+                {!isCompany && employee?.company_email && <Item label="Company email">{link(`mailto:${employee.company_email}`, employee.company_email)}</Item>}
+                {!isCompany && employee?.personal_email && <Item label="Personal email">{link(`mailto:${employee.personal_email}`, employee.personal_email)}</Item>}
+                {isCompany && userProfile?.contact_number && <Item label="Phone">{link(`tel:${userProfile.contact_number}`, userProfile.contact_number)}</Item>}
+                {isCompany && userProfile?.email && <Item label="Company email">{link(`mailto:${userProfile.email}`, userProfile.email)}</Item>}
+              </dl>
+            </Card>
+
+            {showEmployee && (
+              <Card title="Basic information">
+                <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  {employee?.gender && <Item label="Gender">{employee.gender}</Item>}
+                  {employee?.date_of_birth && <Item label="Date of birth">{employee.date_of_birth}</Item>}
+                  {employee?.marital_status && <Item label="Marital status">{employee.marital_status}</Item>}
+                  {employee?.nationality && <Item label="Nationality">{employee.nationality}</Item>}
+                </dl>
+              </Card>
+            )}
+          </div>
         )}
-      </main>
-    </div>
+
+        {tab === "work" && showEmployee && employee && (
+          <Card title="Work details">
+            <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <Item label="Designation">{employee.designation || "N/A"}</Item>
+              <Item label="Role">{employee.role_name || "N/A"}</Item>
+              <Item label="Reporting to">{employee.reporting_to || "N/A"}</Item>
+              <Item label="Joined">{employee.date_of_joining || "N/A"}</Item>
+              <Item label="Probation ends">{employee.probation_end || "N/A"}</Item>
+              {employee.date_of_leaving && <Item label="Left">{employee.date_of_leaving}</Item>}
+            </dl>
+          </Card>
+        )}
+
+        {tab === "work" && isCompany && (
+          <Card title="Company details">
+            <dl className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <Item label="Team size">{userProfile?.team_size || "N/A"}</Item>
+              <Item label="Street">{userProfile?.street_address || "N/A"}</Item>
+              <Item label="City">{userProfile?.city || "N/A"}</Item>
+              <Item label="State / Province">{userProfile?.state_province || "N/A"}</Item>
+              <Item label="Zip code">{userProfile?.zip_code || "N/A"}</Item>
+              <Item label="Country">{userProfile?.country || "N/A"}</Item>
+            </dl>
+          </Card>
+        )}
+
+        {tab === "contacts" && showEmployee && (
+          <Card title="Emergency contacts">
+            {emergency_contacts?.length > 0 ? (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {emergency_contacts.map((c, i) => (
+                  <div key={i} className="rounded-xl border border-ink-100 bg-ink-50 p-4">
+                    <p className="text-sm font-semibold text-ink-900">{c.emergency_name}</p>
+                    <p className="text-xs text-ink-500">{c.emergency_relation}</p>
+                    <p className="mt-2 flex items-center gap-1.5 text-sm font-medium text-brand-700"><Phone size={13} />{c.emergency_contact}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-ink-500">No emergency contacts listed.</p>
+            )}
+          </Card>
+        )}
+      </div>
+
+      {showImageModal && (
+        <UploadImageModal
+          isOpen={showImageModal}
+          onClose={() => setShowImageModal(false)}
+          onUploadSuccess={async () => {
+            setShowImageModal(false);
+            try {
+              const profileData = await fetchUserProfile(token);
+              setUserProfile(profileData.data || profileData);
+            } catch (err) {
+              setError("Failed to re-fetch profile after image upload.");
+            }
+          }}
+          uploadFor={isCompany ? "company" : "employee"}
+        />
+      )}
+    </AppShell>
   );
 }

@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { toast } from "@/shared/components/feedback/Toast";
-import Header from "@/shared/layouts/Header";
+import { Card, Field, PageLoader } from "@/shared/components/ui";
 import { fetchRoles, fetchReportingEmployees } from "@/shared/api";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
-import { User, Mail, Calendar, Phone, Briefcase, Users, Star, ArrowRight, ArrowLeft } from "lucide-react";
+import { ArrowRight, ArrowLeft } from "lucide-react";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 
@@ -254,34 +254,23 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] bg-neutral-50">
-        <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-blue-600 animate-spin" />
-        <p className="mt-3 text-xs font-bold text-neutral-400 uppercase tracking-wider">Loading Record Data...</p>
+      <div className="card">
+        <PageLoader label="Loading record data…" />
       </div>
     );
   }
 
   return (
-    <div className="w-full  mx-auto bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
-      
-      {/* Header Context */}
-      <div className="text-center mb-10">
-        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
-          EH
-        </div>
-        <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
-          {headerContent}
-        </h2>
-        <p className="text-neutral-400 text-xs mt-1">
-          Complete individual metrics and baseline architectural assignments
-        </p>
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold text-ink-900">{headerContent}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">Complete the employee's personal and job information.</p>
       </div>
 
-      <div className="space-y-10">
+      <div className="space-y-6">
         {/* ── Personal Information Section ── */}
-        <div>
-          <SectionTitle title="Personal Information" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mt-5">
+        <Card title="Personal information">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
             <LightInput
               label="First Name"
               name="first_name"
@@ -289,7 +278,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               required={true}
-              icon={<User className="w-3.5 h-3.5" />}
             />
             <LightInput
               label="Middle Name"
@@ -297,7 +285,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               value={formData.middle_name}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              icon={<User className="w-3.5 h-3.5" />}
             />
             <LightInput
               label="Last Name"
@@ -306,15 +293,10 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               required={true}
-              icon={<User className="w-3.5 h-3.5" />}
             />
             
             {/* Standardized Phone Module Container */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <Phone className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Contact Number <span className="text-red-500">*</span></span>
-              </label>
+            <Field label="Contact number" required>
               <PhoneInput
                 country={"in"}
                 value={formData.contact_number}
@@ -323,21 +305,21 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
                 inputStyle={{
                   width: "100%",
                   backgroundColor: "#ffffff",
-                  border: "1px solid #e5e5e5",
+                  border: "1px solid #e1e5ef",
                   borderRadius: "0.75rem",
-                  color: "#404040",
+                  color: "#3b4157",
                   fontSize: "0.875rem",
                   padding: "10px 12px 10px 48px",
                   height: "auto",
                 }}
                 buttonStyle={{
                   backgroundColor: "#ffffff",
-                  border: "1px solid #e5e5e5",
-                  borderRight: "1px solid #e5e5e5",
+                  border: "1px solid #e1e5ef",
+                  borderRight: "1px solid #e1e5ef",
                   borderRadius: "0.75rem 0 0 0.75rem",
                 }}
               />
-            </div>
+            </Field>
 
             <LightInput
               label="Company Email"
@@ -348,7 +330,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onKeyDown={handleKeyDown}
               disabled={isRestricted}
               required={true}
-              icon={<Mail className="w-3.5 h-3.5" />}
               placeholder="name@company.com"
             />
             <LightInput
@@ -358,7 +339,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               value={formData.personal_email}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              icon={<Mail className="w-3.5 h-3.5" />}
               placeholder="name@example.com"
             />
             <LightInput
@@ -369,7 +349,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               required={true}
-              icon={<Calendar className="w-3.5 h-3.5" />}
             />
             <LightSelect
               label="Gender"
@@ -378,15 +357,13 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               options={["Male", "Female", "Other"]}
               required={true}
-              icon={<User className="w-3.5 h-3.5" />}
             />
           </div>
-        </div>
+        </Card>
 
         {/* ── Job Information Section ── */}
-        <div>
-          <SectionTitle title="Job Information" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mt-5">
+        <Card title="Job information">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
             <LightSelect
               label="Job Role"
               name="job_role"
@@ -403,7 +380,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               disabled={isRestricted}
               required={true}
               emptyMessage="No roles initialized"
-              icon={<Star className="w-3.5 h-3.5" />}
             />
             <LightInput
               label="Designation"
@@ -412,7 +388,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               disabled={isRestricted}
-              icon={<Briefcase className="w-3.5 h-3.5" />}
               placeholder="Senior Engineer"
             />
             <LightInput
@@ -423,7 +398,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               onChange={handleChange}
               onKeyDown={handleKeyDown}
               required={true}
-              icon={<Calendar className="w-3.5 h-3.5" />}
             />
             <LightInput
               type="date"
@@ -432,7 +406,6 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
               value={formData.probation_end}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              icon={<Calendar className="w-3.5 h-3.5" />}
             />
             <LightSelect
               label="Reporting To"
@@ -449,30 +422,21 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
                 }
               disabled={isRestricted}
               emptyMessage="No reporting employees active"
-              icon={<Users className="w-3.5 h-3.5" />}
             />
           </div>
-        </div>
+        </Card>
 
         {/* ── Action Footers ── */}
-        <div className="flex justify-between items-center pt-6 border-t border-neutral-100 mt-4">
+        <div className="flex items-center justify-between">
           {onPrev ? (
-            <button
-              type="button"
-              onClick={onPrev}
-              className="px-5 py-2.5 bg-white text-neutral-500 border border-neutral-200 rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-neutral-50 hover:text-neutral-700 transition flex items-center gap-2"
-            >
-              <ArrowLeft className="w-4 h-4" /> Previous
+            <button type="button" onClick={onPrev} className="btn-secondary">
+              <ArrowLeft className="h-4 w-4" /> Previous
             </button>
           ) : (
             <div />
           )}
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="px-7 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-blue-700 transition shadow-sm flex items-center gap-2"
-          >
-            {buttonText} <ArrowRight className="w-4 h-4" />
+          <button type="button" onClick={handleSubmit} className="btn-primary">
+            {buttonText} <ArrowRight className="h-4 w-4" />
           </button>
         </div>
       </div>
@@ -480,33 +444,8 @@ const PersonalInfoForm = ({ onNext, onPrev }: any) => {
   );
 }
 
-{/* ── Component Elements Shared Modules ── */}
-const SectionTitle = ({ title }: any) => (
-  <div className="flex items-center gap-3">
-    <h3 className="text-sm font-bold text-neutral-800 uppercase tracking-wider">
-      {title}
-    </h3>
-    <div className="flex-1 h-px bg-neutral-100" />
-  </div>
-);
-
-const LightInput = ({
-  label,
-  name,
-  value,
-  onChange,
-  onKeyDown,
-  type = "text",
-  disabled = false,
-  required = false,
-  icon,
-  placeholder,
-}: any) => (
-  <div>
-    <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-      {icon && <span className="text-neutral-400">{icon}</span>}
-      <span>{label} {required && <span className="text-red-500">*</span>}</span>
-    </label>
+const LightInput = ({ label, name, value, onChange, onKeyDown, type = "text", disabled = false, required = false, placeholder }: any) => (
+  <Field label={label} required={required}>
     <input
       type={type}
       name={name}
@@ -515,34 +454,14 @@ const LightInput = ({
       onKeyDown={onKeyDown}
       disabled={disabled}
       placeholder={placeholder || ""}
-      className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition disabled:opacity-60 disabled:cursor-not-allowed"
+      className="form-input"
     />
-  </div>
+  </Field>
 );
 
-const LightSelect = ({
-  label,
-  name,
-  value,
-  onChange,
-  options = [],
-  disabled = false,
-  required = false,
-  emptyMessage = "No options available",
-  icon,
-}: any) => (
-  <div>
-    <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-      {icon && <span className="text-neutral-400">{icon}</span>}
-      <span>{label} {required && <span className="text-red-500">*</span>}</span>
-    </label>
-    <select
-      name={name}
-      value={value || ""}
-      onChange={onChange}
-      disabled={disabled}
-      className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer appearance-none"
-    >
+const LightSelect = ({ label, name, value, onChange, options = [], disabled = false, required = false, emptyMessage = "No options available" }: any) => (
+  <Field label={label} required={required}>
+    <select name={name} value={value || ""} onChange={onChange} disabled={disabled} className="form-input cursor-pointer">
       <option value="">Select {label}</option>
       {Array.isArray(options) && options.length > 0 ? (
         options.map((option, index) => (
@@ -559,8 +478,7 @@ const LightSelect = ({
         </option>
       )}
     </select>
-  </div>
+  </Field>
 );
-
 
 export default PersonalInfoForm;

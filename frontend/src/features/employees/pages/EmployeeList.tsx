@@ -1,58 +1,22 @@
 // @ts-nocheck -- TODO(ts): legacy screen converted from JSX; remove once props/state are typed.
 import React, { useEffect, useState } from "react";
-import { Pencil, Eye, Power } from "lucide-react";
+import { Pencil, Eye, Power, Search, Download, UserPlus, Users } from "lucide-react";
 import { Link } from "react-router-dom";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faUserPlus } from "@fortawesome/free-solid-svg-icons";
 import Swal from "sweetalert2"; // 1. Imported SweetAlert2
 import { toast } from "@/shared/components/feedback/Toast";
-import Header from "@/shared/layouts/Header";
-import { fetchDashboardLink, fetchDashboard } from "@/shared/api";
-import Sidebar from "@/shared/layouts/Sidebar";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, Card, EmptyState, PageLoader } from "@/shared/components/ui";
+import { fetchDashboard } from "@/shared/api";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import Table from "@/shared/components/data/Table";           
 import Pagination from "@/shared/components/data/Pagination";
 
 import { BACKEND_URL } from "@/config";
 
 const ITEMS_PER_PAGE = 5;
 
-// ── Column definition ──────────────────────────────────────────────────────────
-const columns = [
-  { key: "username",       label: "Employee Name"}, 
-  { key: "company_name",   label: "Company" },
-  { key: "company_email",  label: "Company Email" },
-  { key: "personal_email", label: "Personal Email" },
-  { key: "contact_number", label: "Phone",           align: "center" },
-  {
-    key: "role_name",
-    label: "Role",
-    render: (row) => (
-      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
-        {row.role_name}
-      </span>
-    ),
-  },
-  { key: "date_of_birth",  label: "DOB",    align: "center" },
-  { key: "gender",         label: "Gender", align: "center" },
-  {
-    key: "active",
-    label: "Status",
-    render: (row) => (
-      <span
-        className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-[10px] font-semibold ${
-          row.active
-            ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-            : "bg-red-50 text-red-600 border border-red-200"
-        }`}
-      >
-        <span className={`w-2 h-2 rounded-full ${row.active ? "bg-emerald-500" : "bg-red-500"}`} />
-        {row.active ? "Active" : "Inactive"}
-      </span>
-    ),
-  },
-];
+const initialsOf = (name = "") =>
+  name.split(/[\s._-]+/).filter(Boolean).slice(0, 2).map((w) => w[0]?.toUpperCase()).join("") || "?";
 
 // ── Component ──────────────────────────────────────────────────────────────────
 const EmployeeTable = () => {
@@ -61,19 +25,15 @@ const EmployeeTable = () => {
 
   const [employees,     setEmployees]     = useState<any[]>([]);
   const [dashboardData, setDashboardData] = useState<any>(null);
-  const [quickLinks,    setQuickLinks]    = useState<any[]>([]);
   const [currentPage,   setCurrentPage]   = useState(1);
+  const [search,        setSearch]        = useState("");
   const [loading,       setLoading]       = useState(false);
   const [error,         setError]         = useState<any>(null);
 
   // ── Fetch helpers ────────────────────────────────────────────────────────────
   const fetchDashboardInfo = async () => {
     try {
-      const [links, dashboard] = await Promise.all([
-        fetchDashboardLink(token),
-        fetchDashboard(token),
-      ]);
-      setQuickLinks(links);
+      const dashboard = await fetchDashboard(token);
       setDashboardData(dashboard);
     } catch {
       localStorage.removeItem("token");
@@ -105,8 +65,8 @@ const EmployeeTable = () => {
     
     // Custom styled configuration for a premium dashboard feel
     const result = await Swal.fire({
-      title: `<span class="text-sm font-bold text-neutral-700 uppercase tracking-wider">${action} Employee?</span>`,
-      html: `<p class="text-xs font-medium text-neutral-400">Are you sure you want to change this employee's access status to <strong>${action.toLowerCase()}d</strong>?</p>`,
+      title: `${action} employee?`,
+      html: `<p class="text-sm text-ink-500">Are you sure you want to change this employee's access status to <strong>${action.toLowerCase()}d</strong>?</p>`,
       icon: "warning",
       iconColor: newStatus ? "#10b981" : "#f59e0b",
       showCancelButton: true,
@@ -114,11 +74,11 @@ const EmployeeTable = () => {
       cancelButtonText: "Cancel",
       reverseButtons: true,
       customClass: {
-        popup: "rounded-2xl border border-neutral-100 shadow-xl",
+        popup: "rounded-2xl border border-ink-100 shadow-xl",
         confirmButton: `px-4 py-2 rounded-xl text-xs font-bold text-white transition-all ${
           newStatus ? "bg-emerald-600 hover:bg-emerald-500" : "bg-amber-500 hover:bg-amber-400"
         }`,
-        cancelButton: "px-4 py-2 rounded-xl text-xs font-semibold bg-neutral-100 text-neutral-500 hover:bg-neutral-200 ml-2"
+        cancelButton: "px-4 py-2 rounded-xl text-xs font-semibold bg-ink-100 text-ink-500 hover:bg-ink-200 ml-2"
       },
       buttonsStyling: false
     });
@@ -140,74 +100,16 @@ const EmployeeTable = () => {
     }
   };
 
-  // ── Build final columns (inject status renderer) ─────────────────────────────
-  const tableColumns = columns.map((col) =>
-    col.key === "active"
-      ? {
-          ...col,
-          render: (row) => {
-            const pill = (
-              <span
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
-                  row.active
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                    : "bg-red-50 text-red-600 border-red-200"
-                }`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${row.active ? "bg-emerald-500" : "bg-red-500"}`} />
-                {row.active ? "Active" : "Inactive"}
-              </span>
-            );
-
-            if (roleId === 2) return pill;
-
-            return (
-              <button
-                type="button"
-                onClick={() => toggleEmployeeStatus(row.id, row.active)}
-                className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-bold border transition-all duration-150 ${
-                  row.active
-                    ? "bg-emerald-50 text-emerald-700 border-emerald-200/60 hover:bg-emerald-100"
-                    : "bg-red-50 text-red-600 border-red-200/60 hover:bg-red-100"
-                }`}
-              >
-                {pill}
-              </button>
-            );
-          },
-        }
-      : col
-  );
-
-  // ── Actions ──────────────────────────────────────────────────────────────────
-  const actions = [
-    {
-      icon:  <Eye size={13} />,
-      label: "View",
-      link:  (row) => `/employee-views/${row.id}`,
-      className: "hover:border-emerald-400 hover:text-emerald-600 hover:bg-emerald-50/40",
-    },
-    ...(roleId !== 2
-      ? [
-          {
-            icon:  <Pencil size={13} />,
-            label: "Edit",
-            link:  (row) => `/employee-form/${row.id}`,
-          },
-          {
-            icon:  <Power size={13} />,
-            label: "Toggle status",
-            onClick: (row) => toggleEmployeeStatus(row.id, row.active),
-            className: "hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50/40",
-          },
-        ]
-      : []),
-  ];
-
   // ── Pagination slice ─────────────────────────────────────────────────────────
-  const totalPages       = Math.ceil(employees.length / ITEMS_PER_PAGE);
+  const q = search.trim().toLowerCase();
+  const filtered = q
+    ? employees.filter((e) =>
+        [e.username, e.company_name, e.company_email, e.personal_email, e.contact_number, e.role_name]
+          .some((v) => String(v ?? "").toLowerCase().includes(q)))
+    : employees;
+  const totalPages       = Math.ceil(filtered.length / ITEMS_PER_PAGE);
   const startIndex       = (currentPage - 1) * ITEMS_PER_PAGE;
-  const currentEmployees = employees.slice(startIndex, startIndex + ITEMS_PER_PAGE);
+  const currentEmployees = filtered.slice(startIndex, startIndex + ITEMS_PER_PAGE);
 
   // ── PDF export ───────────────────────────────────────────────────────────────
   const logoPath = dashboardData?.company_logo;
@@ -273,72 +175,124 @@ const EmployeeTable = () => {
   }, []);
 
   return (
-    <div className="flex h-screen bg-slate-50">
-      <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
+    <AppShell title="Employees">
+      <PageHeader
+        eyebrow="People"
+        title="Employees"
+        description="Manage and monitor all employee records."
+        actions={
+          <>
+            <button onClick={downloadEmployeePDF} className="btn-secondary">
+              <Download size={15} /> Export PDF
+            </button>
+            {roleId !== 2 && (
+              <Link to="/add-employees" className="btn-primary">
+                <UserPlus size={15} /> Add employee
+              </Link>
+            )}
+          </>
+        }
+      />
 
-      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
-        <Header
-          title={
-            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
-              ✦ Employees Table
-            </span>
-          }
-        />
+      {error && (
+        <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">{error}</div>
+      )}
 
-        <div className="flex-1 overflow-y-auto p-6">
-          {error && (
-            <div className="mb-4 bg-red-50 border border-red-200 text-red-600 px-4 py-3 rounded-xl text-xs font-semibold">
-              {error}
-            </div>
-          )}
-
-          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col lg:flex-row lg:justify-between items-start lg:items-center gap-4 mb-5 shadow-sm">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
-                Employee <span className="text-blue-600">Task Track</span>
-              </h2>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">
-                Manage and monitor all employee records
-              </p>
-            </div>
-            <div className="flex gap-3">
-              {roleId !== 2 && (
-                <Link
-                  to="/add-employees"
-                  className="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm shadow-blue-600/20 flex items-center gap-2 transition"
-                >
-                  <FontAwesomeIcon icon={faUserPlus} /> Add New Employee
-                </Link>
-              )}
-              <button
-                onClick={downloadEmployeePDF}
-                className="bg-slate-50 border border-slate-200 hover:border-blue-400 hover:text-blue-600 text-slate-600 font-semibold px-4 py-2 rounded-xl text-xs transition flex items-center gap-2"
-              >
-                Export PDF
-              </button>
-            </div>
+      <Card
+        title="All employees"
+        description={`${filtered.length} ${filtered.length === 1 ? "record" : "records"}`}
+        bodyClassName="p-0"
+        actions={
+          <div className="relative">
+            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-400" />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => { setSearch(e.target.value); setCurrentPage(1); }}
+              placeholder="Search employees…"
+              className="form-input w-56 !py-2 pl-9"
+            />
           </div>
+        }
+      >
+        {loading ? (
+          <PageLoader label="Loading employees…" />
+        ) : filtered.length === 0 ? (
+          <EmptyState icon={Users} title="No employee records found" description={search ? "Try a different search term." : "Add your first employee to get started."} />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th>Company</th>
+                  <th>Contact</th>
+                  <th>Role</th>
+                  <th>DOB</th>
+                  <th>Gender</th>
+                  <th>Status</th>
+                  <th className="text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {currentEmployees.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-gradient text-xs font-bold text-white">
+                          {initialsOf(row.username)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-ink-900">{row.username}</p>
+                          <p className="truncate text-xs text-ink-500">{row.company_email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td>{row.company_name}</td>
+                    <td>
+                      <p>{row.contact_number}</p>
+                      <p className="text-xs text-ink-500">{row.personal_email}</p>
+                    </td>
+                    <td><span className="badge-brand">{row.role_name}</span></td>
+                    <td className="whitespace-nowrap">{row.date_of_birth}</td>
+                    <td>{row.gender}</td>
+                    <td>
+                      {roleId === 2 ? (
+                        <span className={row.active ? "badge-green" : "badge-red"}>{row.active ? "Active" : "Inactive"}</span>
+                      ) : (
+                        <button type="button" onClick={() => toggleEmployeeStatus(row.id, row.active)} title="Toggle status">
+                          <span className={row.active ? "badge-green" : "badge-red"}>{row.active ? "Active" : "Inactive"}</span>
+                        </button>
+                      )}
+                    </td>
+                    <td>
+                      <div className="flex justify-end gap-1">
+                        <Link to={`/employee-views/${row.id}`} className="btn-icon" title="View"><Eye size={15} /></Link>
+                        {roleId !== 2 && (
+                          <>
+                            <Link to={`/employee-form/${row.id}`} className="btn-icon" title="Edit"><Pencil size={15} /></Link>
+                            <button type="button" onClick={() => toggleEmployeeStatus(row.id, row.active)} className="btn-icon" title="Toggle status"><Power size={15} /></button>
+                          </>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
-          <Table
-            columns={tableColumns}
-            data={currentEmployees}
-            actions={actions}
-            startIndex={startIndex}
-            loading={loading}
-            emptyMessage="No employee records found."
-          />
-
-          <Pagination
-            currentPage={currentPage}
-            totalPages={totalPages}
-            totalItems={employees.length}
-            itemsPerPage={ITEMS_PER_PAGE}
-            visibleCount={currentEmployees.length}
-            onPageChange={setCurrentPage}
-          />
-        </div>
-      </main>
-    </div>
+      <Pagination
+        currentPage={currentPage}
+        totalPages={totalPages}
+        totalItems={filtered.length}
+        itemsPerPage={ITEMS_PER_PAGE}
+        visibleCount={currentEmployees.length}
+        onPageChange={setCurrentPage}
+      />
+    </AppShell>
   );
 };
 

@@ -75,7 +75,7 @@ const ForgetPassword = () => {
       title="Forgot your password?"
       subtitle="Enter the e-mail you sign in with and we'll send you a temporary password."
       footer={
-        <Link to="/login" className="inline-flex items-center gap-1.5 font-semibold text-blue-600 hover:text-blue-700">
+        <Link to="/login" className="inline-flex items-center gap-1.5 link">
           <ArrowLeft className="w-4 h-4" /> Back to sign in
         </Link>
       }
@@ -85,7 +85,7 @@ const ForgetPassword = () => {
           <div>
             <label htmlFor="email" className="form-label">Email address</label>
             <div className="relative">
-              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+              <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
               <input
                 id="email"
                 type="email"
@@ -96,7 +96,7 @@ const ForgetPassword = () => {
               />
             </div>
             {errors.email && (
-              <p className="mt-2 text-xs text-red-600 flex items-center gap-1">
+              <p className="mt-2 text-xs font-medium text-red-600 flex items-center gap-1">
                 <AlertCircle className="w-3.5 h-3.5" />
                 <span>{errors.email}</span>
               </p>

@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import Header from "@/shared/layouts/Header";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, Card, EmptyState, PageLoader, Modal, Input } from "@/shared/components/ui";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, ShieldCheck } from "lucide-react";
 import { faUserPlus } from "@fortawesome/free-solid-svg-icons";
-import { fetchDashboardLink, fetchDashboard, fetchRoles } from "@/shared/api";
-import Sidebar from "@/shared/layouts/Sidebar";
+import { fetchRoles } from "@/shared/api";
 import Swal from "sweetalert2";
-import CompanyLogo from "@/shared/components/brand/CompanyLogo";
 
 import { BACKEND_URL } from "@/config";
 
@@ -15,8 +14,6 @@ const Role = () => {
   const [formData, setFormData] = useState({ role_name: "" });
   const [roles, setRoles] = useState<any[]>([]);
   const [error, setError] = useState<any>(null);
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [quickLinks, setQuickLinks] = useState<any[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -24,7 +21,6 @@ const Role = () => {
   const [editingRoleId, setEditingRoleId] = useState<any>(null);
 
   const rolePerPage = 5;
-  const HeaderTitle = "Manage Roles";
   const roleId = parseInt(localStorage.getItem("role_id"));
   const isCompany = localStorage.getItem("is_company") === "true";
   const isSuperUser = localStorage.getItem("is_superuser") === "true";
@@ -43,12 +39,8 @@ const Role = () => {
 
   const fetchDashboardInfo = async () => {
     try {
-      const links = await fetchDashboardLink(token);
-      const dashboard = await fetchDashboard(token);
       const userRoles = await fetchRoles(token);
       setRoles(userRoles);
-      setQuickLinks(links);
-      setDashboardData(dashboard);
     } catch (err) {
       console.error("Failed to load dashboard data");
     }
@@ -154,227 +146,138 @@ const Role = () => {
   };
 
   return (
-    <div className="flex h-screen bg-slate-50">
-      {/* Sidebar */}
-     <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
+    <AppShell title="Manage roles">
+      <PageHeader
+        eyebrow="Administration"
+        title="Role management"
+        description="Define and manage system roles and permissions."
+        actions={
+          isSuperUser && (
+            <button
+              onClick={() => {
+                setShowModal(true);
+                setIsEditMode(false);
+                setFormData({ role_name: "" });
+                setError(null);
+              }}
+              className="btn-primary"
+            >
+              <FontAwesomeIcon icon={faUserPlus} />
+              Add new role
+            </button>
+          )
+        }
+      />
 
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden bg-gradient-to-tl from-slate-100/40 via-slate-50 to-white">
-        <Header
-          title={
-            <span className="text-base font-black tracking-tight text-transparent bg-clip-text bg-blue-600">
-              ✦ {HeaderTitle}
-            </span>
-          }
-        />
-
-        <div className="flex-1 overflow-y-auto p-6">
-          {/* Top Bar */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-4 flex flex-col sm:flex-row sm:justify-between items-start sm:items-center gap-4 mb-5 shadow-sm">
-            <div>
-              <h2 className="text-lg font-black text-slate-900 tracking-tight">
-                Role <span className="text-blue-600">Management</span>
-              </h2>
-              <p className="text-xs font-medium text-slate-400 mt-0.5">
-                Define and manage system roles and permissions
-              </p>
-            </div>
-            {isSuperUser && (
-              <button
-                onClick={() => {
-                  setShowModal(true);
-                  setIsEditMode(false);
-                  setFormData({ role_name: "" });
-                  setError(null);
-                }}
-                className="bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white font-bold px-4 py-2 rounded-xl text-xs transition shadow-sm shadow-blue-600/20 flex items-center gap-2"
-              >
-                <FontAwesomeIcon icon={faUserPlus} />
-                Add New Role
-              </button>
-            )}
-          </div>
-
-          {/* Table */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl overflow-hidden shadow-sm mb-4">
-            <div className="overflow-x-auto">
-              {loading ? (
-                <div className="p-12 text-center">
-                  <div className="relative w-10 h-10 mx-auto mb-3">
-                    <div className="absolute inset-0 rounded-full border-2 border-blue-500/10 border-t-blue-500 animate-spin" />
-                    <div className="absolute inset-1.5 rounded-full border-2 border-cyan-500/10 border-b-cyan-500 animate-spin [animation-direction:reverse]" />
-                  </div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-slate-400">
-                    Loading roles...
-                  </p>
-                </div>
-              ) : (
-                <table className="min-w-full text-sm">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-100">
-                      {["Sr no.", "Role Name", "Actions"].map((col) => (
-                        <th
-                          key={col}
-                          className="px-4 py-3 text-left text-[10px] font-bold text-slate-400 uppercase tracking-wider whitespace-nowrap"
-                        >
-                          {col}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {currentRole.length > 0 ? (
-                      currentRole.map((role, index) => (
-                        <tr
-                          key={role.id}
-                          className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors"
-                        >
-                          <td className="px-4 py-3 text-xs font-bold text-slate-400">
-                            {String((currentPage - 1) * rolePerPage + index + 1).padStart(2, "0")}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700 border border-blue-200/60">
-                              {role.role_name}
-                            </span>
-                          </td>
-                          <td className="px-4 py-3">
-                            {isSuperUser ? (
-                              <div className="flex items-center gap-1.5">
-                                <button
-                                  onClick={() => handleEditClick(role)}
-                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-blue-400 hover:text-blue-600 transition"
-                                  title="Edit"
-                                >
-                                  <Pencil size={13} />
-                                </button>
-                                <button
-                                  onClick={() => deleteRole(role.id)}
-                                  className="w-7 h-7 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-400 hover:text-red-600 transition"
-                                  title="Delete"
-                                >
-                                  <Trash2 size={13} />
-                                </button>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-slate-400 italic">Restricted</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))
-                    ) : (
-                      <tr>
-                        <td colSpan={3} className="px-4 py-12 text-center text-xs font-semibold text-slate-400">
-                          No roles found.
-                        </td>
-                      </tr>
-                    )}
-                  </tbody>
-                </table>
-              )}
-            </div>
-          </div>
-
-          {/* Pagination */}
-          {!loading && roles.length > 0 && (
-            <div className="bg-white border border-slate-200/80 rounded-2xl px-5 py-3 flex flex-col sm:flex-row justify-between items-center gap-3 shadow-sm">
-              <span className="text-xs font-medium text-slate-400">
-                Showing <span className="text-slate-700 font-bold">{currentRole.length}</span> of{" "}
-                <span className="text-slate-700 font-bold">{roles.length}</span> entries
-              </span>
-              <div className="flex gap-1.5">
-                <button
-                  onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
-                  disabled={currentPage === 1}
-                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
-                >
-                  Previous
-                </button>
-                {Array.from({ length: totalPages }, (_, i) => (
-                  <button
-                    key={i + 1}
-                    onClick={() => setCurrentPage(i + 1)}
-                    className={`px-3 py-1.5 rounded-lg border text-xs font-bold transition ${
-                      currentPage === i + 1
-                        ? "bg-gradient-to-r from-blue-600 to-cyan-600 border-transparent text-white shadow-sm"
-                        : "bg-slate-50 border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600"
-                    }`}
-                  >
-                    {i + 1}
-                  </button>
+      <Card bodyClassName="p-0">
+        {loading ? (
+          <PageLoader label="Loading roles…" />
+        ) : roles.length === 0 ? (
+          <EmptyState icon={ShieldCheck} title="No roles found" description="Roles you create will appear here." />
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="table">
+              <thead>
+                <tr>
+                  {["Sr no.", "Role name", "Actions"].map((col) => (
+                    <th key={col}>{col}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {currentRole.map((role, index) => (
+                  <tr key={role.id}>
+                    <td className="text-xs font-semibold text-ink-400">
+                      {String((currentPage - 1) * rolePerPage + index + 1).padStart(2, "0")}
+                    </td>
+                    <td>
+                      <span className="badge-brand">{role.role_name}</span>
+                    </td>
+                    <td>
+                      {isSuperUser ? (
+                        <div className="flex items-center gap-1">
+                          <button onClick={() => handleEditClick(role)} className="btn-icon" title="Edit">
+                            <Pencil size={15} />
+                          </button>
+                          <button onClick={() => deleteRole(role.id)} className="btn-icon hover:!bg-red-50 hover:!text-red-600" title="Delete">
+                            <Trash2 size={15} />
+                          </button>
+                        </div>
+                      ) : (
+                        <span className="text-xs italic text-ink-400">Restricted</span>
+                      )}
+                    </td>
+                  </tr>
                 ))}
-                <button
-                  onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
-                  disabled={currentPage === totalPages}
-                  className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-slate-500 hover:border-blue-400 hover:text-blue-600 transition disabled:opacity-40 disabled:cursor-not-allowed text-xs font-semibold"
-                >
-                  Next
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </main>
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
-      {/* Add / Edit Role Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-sm flex justify-center items-center z-50 p-4">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl p-7 w-full max-w-md space-y-5">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <div>
-                <h3 className="text-base font-black text-slate-800 tracking-tight">
-                  {isEditMode ? "Update Role" : "Add New Role"}
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {isEditMode ? "Modify the existing role name" : "Define a new system role"}
-                </p>
-              </div>
+      {/* Pagination */}
+      {!loading && roles.length > 0 && (
+        <div className="mt-4 flex flex-col items-center justify-between gap-3 sm:flex-row">
+          <span className="text-xs text-ink-500">
+            Showing <span className="font-semibold text-ink-800">{currentRole.length}</span> of{" "}
+            <span className="font-semibold text-ink-800">{roles.length}</span> entries
+          </span>
+          <div className="flex gap-1.5">
+            <button onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))} disabled={currentPage === 1} className="btn-secondary btn-sm">
+              Previous
+            </button>
+            {Array.from({ length: totalPages }, (_, i) => (
               <button
-                onClick={() => setShowModal(false)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center bg-slate-50 border border-slate-200 text-slate-400 hover:border-red-300 hover:text-red-500 transition text-lg font-bold"
+                key={i + 1}
+                onClick={() => setCurrentPage(i + 1)}
+                className={`btn-sm ${currentPage === i + 1 ? "btn-primary" : "btn-secondary"}`}
               >
-                ×
+                {i + 1}
               </button>
-            </div>
-
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="block text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
-                  Role Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  name="role_name"
-                  value={formData.role_name}
-                  onChange={handleChange}
-                  required
-                  placeholder="e.g. HR Manager"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 bg-slate-50 rounded-xl text-xs text-slate-800 placeholder-slate-400 outline-none focus:border-blue-500/50 focus:bg-white focus:ring-4 focus:ring-blue-500/5 transition-all"
-                />
-                {error && (
-                  <p className="text-red-500 text-[10px] mt-1.5 font-medium">{error}</p>
-                )}
-              </div>
-
-              <div className="flex justify-end gap-2.5 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-50 border border-slate-200 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-500 hover:to-cyan-500 text-white text-xs font-bold shadow-sm shadow-blue-600/20 transition"
-                >
-                  {isEditMode ? "Update Role" : "Add Role"}
-                </button>
-              </div>
-            </form>
+            ))}
+            <button
+              onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+              disabled={currentPage === totalPages}
+              className="btn-secondary btn-sm"
+            >
+              Next
+            </button>
           </div>
         </div>
       )}
-    </div>
+
+      {/* Add / Edit Role Modal */}
+      {showModal && (
+        <Modal
+          size="sm"
+          title={isEditMode ? "Update role" : "Add new role"}
+          onClose={() => setShowModal(false)}
+          footer={
+            <>
+              <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">
+                Cancel
+              </button>
+              <button type="submit" form="role-form" className="btn-primary">
+                {isEditMode ? "Update role" : "Add role"}
+              </button>
+            </>
+          }
+        >
+          <form id="role-form" onSubmit={handleSubmit}>
+            <Input
+              label="Role name"
+              required
+              type="text"
+              name="role_name"
+              value={formData.role_name}
+              onChange={handleChange}
+              placeholder="e.g. HR Manager"
+              error={error}
+            />
+          </form>
+        </Modal>
+      )}
+    </AppShell>
   );
 };
 

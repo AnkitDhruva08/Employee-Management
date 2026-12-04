@@ -1,4 +1,14 @@
 import React, { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader } from "@/shared/components/ui";
+
+const Row = ({ label, value }: { label: string; value: string }) => (
+  <div className="flex items-center justify-between gap-4 py-2.5 text-sm">
+    <span className="text-ink-500">{label}</span>
+    <span className="font-semibold text-ink-800">{value}</span>
+  </div>
+);
 
 const detailData = [
   {
@@ -6,9 +16,9 @@ const detailData = [
     title: "Bank Details",
     content: (
       <>
-        <p><strong className="text-amber-400">Bank:</strong> National Bank</p>
-        <p><strong className="text-amber-400">Account Number:</strong> 1234 5678 9012 3456</p>
-        <p><strong className="text-amber-400">IFSC Code:</strong> NB00012345</p>
+        <Row label="Bank" value="National Bank" />
+        <Row label="Account Number" value="1234 5678 9012 3456" />
+        <Row label="IFSC Code" value="NB00012345" />
       </>
     ),
   },
@@ -17,9 +27,9 @@ const detailData = [
     title: "Nominee Details",
     content: (
       <>
-        <p><strong className="text-amber-400">Name:</strong> Jane Doe</p>
-        <p><strong className="text-amber-400">Relationship:</strong> Spouse</p>
-        <p><strong className="text-amber-400">Contact:</strong> +1 234 567 8901</p>
+        <Row label="Name" value="Jane Doe" />
+        <Row label="Relationship" value="Spouse" />
+        <Row label="Contact" value="+1 234 567 8901" />
       </>
     ),
   },
@@ -27,10 +37,10 @@ const detailData = [
     id: "documentsDetails",
     title: "Documents",
     content: (
-      <ul className="space-y-1">
+      <ul className="space-y-2 py-2.5 text-sm text-ink-700">
         {["Passport - Verified", "Driving License - Verified", "Employee ID - 945827"].map((doc) => (
           <li key={doc} className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-amber-400 flex-shrink-0" />
+            <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-aqua-500" />
             {doc}
           </li>
         ))}
@@ -42,9 +52,9 @@ const detailData = [
     title: "Emergency Contact",
     content: (
       <>
-        <p><strong className="text-amber-400">Name:</strong> Mark Smith</p>
-        <p><strong className="text-amber-400">Relationship:</strong> Brother</p>
-        <p><strong className="text-amber-400">Phone:</strong> +1 987 654 3210</p>
+        <Row label="Name" value="Mark Smith" />
+        <Row label="Relationship" value="Brother" />
+        <Row label="Phone" value="+1 987 654 3210" />
       </>
     ),
   },
@@ -53,80 +63,67 @@ const detailData = [
     title: "Office Details",
     content: (
       <>
-        <p><strong className="text-amber-400">Office Location:</strong> New York HQ</p>
-        <p><strong className="text-amber-400">Department:</strong> Engineering</p>
-        <p><strong className="text-amber-400">Extension:</strong> 4521</p>
+        <Row label="Office Location" value="New York HQ" />
+        <Row label="Department" value="Engineering" />
+        <Row label="Extension" value="4521" />
       </>
     ),
   },
 ];
 
 export default function Profile() {
-  const [openSection, setOpenSection] = useState<any>(null);
+  const [openSection, setOpenSection] = useState<string | null>(null);
 
-  function toggleSection(id) {
+  function toggleSection(id: string) {
     setOpenSection((prev) => (prev === id ? null : id));
   }
 
   return (
-    <main className="max-w-xs mx-auto h-[600px] w-full bg-neutral-900 border border-neutral-800 rounded-2xl shadow-2xl flex flex-col select-none overflow-hidden">
-      {/* Header */}
-      <header className="text-center p-6 border-b border-neutral-800">
-        <div className="relative inline-block">
-          <img
-            src="https://randomuser.me/api/portraits/men/75.jpg"
-            alt="User profile"
-            className="w-20 h-20 rounded-xl mx-auto border-2 border-amber-400 object-cover"
-          />
-          <span className="absolute -bottom-1 -right-1 w-4 h-4 bg-green-400 border-2 border-neutral-900 rounded-full" />
+    <AppShell title="Profile">
+      <PageHeader eyebrow="People" title="Profile" description="A quick overview of employee records." />
+
+      <div className="mx-auto max-w-xl space-y-6">
+        <div className="card flex items-center gap-4 p-6">
+          <div className="relative shrink-0">
+            <img
+              src="https://randomuser.me/api/portraits/men/75.jpg"
+              alt="User profile"
+              className="h-20 w-20 rounded-2xl object-cover ring-4 ring-brand-50"
+            />
+            <span className="absolute -bottom-1 -right-1 h-4 w-4 rounded-full border-2 border-white bg-emerald-500" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold tracking-tight text-ink-900">John Doe</h3>
+            <p className="mt-0.5 text-sm text-ink-500">Senior Software Engineer</p>
+          </div>
         </div>
-        <h1 className="mt-3 text-xl font-black text-white tracking-tight">John Doe</h1>
-        <p className="mt-1 text-neutral-500 text-sm">Senior Software Engineer</p>
-      </header>
 
-      {/* Accordion sections */}
-      <section
-        aria-label="User detail sections"
-        className="flex-1 overflow-y-auto p-4 space-y-2"
-      >
-        {detailData.map(({ id, title, content }: any) => {
-          const isOpen = openSection === id;
-          return (
-            <article key={id} className="rounded-xl overflow-hidden border border-neutral-800">
-              <button
-                onClick={() => toggleSection(id)}
-                aria-expanded={isOpen}
-                aria-controls={id + "Content"}
-                className={`w-full flex justify-between items-center px-4 py-3 transition-all focus:outline-none ${
-                  isOpen
-                    ? "bg-amber-400 text-neutral-900"
-                    : "bg-neutral-800 text-neutral-300 hover:bg-neutral-700 hover:text-white"
-                }`}
-              >
-                <span className="text-sm font-bold">{title}</span>
-                <svg
-                  className={`w-4 h-4 transform transition-transform duration-300 ${isOpen ? "rotate-90" : ""}`}
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.5"
-                  viewBox="0 0 24 24"
+        <section aria-label="User detail sections" className="space-y-3">
+          {detailData.map(({ id, title, content }) => {
+            const isOpen = openSection === id;
+            return (
+              <article key={id} className="card overflow-hidden">
+                <button
+                  onClick={() => toggleSection(id)}
+                  aria-expanded={isOpen}
+                  aria-controls={id + "Content"}
+                  className={`flex w-full items-center justify-between px-5 py-3.5 text-left transition ${
+                    isOpen ? "bg-brand-50 text-brand-700" : "text-ink-800 hover:bg-ink-50"
+                  }`}
                 >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
-                </svg>
-              </button>
-
-              {isOpen && (
-                <div
-                  id={id + "Content"}
-                  className="bg-neutral-800 border-t border-neutral-700 px-4 py-3 text-neutral-300 text-sm space-y-1.5"
-                >
-                  {content}
-                </div>
-              )}
-            </article>
-          );
-        })}
-      </section>
-    </main>
+                  <span className="text-sm font-semibold">{title}</span>
+                  <ChevronRight className={`h-4 w-4 transition-transform duration-200 ${isOpen ? "rotate-90" : ""}`} />
+                </button>
+                {isOpen && (
+                  <div id={id + "Content"} className="divide-y divide-ink-100 border-t border-ink-100 px-5">
+                    {content}
+                  </div>
+                )}
+              </article>
+            );
+          })}
+        </section>
+      </div>
+    </AppShell>
   );
 }

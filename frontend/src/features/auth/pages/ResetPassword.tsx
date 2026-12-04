@@ -109,7 +109,7 @@ const ResetPassword = () => {
       title={success ? "Password updated" : "Change your password"}
       subtitle={success ? "Your password has been updated successfully." : "Use at least 8 characters. Your new password must differ from the current one."}
       footer={
-        <Link to="/dashboard" className="inline-flex items-center gap-1.5 font-semibold text-blue-600 hover:text-blue-700">
+        <Link to="/dashboard" className="inline-flex items-center gap-1.5 link">
           <ArrowLeft className="w-4 h-4" /> Back to dashboard
         </Link>
       }
@@ -120,7 +120,7 @@ const ResetPassword = () => {
             <div key={f.key}>
               <label htmlFor={f.key} className="form-label">{f.label}</label>
               <div className="relative">
-                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-400" />
                 <input
                   id={f.key}
                   type={show[f.key] ? "text" : "password"}
@@ -133,14 +133,14 @@ const ResetPassword = () => {
                 <button
                   type="button"
                   onClick={() => setShow((s) => ({ ...s, [f.key]: !s[f.key] }))}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-600 transition"
                   aria-label="Toggle password visibility"
                 >
                   {show[f.key] ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
               {f.error && (
-                <p className="mt-2 text-xs text-red-600 flex items-center gap-1">
+                <p className="mt-2 text-xs font-medium text-red-600 flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" />
                   <span>{f.error}</span>
                 </p>

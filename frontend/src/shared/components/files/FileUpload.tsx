@@ -181,9 +181,9 @@ const FileUpload = ({
     <div className="flex flex-col gap-4">
       {!isView ? (
         <div className="flex items-center gap-3">
-          <label className="cursor-pointer flex items-center gap-2 px-4 py-2 rounded hover:bg-blue-50 transition">
-            <PreviewIcon width={24} height={24} fill="#2623d2" />
-            <span className="font-semibold text-blue-600">Upload</span>
+          <label className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-ink-300 bg-white px-4 py-3 transition hover:border-brand-500 hover:bg-brand-50/50">
+            <PreviewIcon width={24} height={24} fill="#2F44F2" />
+            <span className="text-sm font-semibold text-ink-600 transition group-hover:text-brand-700">Click to upload</span>
             <input
               type="file"
               className="hidden"
@@ -196,10 +196,10 @@ const FileUpload = ({
           {files.length > 0 && (
             <button
               onClick={previewFileList}
-              className="p-2 rounded bg-gray-100 hover:bg-gray-200 transition"
+              className="btn-icon border border-ink-200 bg-white"
               title="Preview Files"
             >
-              <EyeIcon width={24} height={24} fill="#4B5563" />
+              <EyeIcon width={24} height={24} fill="#6A728B" />
             </button>
           )}
         </div>
@@ -207,44 +207,44 @@ const FileUpload = ({
         files.length > 0 && (
           <button
             onClick={previewFileList}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-800 text-white rounded hover:bg-gray-700"
+            className="btn-secondary self-start"
           >
-            <EyeIcon width={20} height={20} fill="#fff" />
+            <EyeIcon width={20} height={20} fill="#2F44F2" />
             View Files
           </button>
         )
       )}
 
       {isOpen && (
-        <div className="fixed inset-0 z-50 bg-black bg-opacity-50 flex items-center justify-center p-4">
-          <div className="bg-white w-full max-w-3xl rounded-lg shadow-lg overflow-hidden">
-            <div className="flex justify-between items-center px-4 py-2 border-b">
-              <h2 className="text-lg font-semibold">
+        <div className="fixed inset-0 z-50 bg-ink-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="card w-full max-w-3xl overflow-hidden shadow-card-hover">
+            <div className="card-header">
+              <h2 className="card-title">
                 {isView ? "View Files" : "Manage Files"}
               </h2>
               <button
                 onClick={() => setIsOpen(false)}
-                className="text-gray-500 hover:text-gray-700"
+                className="btn-icon"
               >
                 ✕
               </button>
             </div>
             <div className="p-4 max-h-[60vh] overflow-auto">
-              <table className="min-w-full border text-sm">
+              <table className="table min-w-full">
                 <thead>
-                  <tr className="bg-gray-100 text-left">
-                    <th className="p-2 border">Sr.No</th>
-                    <th className="p-2 border">Filename</th>
-                    <th className="p-2 border">Action</th>
+                  <tr>
+                    <th>Sr.No</th>
+                    <th>Filename</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {files.length > 0 ? (
                     files.map((file, index) => (
-                      <tr key={file.id} className="hover:bg-gray-50">
-                        <td className="p-2 border">{index + 1}</td>
-                        <td className="p-2 border">{file.name}</td>
-                        <td className="p-2 border flex gap-2">
+                      <tr key={file.id}>
+                        <td>{index + 1}</td>
+                        <td>{file.name}</td>
+                        <td className="flex gap-2">
                           {!isView && (
                             <button
                               onClick={() => handleDelete(file.id)}
@@ -253,7 +253,7 @@ const FileUpload = ({
                               <DeleteIcon
                                 width={20}
                                 height={20}
-                                fill="#D2232A"
+                                fill="#EF4444"
                               />
                             </button>
                           )}
@@ -261,12 +261,12 @@ const FileUpload = ({
                             onClick={() => previewParticularFile(file)}
                             title="Preview"
                           >
-                            <EyeIcon width={20} height={20} fill="#4B5563" />
+                            <EyeIcon width={20} height={20} fill="#6A728B" />
                           </button>
                           <button
                             onClick={() => downloadFile(file)}
                             title="Download"
-                            className="text-blue-600 hover:text-blue-800"
+                            className="text-brand-600 hover:text-brand-800"
                           >
                             ⬇️
                           </button>
@@ -275,7 +275,7 @@ const FileUpload = ({
                     ))
                   ) : (
                     <tr>
-                      <td colSpan={3} className="p-4 text-center text-gray-500">
+                      <td colSpan={3} className="!py-8 text-center text-ink-500">
                         No Files Found!
                       </td>
                     </tr>
@@ -283,10 +283,10 @@ const FileUpload = ({
                 </tbody>
               </table>
             </div>
-            <div className="px-4 py-2 border-t text-right">
+            <div className="px-6 py-3 border-t border-ink-100 text-right">
               <button
                 onClick={() => setIsOpen(false)}
-                className="px-4 py-1 bg-gray-200 rounded hover:bg-gray-300"
+                className="btn-secondary btn-sm"
               >
                 Close
               </button>

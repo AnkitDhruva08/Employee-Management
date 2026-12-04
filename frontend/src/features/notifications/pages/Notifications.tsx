@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import {
-  fetchNotifications,
-  fetchNotificationById,
-  fetchDashboardLink,
-  fetchDashboard,
-} from "@/shared/api";
-import { Bell, Loader2 } from "lucide-react";
-import Header from "@/shared/layouts/Header";
-import Sidebar from "@/shared/layouts/Sidebar";
+import { fetchNotifications, fetchNotificationById } from "@/shared/api";
+import { Bell, ChevronRight } from "lucide-react";
+import AppShell from "@/shared/layouts/AppShell";
+import { PageHeader, Card, EmptyState, PageLoader } from "@/shared/components/ui";
 
 import { BACKEND_URL } from "@/config";
 
@@ -19,43 +14,10 @@ const Notification = () => {
   const [notificationDetail, setNotificationDetail] = useState<any>(null);
   const [error, setError] = useState<any>(null);
   const [loading, setLoading] = useState(true);
-  const [dashboardData, setDashboardData] = useState<any>(null);
-  const [quickLinks, setQuickLinks] = useState<any[]>([]);
 
   const token = localStorage.getItem("token");
-  const roleId = parseInt(localStorage.getItem("role_id"));
-  const isCompany = localStorage.getItem("is_company") === "true";
-  const isSuperUser = localStorage.getItem("is_superuser") === "true";
-
-  const HeaderTitle = isSuperUser
-    ? "Superuser Notification Dashboard"
-    : isCompany
-    ? "Company Notification Dashboard"
-    : roleId === 3
-    ? "Employee Notification Dashboard"
-    : roleId === 2
-    ? "HR Notification Dashboard"
-    : roleId === 1
-    ? "Admin Notification Dashboard"
-    : "Notification Dashboard";
 
   useEffect(() => {
-    const fetchLinks = async () => {
-      try {
-        if (!isSuperUser) {
-          const links = await fetchDashboardLink(token);
-          setQuickLinks(links.data || links);
-        }
-        const empDashboard = await fetchDashboard(token);
-        setDashboardData(empDashboard);
-      } catch (err) {
-        console.error("Error fetching dashboard:", err);
-        localStorage.removeItem("token");
-        sessionStorage.clear();
-        navigate("/login");
-      }
-    };
-
     const loadNotifications = async () => {
       setLoading(true);
       setError(null);
@@ -94,134 +56,134 @@ const Notification = () => {
     };
 
     loadNotifications();
-    fetchLinks();
-  }, [id, token, isSuperUser, navigate]);
+  }, [id, token]);
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
-        <Loader2 className="animate-spin w-6 h-6 text-blue-500" />
-      </div>
+      <AppShell title="Notifications">
+        <PageLoader label="Loading notifications…" />
+      </AppShell>
     );
   }
 
   if (error) {
-    return <div className="text-red-600 text-center">{error}</div>;
+    return (
+      <AppShell title="Notifications">
+        <Card>
+          <EmptyState icon={Bell} title="Couldn't load notifications" description={error} />
+        </Card>
+      </AppShell>
+    );
   }
 
+  const unreadCount = notifications.filter((n) => !n.is_read).length;
+
+  const openNotification = async (notif: any) => {
+    try {
+      await fetch(`${BACKEND_URL}/api/notifications/${notif.id}/mark-read/`, {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
+      });
+
+      setNotifications((prev) =>
+        prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+      );
+
+      navigate(notif.url || `/notifications/${notif.id}`);
+    } catch (error) {
+      console.error("Failed to mark as read and navigate", error);
+    }
+  };
+
   return (
-    <div className="flex h-screen bg-gray-100">
-      {!isSuperUser && (
-       <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
-      )}
-
-      <main className="flex-1 flex flex-col">
-        <Header title={HeaderTitle} />
-        <div className="p-6 overflow-y-auto flex-1">
-          <h1 className="text-3xl font-bold text-gray-800 mb-6 flex items-center gap-2">
-            <Bell className="w-6 h-6 text-blue-500" />
-            {id ? "Notification Detail" : "Your Notifications"}
-          </h1>
-
-          {id ? (
-            <div className="bg-white rounded-xl shadow p-6 border border-gray-200">
-              <p className="text-lg text-gray-800 mb-2 leading-relaxed">
-                {notificationDetail?.message?.includes("'") ? (
-                  <>
-                    {notificationDetail.message.split("'")[0]}
-                    <Link
-                      to={notificationDetail.url || "#"}
-                      className="text-blue-600 font-medium hover:underline"
-                    >
-                      {notificationDetail.message.split("'")[1]}
-                    </Link>
-                    {notificationDetail.message.split("'")[2]}
-                  </>
-                ) : (
-                  notificationDetail?.message
-                )}
-              </p>
-
-              <p className="text-sm text-gray-500 mt-2">
-                {new Date(notificationDetail?.timestamp).toLocaleString()}
-              </p>
-
-              <Link
-                to="/notifications"
-                className="mt-6 inline-block text-blue-600 hover:underline text-sm"
-              >
-                ← Back to all notifications
-              </Link>
-            </div>
-          ) : (
-            <ul className="space-y-4 max-h-[80vh] overflow-y-auto pr-2">
-              {notifications.length === 0 && (
-                <p className="text-gray-600">No notifications yet.</p>
+    <AppShell title="Notifications">
+      {id ? (
+        <>
+          <PageHeader
+            breadcrumbs={[{ label: "Notifications", to: "/notifications" }, { label: "Detail" }]}
+            title="Notification"
+          />
+          <Card>
+            <p className="text-base leading-relaxed text-ink-800">
+              {notificationDetail?.message?.includes("'") ? (
+                <>
+                  {notificationDetail.message.split("'")[0]}
+                  <Link to={notificationDetail.url || "#"} className="link">
+                    {notificationDetail.message.split("'")[1]}
+                  </Link>
+                  {notificationDetail.message.split("'")[2]}
+                </>
+              ) : (
+                notificationDetail?.message
               )}
-              {notifications.map((notif) => (
-                <li
-                  key={notif.id}
-                  className={`transition duration-150 border rounded-lg p-4 ${
-                    notif.is_read
-                      ? "bg-white border-gray-200"
-                      : "bg-blue-50 border-blue-200 shadow-sm"
-                  } hover:scale-[1.01] hover:shadow-md cursor-pointer`}
-                >
-                  <button
-                    onClick={async () => {
-                      try {
-                        await fetch(
-                          `${BACKEND_URL}/api/notifications/${notif.id}/mark-read/`,
-                          {
-                            method: "POST",
-                            headers: {
-                              Authorization: `Bearer ${token}`,
-                              "Content-Type": "application/json",
-                            },
-                          }
-                        );
-
-                        setNotifications((prev) =>
-                          prev.map((n) =>
-                            n.id === notif.id ? { ...n, is_read: true } : n
-                          )
-                        );
-
-                        navigate(notif.url || `/notifications/${notif.id}`);
-                      } catch (error) {
-                        console.error(
-                          "Failed to mark as read and navigate",
-                          error
-                        );
-                      }
-                    }}
-                    className="block w-full text-left"
-                  >
-                    <div className="flex justify-between items-center mb-1">
+            </p>
+            <p className="mt-2 text-sm text-ink-500">
+              {new Date(notificationDetail?.timestamp).toLocaleString()}
+            </p>
+            <Link to="/notifications" className="btn-secondary mt-6">
+              Back to all notifications
+            </Link>
+          </Card>
+        </>
+      ) : (
+        <>
+          <PageHeader
+            eyebrow="Inbox"
+            title="Notifications"
+            description={
+              unreadCount > 0
+                ? `You have ${unreadCount} unread notification${unreadCount === 1 ? "" : "s"}.`
+                : "You're all caught up."
+            }
+          />
+          <Card bodyClassName="p-0">
+            {notifications.length === 0 ? (
+              <EmptyState
+                icon={Bell}
+                title="No notifications yet"
+                description="Updates about leave, events and your team will show up here."
+              />
+            ) : (
+              <ul className="divide-y divide-ink-100">
+                {notifications.map((notif) => (
+                  <li key={notif.id}>
+                    <button
+                      onClick={() => openNotification(notif)}
+                      className={`group flex w-full items-center gap-4 px-6 py-4 text-left transition-colors hover:bg-brand-50/40 ${
+                        notif.is_read ? "" : "bg-brand-50/30"
+                      }`}
+                    >
                       <span
-                        className={`font-medium text-sm ${
-                          notif.is_read ? "text-gray-800" : "text-blue-700"
+                        className={`h-2.5 w-2.5 shrink-0 rounded-full ${
+                          notif.is_read ? "bg-ink-200" : "bg-aqua-500"
                         }`}
-                      >
-                        {notif.message}
-                      </span>
-                      {!notif.is_read && (
-                        <span className="text-xs bg-blue-500 text-white px-2 py-0.5 rounded-full">
-                          New
-                        </span>
-                      )}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      {new Date(notif.timestamp).toLocaleString()}
-                    </div>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-        </div>
-      </main>
-    </div>
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p
+                          className={`text-sm ${
+                            notif.is_read ? "font-medium text-ink-700" : "font-semibold text-ink-900"
+                          }`}
+                        >
+                          {notif.message}
+                        </p>
+                        <p className="mt-0.5 text-xs text-ink-500">
+                          {new Date(notif.timestamp).toLocaleString()}
+                        </p>
+                      </div>
+                      {!notif.is_read && <span className="badge-aqua">New</span>}
+                      <ChevronRight className="h-4 w-4 shrink-0 text-ink-300 transition group-hover:text-brand-600" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </Card>
+        </>
+      )}
+    </AppShell>
   );
 };
 

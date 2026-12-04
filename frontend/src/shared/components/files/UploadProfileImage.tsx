@@ -146,9 +146,9 @@ export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, upl
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-xl shadow-lg p-6 w-full max-w-md">
-        <h2 className="text-xl font-semibold mb-4">
+    <div className="fixed inset-0 bg-ink-950/60 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="card brand-rule p-6 w-full max-w-md shadow-card-hover">
+        <h2 className="text-lg font-bold text-ink-900 mb-4">
           {uploadFor === "employee"
             ? "Upload Profile Picture"
             : "Upload Company Logo"}
@@ -164,25 +164,25 @@ export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, upl
         </div>
 
         {formDataState.profileImage && (
-          <p className="text-sm text-gray-600 mb-2 mt-2">
+          <p className="text-sm text-ink-600 mb-2 mt-2">
             Selected: {formDataState.profileImage.name || formDataState.profileImage.file?.name}
           </p>
         )}
 
-        {error && <p className="text-sm text-red-600 mb-2">{error}</p>}
-        {successMessage && <p className="text-sm text-green-600 mb-2">{successMessage}</p>}
+        {error && <p className="text-sm font-medium text-red-600 mb-2">{error}</p>}
+        {successMessage && <p className="text-sm font-medium text-emerald-600 mb-2">{successMessage}</p>}
 
-        <div className="flex justify-end space-x-2 mt-4">
+        <div className="flex justify-end gap-2 mt-4">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300"
+            className="btn-secondary"
           >
             Cancel
           </button>
           <button
             onClick={handleUpload}
            
-            className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 disabled:opacity-50"
+            className="btn-primary"
           >
             {uploading ? "Uploading..." : "Upload"}
           </button>

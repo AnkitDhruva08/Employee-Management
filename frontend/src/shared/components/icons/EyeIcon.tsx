@@ -1,6 +1,6 @@
 import React from 'react';
 
-const EyeIcon = ({ fill = '#D2232A', width = 24, height = 24 }: any) => {
+const EyeIcon = ({ fill = '#6A728B', width = 24, height = 24 }: any) => {
   return (
     <svg
       width={width}

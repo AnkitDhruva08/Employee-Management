@@ -165,7 +165,7 @@ const Register = () => {
       footer={
         <>
           Already have an account?{" "}
-          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+          <Link to="/login" className="link">
             Sign in →
           </Link>
         </>
@@ -174,8 +174,8 @@ const Register = () => {
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Company Name */}
           <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Building className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Building className="w-3.5 h-3.5 text-ink-400" />
               <span>Company Name <span className="text-red-500">*</span></span>
             </label>
             <input
@@ -183,28 +183,28 @@ const Register = () => {
               name="company_name"
               value={formData.company_name}
               onChange={handleChange}
-              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition ${
-                formErrors.company_name ? "border-red-500" : "border-neutral-200"
+              className={`form-input ${
+                formErrors.company_name ? "border-red-500" : "border-ink-200"
               }`}
               placeholder="Your Company Inc."
             />
             {formErrors.company_name && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.company_name}</p>
+              <p className="form-error">{formErrors.company_name}</p>
             )}
           </div>
 
           {/* Team Size */}
           <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Users className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Users className="w-3.5 h-3.5 text-ink-400" />
               <span>Team Size <span className="text-red-500">*</span></span>
             </label>
             <select
               name="team_size"
               value={formData.team_size}
               onChange={handleChange}
-              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition cursor-pointer ${
-                formErrors.team_size ? "border-red-500" : "border-neutral-200"
+              className={`form-input cursor-pointer ${
+                formErrors.team_size ? "border-red-500" : "border-ink-200"
               }`}
             >
               <option value="">Select Team Size</option>
@@ -215,14 +215,14 @@ const Register = () => {
               <option value="50+">50+ employees</option>
             </select>
             {formErrors.team_size && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.team_size}</p>
+              <p className="form-error">{formErrors.team_size}</p>
             )}
           </div>
 
           {/* Email */}
           <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Mail className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Mail className="w-3.5 h-3.5 text-ink-400" />
               <span>Company Email Address <span className="text-red-500">*</span></span>
             </label>
             <input
@@ -231,19 +231,19 @@ const Register = () => {
               value={formData.email}
               onChange={handleChange}
               placeholder="contact@yourcompany.com"
-              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition ${
-                formErrors.email ? "border-red-500" : "border-neutral-200"
+              className={`form-input ${
+                formErrors.email ? "border-red-500" : "border-ink-200"
               }`}
             />
             {formErrors.email && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.email}</p>
+              <p className="form-error">{formErrors.email}</p>
             )}
           </div>
 
           {/* Phone */}
           <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Phone className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Phone className="w-3.5 h-3.5 text-ink-400" />
               <span>Contact Number <span className="text-red-500">*</span></span>
             </label>
             <PhoneInput
@@ -269,14 +269,14 @@ const Register = () => {
               }}
             />
             {formErrors.contact_number && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.contact_number}</p>
+              <p className="form-error">{formErrors.contact_number}</p>
             )}
           </div>
 
           {/* Password */}
           <div className="relative">
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Eye className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Eye className="w-3.5 h-3.5 text-ink-400" />
               <span>Password <span className="text-red-500">*</span></span>
             </label>
             <input
@@ -284,27 +284,27 @@ const Register = () => {
               name="password"
               value={formData.password}
               onChange={handleChange}
-              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11 ${
-                formErrors.password ? "border-red-500" : "border-neutral-200"
+              className={`form-input pr-11 ${
+                formErrors.password ? "border-red-500" : "border-ink-200"
               }`}
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
+              className="absolute right-3 top-9 text-ink-400 hover:text-ink-600 transition"
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
             {formErrors.password && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.password}</p>
+              <p className="form-error">{formErrors.password}</p>
             )}
           </div>
 
           {/* Confirm Password */}
           <div className="relative">
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Eye className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Eye className="w-3.5 h-3.5 text-ink-400" />
               <span>Confirm Password <span className="text-red-500">*</span></span>
             </label>
             <input
@@ -312,42 +312,42 @@ const Register = () => {
               name="confirm_password"
               value={formData.confirm_password}
               onChange={handleChange}
-              className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11 ${
-                formErrors.confirm_password ? "border-red-500" : "border-neutral-200"
+              className={`form-input pr-11 ${
+                formErrors.confirm_password ? "border-red-500" : "border-ink-200"
               }`}
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
+              className="absolute right-3 top-9 text-ink-400 hover:text-ink-600 transition"
             >
               {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
             {formErrors.confirm_password && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.confirm_password}</p>
+              <p className="form-error">{formErrors.confirm_password}</p>
             )}
           </div>
 
           {/* Company Logo */}
           <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Image className="w-3.5 h-3.5 text-neutral-400" />
+            <label className="form-label flex items-center gap-2">
+              <Image className="w-3.5 h-3.5 text-ink-400" />
               <span>Company Logo</span>
             </label>
-            <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-1">
+            <div className="bg-ink-50 border border-ink-200 rounded-xl p-1">
               <FileUpload onFilesSelected={handleLogoUpload} currentFiles={formData.company_logo} error={formErrors.company_logo} />
             </div>
             {formErrors.company_logo && (
-              <p className="text-red-500 text-xs mt-1">{formErrors.company_logo}</p>
+              <p className="form-error">{formErrors.company_logo}</p>
             )}
           </div>
 
           {/* Address Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+              <label className="form-label flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-ink-400" />
                 <span>Street Address</span>
               </label>
               <input
@@ -355,14 +355,14 @@ const Register = () => {
                 name="street_address"
                 value={formData.street_address}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                className="form-input"
                 placeholder="123 Main St"
               />
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+              <label className="form-label flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-ink-400" />
                 <span>City</span>
               </label>
               <input
@@ -370,14 +370,14 @@ const Register = () => {
                 name="city"
                 value={formData.city}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                className="form-input"
                 placeholder="Anytown"
               />
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+              <label className="form-label flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-ink-400" />
                 <span>State / Province</span>
               </label>
               <input
@@ -385,14 +385,14 @@ const Register = () => {
                 name="state_province"
                 value={formData.state_province}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                className="form-input"
                 placeholder="CA"
               />
             </div>
 
             <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <MapPin className="w-3.5 h-3.5 text-neutral-400" />
+              <label className="form-label flex items-center gap-2">
+                <MapPin className="w-3.5 h-3.5 text-ink-400" />
                 <span>Zip Code</span>
               </label>
               <input
@@ -400,14 +400,14 @@ const Register = () => {
                 name="zip_code"
                 value={formData.zip_code}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                className="form-input"
                 placeholder="90210"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <Globe className="w-3.5 h-3.5 text-neutral-400" />
+              <label className="form-label flex items-center gap-2">
+                <Globe className="w-3.5 h-3.5 text-ink-400" />
                 <span>Country</span>
               </label>
               <input
@@ -415,7 +415,7 @@ const Register = () => {
                 name="country"
                 value={formData.country}
                 onChange={handleChange}
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
+                className="form-input"
                 placeholder="United States"
               />
             </div>

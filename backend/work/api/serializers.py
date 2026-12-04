@@ -245,10 +245,11 @@ class CommentSerializer(serializers.ModelSerializer):
 
 class ActivitySerializer(serializers.ModelSerializer):
     actor = serializers.SerializerMethodField()
+    issue_key = serializers.CharField(source="issue.key", read_only=True)
 
     class Meta:
         model = IssueActivity
-        fields = ["id", "field", "old_value", "new_value", "actor", "created_at"]
+        fields = ["id", "field", "old_value", "new_value", "actor", "issue_key", "created_at"]
 
     def get_actor(self, obj):
         return user_display(obj.actor)

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { User, HeartHandshake, Phone, ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Card, Field, PageLoader } from "@/shared/components/ui";
 import PhoneInput from "react-phone-input-2";
 import "react-phone-input-2/lib/style.css";
 import { toast } from "@/shared/components/feedback/Toast";
@@ -105,143 +106,87 @@ const EmergencyContactForm = ({ onNext, onPrev }: any) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[350px] bg-white">
-        <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-blue-600 animate-spin" />
-        <p className="mt-3 text-xs font-bold text-neutral-400 uppercase tracking-wider">Synchronizing Node Registry...</p>
+      <div className="card">
+        <PageLoader label="Loading emergency contact…" />
       </div>
     );
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
-      
-      {/* Header Info Context */}
-      <div className="text-center mb-10">
-        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
-          EH
-        </div>
-        <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
-          {isUpdating ? "Update Emergency Details" : "Add Emergency Details"}
-        </h2>
-        <p className="text-neutral-400 text-xs mt-1">
-          Maintain active fail-safe parameters and primary backup communication profiles
-        </p>
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold text-ink-900">{isUpdating ? "Update emergency contact" : "Add emergency contact"}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">Who should we reach in case of an emergency?</p>
       </div>
 
-      <div className="space-y-10">
-        <div>
-          <SectionTitle title="Emergency Contact Details" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-5 mt-5">
+      <Card title="Emergency contact details">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+          <Field label="Name" required>
+            <input
+              type="text"
+              name="emergency_name"
+              value={emergencyData.emergency_name}
+              onChange={handleChange}
+              onKeyDown={handleKeyDown}
+              placeholder="e.g. Jane Doe"
+              className="form-input"
+            />
+          </Field>
 
-            {/* Name input module */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <User className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Primary Name <span className="text-red-500">*</span></span>
-              </label>
-              <input
-                type="text"
-                name="emergency_name"
-                value={emergencyData.emergency_name}
-                onChange={handleChange}
-                onKeyDown={handleKeyDown}
-                placeholder="e.g. Jane Doe"
-                className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
-              />
-            </div>
+          <Field label="Contact number" required>
+            <PhoneInput
+              country={"in"}
+              value={emergencyData.emergency_contact}
+              onChange={handlePhoneChange}
+              inputProps={{ name: "emergency_contact", id: "emergency_contact" }}
+              inputStyle={{
+                width: "100%",
+                backgroundColor: "#ffffff",
+                border: "1px solid #e1e5ef",
+                borderRadius: "0.75rem",
+                color: "#3b4157",
+                fontSize: "0.875rem",
+                padding: "10px 12px 10px 48px",
+                height: "auto",
+              }}
+              buttonStyle={{
+                backgroundColor: "#ffffff",
+                border: "1px solid #e1e5ef",
+                borderRadius: "0.75rem 0 0 0.75rem",
+              }}
+              dropdownStyle={{ borderRadius: "0.75rem" }}
+            />
+          </Field>
 
-            {/* Structured Contact input module */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <Phone className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Contact Number <span className="text-red-500">*</span></span>
-              </label>
-              <PhoneInput
-                country={"in"}
-                value={emergencyData.emergency_contact}
-                onChange={handlePhoneChange}
-                inputProps={{ name: "emergency_contact", id: "emergency_contact" }}
-                inputStyle={{
-                  width: "100%",
-                  backgroundColor: "#ffffff",
-                  border: "1px solid #e5e5e5",
-                  borderRadius: "0.75rem",
-                  color: "#404040",
-                  fontSize: "0.875rem",
-                  padding: "10px 12px 10px 48px",
-                  height: "auto",
-                }}
-                buttonStyle={{
-                  backgroundColor: "#ffffff",
-                  border: "1px solid #e5e5e5",
-                  borderRight: "1px solid #e5e5e5",
-                  borderRadius: "0.75rem 0 0 0.75rem",
-                }}
-                dropdownStyle={{
-                  backgroundColor: "#ffffff",
-                  color: "#404040",
-                  border: "1px solid #e5e5e5",
-                  borderRadius: "0.75rem",
-                }}
-              />
-            </div>
-
-            {/* Select dropdown configuration module */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <HeartHandshake className="w-3.5 h-3.5 text-neutral-400" />
-                <span>Relation Status <span className="text-red-500">*</span></span>
-              </label>
-              <div className="relative">
-                <select
-                  name="emergency_relation"
-                  value={emergencyData.emergency_relation}
-                  onChange={handleChange}
-                  className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition cursor-pointer appearance-none"
-                >
-                  <option value="">Select Relation</option>
-                  <option value="parent">Parent</option>
-                  <option value="spouse">Spouse</option>
-                  <option value="sibling">Sibling</option>
-                  <option value="child">Child</option>
-                  <option value="friend">Friend</option>
-                  <option value="other">Other</option>
-                </select>
-              </div>
-            </div>
-
-          </div>
+          <Field label="Relation" required>
+            <select
+              name="emergency_relation"
+              value={emergencyData.emergency_relation}
+              onChange={handleChange}
+              className="form-input cursor-pointer"
+            >
+              <option value="">Select relation</option>
+              <option value="parent">Parent</option>
+              <option value="spouse">Spouse</option>
+              <option value="sibling">Sibling</option>
+              <option value="child">Child</option>
+              <option value="friend">Friend</option>
+              <option value="other">Other</option>
+            </select>
+          </Field>
         </div>
+      </Card>
 
-        {/* ── Action Navigation Bar ── */}
-        <div className="flex justify-between items-center pt-6 border-t border-neutral-100 mt-4">
-          <button
-            type="button"
-            onClick={onPrev}
-            className="px-5 py-2.5 bg-white text-neutral-500 border border-neutral-200 rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-neutral-50 hover:text-neutral-700 transition flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" /> Previous Step
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="px-7 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-blue-700 transition shadow-sm flex items-center gap-2"
-          >
-            Save & Continue <ArrowRight className="w-4 h-4" />
-          </button>
-        </div>
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={onPrev} className="btn-secondary">
+          <ArrowLeft className="h-4 w-4" /> Previous
+        </button>
+        <button type="button" onClick={handleSubmit} className="btn-primary">
+          Save & continue <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );
 }
-
-const SectionTitle = ({ title }: any) => (
-  <div className="flex items-center gap-3">
-    <h3 className="text-sm font-bold text-neutral-800 uppercase tracking-wider">
-      {title}
-    </h3>
-    <div className="flex-1 h-px bg-neutral-100" />
-  </div>
-);
 
 export default EmergencyContactForm;

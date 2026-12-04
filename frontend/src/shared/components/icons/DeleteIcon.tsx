@@ -1,7 +1,7 @@
 import React from 'react';
 
 const DeleteIcon
- = ({ fill = '#D2232A', width = 20, height = 20 }: any) => {
+ = ({ fill = '#EF4444', width = 20, height = 20 }: any) => {
   return (
     <svg
       width={width}

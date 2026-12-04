@@ -1,15 +1,7 @@
 // @ts-nocheck -- TODO(ts): legacy screen converted from JSX; remove once props/state are typed.
 import { useEffect, useState } from "react";
-import {
-  User,
-  Banknote,
-  Landmark,
-  CreditCard,
-  FileText,
-  FileCheck,
-  ArrowLeft,
-  ArrowRight,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
+import { Card, Field, PageLoader } from "@/shared/components/ui";
 import { useParams } from "react-router-dom";
 import FileUpload from "@/shared/components/files/FileUpload";
 import { toast } from "@/shared/components/feedback/Toast";
@@ -187,143 +179,78 @@ const BankDetailsForm = ({ onNext, onPrev }: any) => {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[350px] bg-white">
-        <div className="w-10 h-10 rounded-full border-2 border-neutral-200 border-t-blue-600 animate-spin" />
-        <p className="mt-3 text-xs font-bold text-neutral-400 uppercase tracking-wider">Loading Bank Details...</p>
+      <div className="card">
+        <PageLoader label="Loading bank details…" />
       </div>
     );
   }
 
   const fields = [
-    { label: "Account Holder Name", name: "account_holder_name", icon: <User size={15} className="text-neutral-400" /> },
-    { label: "Bank Name",           name: "bank_name",           icon: <Banknote size={15} className="text-neutral-400" /> },
-    { label: "Branch Name",         name: "branch_name",         icon: <Landmark size={15} className="text-neutral-400" /> },
-    { label: "IFSC Code",           name: "ifsc_code",           icon: <FileText size={15} className="text-neutral-400" /> },
-    { label: "Account Number",      name: "account_number",      icon: <CreditCard size={15} className="text-neutral-400" /> },
+    { label: "Account holder name", name: "account_holder_name" },
+    { label: "Bank name",           name: "bank_name" },
+    { label: "Branch name",         name: "branch_name" },
+    { label: "IFSC code",           name: "ifsc_code" },
+    { label: "Account number",      name: "account_number" },
   ];
 
   return (
-    <div className="w-full max-w-4xl mx-auto bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
-      
-      {/* Header Info Block */}
-      <div className="text-center mb-10">
-        <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
-          EH
-        </div>
-        <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
-          {isUpdating ? "Update Bank Records" : "Add Bank Records"}
-        </h2>
-        <p className="text-neutral-400 text-xs mt-1">
-          Configure secure disbursement protocols and verifiable salary credentials
-        </p>
+    <div className="space-y-6">
+      <div>
+        <h3 className="text-lg font-semibold text-ink-900">{isUpdating ? "Update bank details" : "Add bank details"}</h3>
+        <p className="mt-0.5 text-sm text-ink-500">Salary account information and supporting proof.</p>
       </div>
 
-      <div className="space-y-10">
-        {/* ── Bank Information Section ── */}
-        <div>
-          <SectionTitle title="Direct Deposit Architecture" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
-
-            {/* Rendered Inputs */}
-            {fields.map(({ label, name, icon }: any) => (
-              <div key={name}>
-                <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                  {icon}
-                  <span>{label} <span className="text-red-500">*</span></span>
-                </label>
-                <input
-                  type="text"
-                  name={name}
-                  value={bankData[name]}
-                  onChange={handleChange}
-                  onKeyDown={handleKeyDown}
-                  className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none transition ${
-                    errors[name] ? "border-red-500 focus:border-red-500" : "border-neutral-200 focus:border-blue-500"
-                  }`}
-                />
-                {errors[name] && (
-                  <p className="text-xs text-red-500 font-medium mt-1.5 flex items-center gap-1">
-                    <span>⚠</span> {errors[name]}
-                  </p>
-                )}
-              </div>
-            ))}
-
-            {/* Account Type Select Module */}
-            <div>
-              <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-                <FileCheck size={15} className="text-neutral-400" />
-                <span>Account Type <span className="text-red-500">*</span></span>
-              </label>
-              <select
-                name="account_type"
-                value={bankData.account_type}
+      <Card title="Bank information">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {fields.map(({ label, name }: any) => (
+            <Field key={name} label={label} required error={errors[name]}>
+              <input
+                type="text"
+                name={name}
+                value={bankData[name]}
                 onChange={handleChange}
-                className={`w-full px-3.5 py-2.5 bg-white border rounded-xl text-neutral-700 text-sm focus:outline-none transition cursor-pointer appearance-none ${
-                  errors.account_type ? "border-red-500 focus:border-red-500" : "border-neutral-200 focus:border-blue-500"
-                }`}
-              >
-                <option value="">Select Account Type</option>
-                <option value="saving">Saving</option>
-                <option value="salary">Salary</option>
-              </select>
-              {errors.account_type && (
-                <p className="text-xs text-red-500 font-medium mt-1.5 flex items-center gap-1">
-                  <span>⚠</span> {errors.account_type}
-                </p>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* ── Document Upload Area ── */}
-        <div>
-          <SectionTitle title="Verification Statement Proof" />
-          <div className="mt-5">
-            <label className="block text-xs font-bold text-neutral-400 uppercase tracking-wide mb-2">
-              Attach Bank Proof (PDF / Clear Image)
-            </label>
-            <div className="bg-neutral-50 border border-neutral-200 border-dashed rounded-xl p-4 transition-all duration-200 hover:bg-neutral-100/50">
-              <FileUpload
-                isView={false}
-                isCombine={false}
-                initialFiles={bankData.bankPdf ? [bankData.bankPdf] : []}
-                onFilesSelected={handleFileChange}
+                onKeyDown={handleKeyDown}
+                className={`form-input ${errors[name] ? "!border-red-300" : ""}`}
               />
-            </div>
-          </div>
-        </div>
+            </Field>
+          ))}
 
-        {/* ── Flow Controls / Action Footers ── */}
-        <div className="flex justify-between items-center pt-6 border-t border-neutral-100 mt-4">
-          <button
-            type="button"
-            onClick={onPrev}
-            className="px-5 py-2.5 bg-white text-neutral-500 border border-neutral-200 rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-neutral-50 hover:text-neutral-700 transition flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" /> Previous Step
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="px-7 py-2.5 bg-blue-600 text-white rounded-xl font-bold text-xs uppercase tracking-wide hover:bg-blue-700 transition shadow-sm flex items-center gap-2"
-          >
-            Save & Continue <ArrowRight className="w-4 h-4" />
-          </button>
+          <Field label="Account type" required error={errors.account_type}>
+            <select
+              name="account_type"
+              value={bankData.account_type}
+              onChange={handleChange}
+              className={`form-input cursor-pointer ${errors.account_type ? "!border-red-300" : ""}`}
+            >
+              <option value="">Select account type</option>
+              <option value="saving">Saving</option>
+              <option value="salary">Salary</option>
+            </select>
+          </Field>
         </div>
+      </Card>
 
+      <Card title="Verification proof" description="Attach bank proof (PDF or clear image).">
+        <div className="rounded-xl border border-dashed border-ink-200 bg-ink-50 p-4">
+          <FileUpload
+            isView={false}
+            isCombine={false}
+            initialFiles={bankData.bankPdf ? [bankData.bankPdf] : []}
+            onFilesSelected={handleFileChange}
+          />
+        </div>
+      </Card>
+
+      <div className="flex items-center justify-between">
+        <button type="button" onClick={onPrev} className="btn-secondary">
+          <ArrowLeft className="h-4 w-4" /> Previous
+        </button>
+        <button type="button" onClick={handleSubmit} className="btn-primary">
+          Save & continue <ArrowRight className="h-4 w-4" />
+        </button>
       </div>
     </div>
   );
 }
-
-const SectionTitle = ({ title }: any) => (
-  <div className="flex items-center gap-3">
-    <h3 className="text-sm font-bold text-neutral-800 uppercase tracking-wider">
-      {title}
-    </h3>
-    <div className="flex-1 h-px bg-neutral-100" />
-  </div>
-);
 
 export default BankDetailsForm;

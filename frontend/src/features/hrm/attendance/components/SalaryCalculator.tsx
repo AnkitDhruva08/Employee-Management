@@ -1,5 +1,7 @@
 // @ts-nocheck -- TODO(ts): legacy screen converted from JSX; remove once props/state are typed.
 import React, { useEffect, useState } from "react";
+import { Card, EmptyState } from "@/shared/components/ui";
+import { Wallet, Download, FileText } from "lucide-react";
 
 const XLSX = {
   utils: {
@@ -128,7 +130,7 @@ const SalaryCalculator = ({
       theme: "grid",
       styles: { fontSize: 10, cellPadding: 3 },
       headStyles: {
-        fillColor: [99, 102, 241],
+        fillColor: [47, 68, 242],
         textColor: [255, 255, 255],
         fontStyle: "bold",
       }, // Tailwind purple-700
@@ -155,7 +157,7 @@ const SalaryCalculator = ({
 
     // Header
     doc.setFontSize(22);
-    doc.setTextColor(74, 222, 128); // Green
+    doc.setTextColor(47, 68, 242); // Brand
     doc.text("Salary Slip", 14, 20);
 
     doc.setFontSize(12);
@@ -165,7 +167,7 @@ const SalaryCalculator = ({
 
     // Employee & Salary Summary
     doc.setFontSize(14);
-    doc.setTextColor(67, 56, 202); // Deeper purple
+    doc.setTextColor(35, 45, 136); // Brand 900
     doc.text("Summary", 14, 50);
     doc.autoTable({
       startY: 55,
@@ -179,7 +181,7 @@ const SalaryCalculator = ({
       theme: "grid",
       styles: { fontSize: 10, cellPadding: 3 },
       headStyles: {
-        fillColor: [129, 140, 248],
+        fillColor: [47, 68, 242],
         textColor: [255, 255, 255],
         fontStyle: "bold",
       }, // Light Indigo
@@ -199,7 +201,7 @@ const SalaryCalculator = ({
 
     if (employeeDailyRecords.length > 0) {
       doc.setFontSize(14);
-      doc.setTextColor(67, 56, 202);
+      doc.setTextColor(35, 45, 136);
       doc.text(
         "Daily Attendance Details",
         14,
@@ -223,7 +225,7 @@ const SalaryCalculator = ({
         theme: "grid",
         styles: { fontSize: 8, cellPadding: 2 },
         headStyles: {
-          fillColor: [59, 130, 246],
+          fillColor: [14, 174, 179],
           textColor: [255, 255, 255],
           fontStyle: "bold",
         }, // Blue
@@ -250,127 +252,63 @@ const SalaryCalculator = ({
     calculatedSalaries.every((s) => s.totalMonthlyHours === 0)
   ) {
     return (
-      <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 mb-8 flex flex-col items-center justify-center h-full text-gray-400 py-16">
-        <span className="text-6xl mb-4">💰</span>
-        <p className="text-lg font-medium">
-          No salary data available for this month.
-        </p>
-        <p className="text-sm">
-          Ensure attendance records exist and are filtered for the selected
-          period.
-        </p>
-      </div>
+      <Card className="mb-8">
+        <EmptyState
+          icon={Wallet}
+          title="No salary data available for this month"
+          description="Ensure attendance records exist and are filtered for the selected period."
+        />
+      </Card>
     );
   }
 
   return (
-    <div className="bg-white p-6 rounded-2xl shadow-xl border border-gray-100 mb-8">
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-semibold text-gray-800 flex items-center gap-2">
-          <svg
-            className="w-7 h-7 text-green-600"
-            fill="currentColor"
-            viewBox="0 0 24 24"
-          >
-            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15H9v-2h2v2zm0-4H9V7h2v6zm4 4h-2v-2h2v2zm0-4h-2V7h2v6z" />
-          </svg>
-          <span>Monthly Salary Overview</span>
-        </h2>
-        <button
-          onClick={handleExportAllSalariesPDF}
-          className="flex items-center gap-2 bg-purple-600 hover:bg-purple-700 text-white text-sm font-medium py-2 px-4 rounded-lg transition duration-200"
-        >
-          <svg
-            className="w-5 h-5"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            viewBox="0 0 24 24"
-          >
-            <path d="M19 11H5m14 0a2 2 0 012 2v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 012-2m7 0V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6a2 2 0 00-2 2v2z" />
-          </svg>
-          Export All Salaries (PDF)
+    <Card
+      title="Monthly salary overview"
+      className="mb-8"
+      bodyClassName="p-0"
+      actions={
+        <button onClick={handleExportAllSalariesPDF} className="btn-secondary btn-sm">
+          <Download className="h-3.5 w-3.5" />
+          Export all salaries (PDF)
         </button>
-      </div>
-
-      <div className="overflow-x-auto p-4">
-        <table className="min-w-full text-sm border-t shadow-md rounded overflow-hidden">
-          <thead className="bg-gradient-to-r from-gray-50 to-indigo-50 border-b-2 border-indigo-200">
+      }
+    >
+      <div className="overflow-x-auto">
+        <table className="table">
+          <thead>
             <tr>
-              <th
-                scope="col"
-                className="px-6 py-4 text-left font-medium rounded-tl-lg"
-              >
-                Employee
-              </th>
-              <th scope="col" className="px-6 py-4 text-left font-medium">
-                Hourly Rate
-              </th>
-              <th scope="col" className="px-6 py-4 text-left font-medium">
-                Total Hours (Month)
-              </th>
-              <th scope="col" className="px-6 py-4 text-left font-medium">
-                Calculated Salary
-              </th>
-              <th
-                scope="col"
-                className="px-6 py-4 text-center font-medium rounded-tr-lg"
-              >
-                Actions
-              </th>
+              <th scope="col">Employee</th>
+              <th scope="col">Hourly rate</th>
+              <th scope="col">Total hours (month)</th>
+              <th scope="col">Calculated salary</th>
+              <th scope="col" className="text-center">Actions</th>
             </tr>
           </thead>
-          <tbody className="bg-white divide-y divide-gray-100">
+          <tbody>
             {calculatedSalaries.map((salary) => (
-              <tr
-                key={salary.id}
-                className="hover:bg-blue-50 transition-colors duration-150"
-              >
-                <td className="px-6 py-4 whitespace-nowrap">
-                  <div className="flex items-center">
+              <tr key={salary.id}>
+                <td className="whitespace-nowrap">
+                  <div className="flex items-center gap-3">
                     <img
-                      className="h-10 w-10 rounded-full object-cover mr-3 border border-gray-200"
+                      className="h-9 w-9 rounded-full border border-ink-200 object-cover"
                       src={
                         salary.avatar ||
-                        `https://placehold.co/40x40/6366F1/FFFFFF?text=${salary.username?.substring(
-                          0,
-                          2
-                        )}`
+                        `https://placehold.co/40x40/2F44F2/FFFFFF?text=${salary.username?.substring(0, 2)}`
                       }
                       alt={salary.username}
                     />
-                    <div className="text-base font-medium text-gray-800">
-                      {salary.username}
-                    </div>
+                    <span className="font-semibold text-ink-900">{salary.username}</span>
                   </div>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  ${salary.hourlyRate}/hr
+                <td className="whitespace-nowrap">${salary.hourlyRate}/hr</td>
+                <td className="whitespace-nowrap">
+                  <span className="badge-brand">{salary.totalMonthlyHours} hrs</span>
                 </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-600">
-                  <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">
-                    {salary.totalMonthlyHours} hrs
-                  </span>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-lg font-bold text-green-600">
-                  ${salary.monthlySalary}
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-center">
-                  <button
-                    onClick={() => handleExportIndividualSalarySlipPDF(salary)}
-                    className="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md shadow-sm text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition-colors duration-200"
-                  >
-                    <svg
-                      className="-ml-0.5 mr-2 h-4 w-4"
-                      fill="currentColor"
-                      viewBox="0 0 20 20"
-                    >
-                      <path
-                        fillRule="evenodd"
-                        d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z"
-                        clipRule="evenodd"
-                      />
-                    </svg>
+                <td className="whitespace-nowrap font-semibold text-ink-900">${salary.monthlySalary}</td>
+                <td className="whitespace-nowrap text-center">
+                  <button onClick={() => handleExportIndividualSalarySlipPDF(salary)} className="btn-secondary btn-sm">
+                    <FileText className="h-3.5 w-3.5" />
                     Slip
                   </button>
                 </td>
@@ -379,7 +317,7 @@ const SalaryCalculator = ({
           </tbody>
         </table>
       </div>
-    </div>
+    </Card>
   );
 };
 
