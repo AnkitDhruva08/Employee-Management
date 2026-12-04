@@ -83,15 +83,12 @@
   .card-body {
     @apply p-6;
   }
-  /* Signature dark surface: ink with ember/aqua glow and a fine grid */
+  /* Signature dark surface: ink with an ember/aqua glow */
   .surface-hero {
     @apply relative overflow-hidden bg-ink-950 text-white;
     background-image:
       radial-gradient(900px 420px at 0% 0%, rgb(204 67 9 / 0.45), transparent 60%),
-      radial-gradient(700px 380px at 100% 100%, rgb(14 174 179 / 0.30), transparent 60%),
-      linear-gradient(rgb(255 255 255 / 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.035) 1px, transparent 1px);
-    background-size: auto, auto, 28px 28px, 28px 28px;
+      radial-gradient(700px 380px at 100% 100%, rgb(14 174 179 / 0.30), transparent 60%);
   }
   /* thin ember-orange line used as the brand signature on top of key cards */
   .brand-rule {
@@ -192,9 +189,7 @@
       radial-gradient(800px 500px at 110% 110%, rgb(14 174 179 / 0.22), transparent 60%);
   }
   .grid-pattern {
-    background-image: linear-gradient(rgb(255 255 255 / 0.04) 1px, transparent 1px),
-      linear-gradient(90deg, rgb(255 255 255 / 0.04) 1px, transparent 1px);
-    background-size: 32px 32px;
+    /* intentionally plain: background grid lines were removed from the design */
   }
 }
 

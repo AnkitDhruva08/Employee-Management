@@ -15,7 +15,7 @@ style one-offs inline.
 
 * **Font:** Plus Jakarta Sans (UI) and JetBrains Mono (code/kbd).
 * **Signature gradient:** `bg-brand-gradient` (ember orange → amber glow). Use it sparingly: the logo, avatars, the active nav icon, hero highlights.
-* **Signature dark surface:** `.surface-hero`, an ink-950 surface with an ember and aqua glow and a fine grid. It's used for heroes (auth, landing, "Your work" banner).
+* **Signature dark surface:** `.surface-hero`, an ink-950 surface with an ember and aqua glow. It's used for heroes (auth, landing, "Your work" banner).
 * **Radius:** controls `rounded-xl`, cards `rounded-2xl`, heroes `rounded-3xl`.
 * **Never** use the raw Tailwind `blue/indigo/sky/cyan/teal/slate/gray/neutral` names in new code. They are aliased to brand tokens only as a safety net.
 
