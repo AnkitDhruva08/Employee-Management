@@ -6,6 +6,9 @@ from rest_framework import status
 from core.models import Company, Employee, Holiday
 from core.serializers import HolidaysSerializer
 from django.contrib.auth import get_user_model 
+import logging
+
+logger = logging.getLogger(__name__)
 
 # User Model
 User = get_user_model()
@@ -118,7 +121,7 @@ class HolidaysViewset(APIView):
             serializer.save()
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-        print("Holiday serializer errors:", serializer.errors)
+        logger.debug("%s %s", "Holiday serializer errors:", serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
     # 3️⃣ Update holiday (only company or admin role_id=1)
@@ -178,6 +181,6 @@ class HolidaysViewset(APIView):
             serializer.save()
             return Response(serializer.data, status=status.HTTP_200_OK)
 
-        print("Holiday serializer errors:", serializer.errors)
+        logger.debug("%s %s", "Holiday serializer errors:", serializer.errors)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
     

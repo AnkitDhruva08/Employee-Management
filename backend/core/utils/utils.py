@@ -14,6 +14,9 @@ from datetime import date
 from django.shortcuts import get_object_or_404
 import secrets
 import string
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # User Model
@@ -27,9 +30,9 @@ def validate_email_address(email):
         raise ValidationError(_("Invalid email address"))
 
     # Check if the email domain is allowed
-    allowed_domains = settings.ALLOWED_EMAIL_DOMAINS
+    allowed_domains = getattr(settings, "ALLOWED_EMAIL_DOMAINS", [])
     domain = email.split('@')[1]
-    if domain not in allowed_domains:
+    if allowed_domains and domain not in allowed_domains:
         raise ValidationError(_("Email domain not allowed"))
     
     return True
@@ -75,7 +78,7 @@ def is_profile_complete(employee_id):
         }
 
     except Exception as e:
-        print("Error checking profile:", e)
+        logger.error("%s %s", "Error checking profile:", e)
         return {
             "is_complete": False,
             "message": "An error occurred while checking profile completeness.",
@@ -95,7 +98,7 @@ def check_profile_completion(employee_id):
     except Employee.DoesNotExist:
         return False
     except Exception as e:
-        print("Error in check_profile_completion:", str(e))
+        logger.error("%s %s", "Error in check_profile_completion:", str(e))
         return False
 
 

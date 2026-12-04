@@ -1,4 +1,6 @@
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import BrandLogo from "../components/brand/BrandLogo";
 
 const HomePage = () => {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -64,20 +66,13 @@ const HomePage = () => {
     return (
         <div className="min-h-screen bg-gray-50 text-gray-900">
             {/* Navbar */}
-            <nav className="fixed w-full bg-white border-b border-gray-200 z-50">
+            <nav className="fixed w-full bg-white/85 backdrop-blur-md border-b border-gray-200 z-50">
                 <div className="max-w-7xl mx-auto px-6 py-5 flex justify-between items-center">
-                    <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-bold text-2xl shadow-md">
-                            EH
-                        </div>
-                        <span className="text-2xl font-bold tracking-tight text-gray-900">
-                            Employee<span className="text-blue-600">Hub</span>
-                        </span>
-                    </div>
+                    <BrandLogo />
 
                     {/* Desktop Menu */}
                     <div className="hidden md:flex items-center gap-10">
-                        {["Features", "Benefits", "Pricing"].map((item) => (
+                        {["Features", "Benefits"].map((item) => (
                             <a
                                 key={item}
                                 href={`#${item.toLowerCase()}`}
@@ -86,15 +81,15 @@ const HomePage = () => {
                                 {item}
                             </a>
                         ))}
-                        <a href="/login" className="font-medium text-gray-600 hover:text-blue-600 transition">
+                        <Link to="/login" className="font-medium text-gray-600 hover:text-blue-600 transition">
                             Login
-                        </a>
-                        <a
-                            href="/register"
-                            className="bg-blue-600 text-white px-6 py-2.5 rounded-2xl font-semibold hover:bg-blue-700 transition shadow-md"
+                        </Link>
+                        <Link
+                            to="/register"
+                            className="bg-blue-600 text-white px-6 py-2.5 rounded-2xl font-semibold hover:bg-blue-700 transition shadow-md shadow-blue-600/20"
                         >
                             Get Started Free
-                        </a>
+                        </Link>
                     </div>
 
                     {/* Mobile Burger */}
@@ -111,11 +106,12 @@ const HomePage = () => {
                 {/* Mobile Menu */}
                 {mobileMenuOpen && (
                     <div className="md:hidden bg-white border-t py-6 px-6 space-y-4">
-                        {["Features", "Benefits", "Pricing", "Login"].map((item) => (
-                            <a key={item} href={`#${item.toLowerCase()}`} className="block py-2 text-lg font-medium text-gray-700">
+                        {["Features", "Benefits"].map((item) => (
+                            <a key={item} href={`#${item.toLowerCase()}`} onClick={() => setMobileMenuOpen(false)} className="block py-2 text-lg font-medium text-gray-700">
                                 {item}
                             </a>
                         ))}
+                        <Link to="/login" className="block py-2 text-lg font-medium text-gray-700">Login</Link>
                         <a href="/register" className="block bg-blue-600 text-white text-center py-3 rounded-2xl font-semibold mt-4">
                             Get Started Free
                         </a>
@@ -124,8 +120,10 @@ const HomePage = () => {
             </nav>
 
             {/* HERO Section */}
-            <header className="pt-28 pb-20  bg-gray-900 text-white">
-                <div className="max-w-7xl mx-auto px-6">
+            <header className="relative overflow-hidden pt-32 pb-20 bg-gray-900 text-white">
+                <div className="absolute inset-0 brand-gradient" />
+                <div className="absolute inset-0 grid-pattern" />
+                <div className="relative max-w-7xl mx-auto px-6">
                     <div className="grid md:grid-cols-2 gap-12 items-center">
                         <div>
                             <div className="inline-flex items-center gap-2 bg-blue-900/50 text-blue-400 px-5 py-2 rounded-full text-sm font-medium mb-6">
@@ -142,17 +140,17 @@ const HomePage = () => {
                             </p>
 
                             <div className="flex flex-wrap gap-4">
-                                <a
-                                    href="#register"
-                                    className="bg-blue-500 hover:bg-blue-400 text-white font-semibold px-8 py-4 rounded-2xl text-lg transition shadow-lg"
+                                <Link
+                                    to="/register"
+                                    className="bg-blue-500 hover:bg-blue-400 text-white font-semibold px-8 py-4 rounded-2xl text-lg transition shadow-lg shadow-blue-500/30"
                                 >
                                     Start Free Trial
-                                </a>
+                                </Link>
                                 <a
-                                    href="#demo"
+                                    href="#features"
                                     className="border border-gray-400 hover:border-white font-semibold px-8 py-4 rounded-2xl text-lg transition"
                                 >
-                                    Watch Demo
+                                    Explore Features
                                 </a>
                             </div>
 
@@ -167,7 +165,8 @@ const HomePage = () => {
 
                         {/* Hero Visual */}
                         <div className="hidden md:block relative">
-                            <div className="bg-gray-900/70 backdrop-blur-xl border border-gray-700 rounded-3xl p-8 shadow-2xl">
+                            <div className="absolute -inset-6 bg-blue-600/20 blur-3xl rounded-full hero-blob" />
+                            <div className="relative bg-gray-900/70 backdrop-blur-xl border border-gray-700 rounded-3xl p-8 shadow-2xl">
                                 <div className="bg-gray-800 rounded-2xl p-6 mb-6">
                                     <div className="flex items-center gap-4">
                                         <div className="w-14 h-14 bg-blue-500 rounded-2xl flex items-center justify-center text-2xl font-bold text-white">AM</div>
@@ -250,20 +249,21 @@ const HomePage = () => {
             </section>
 
             {/* Final CTA */}
-            <section className="py-24 bg-gray-900 text-white">
-                <div className="max-w-4xl mx-auto text-center px-6">
+            <section className="relative overflow-hidden py-24 bg-gray-900 text-white border-b border-gray-800">
+                <div className="absolute inset-0 brand-gradient opacity-70" />
+                <div className="relative max-w-4xl mx-auto text-center px-6">
                     <h2 className="text-4xl md:text-5xl font-bold mb-6">
                         Ready to Simplify Your HR Operations?
                     </h2>
                     <p className="text-xl text-blue-100 mb-10">
                         Join hundreds of growing companies using EmployeeHub.
                     </p>
-                    <a
-                        href="/register"
+                    <Link
+                        to="/register"
                         className="inline-block bg-white text-blue-700 font-semibold text-xl px-12 py-5 rounded-2xl hover:bg-gray-100 transition"
                     >
                         Start Your Free Trial →
-                    </a>
+                    </Link>
                 </div>
             </section>
 
@@ -273,10 +273,7 @@ const HomePage = () => {
                 <div className="max-w-7xl mx-auto px-6">
                     <div className="grid md:grid-cols-4 gap-12 mb-16">
                         <div>
-                            <div className="flex items-center gap-3 mb-6">
-                                <div className="w-9 h-9 bg-blue-600 rounded-2xl flex items-center justify-center text-white font-bold">EH</div>
-                                <span className="text-white font-semibold text-xl">EmployeeHub</span>
-                            </div>
+                            <BrandLogo variant="dark" size="sm" className="mb-6" />
                             <p className="text-gray-500 leading-relaxed mb-8">
                                 The complete employee management solution for modern businesses.
                             </p>
@@ -308,7 +305,7 @@ const HomePage = () => {
                     </div>
 
                     <div className="border-t border-gray-800 pt-8 flex flex-col md:flex-row justify-between items-center gap-4 text-sm">
-                        <p>© 2025 EmployeeHub. All rights reserved.</p>
+                        <p>© {new Date().getFullYear()} EmployeeHub. All rights reserved.</p>
                         <div className="flex gap-6">
                             {["Privacy Policy", "Terms of Service", "Cookie Policy"].map((l) => (
                                 <a key={l} href="#" className="hover:text-blue-400 transition">{l}</a>

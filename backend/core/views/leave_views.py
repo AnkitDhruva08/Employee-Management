@@ -16,8 +16,11 @@ from core.utils.utils import is_profile_complete
 from django.core.mail import send_mail
 from django.utils import timezone
 from django.conf import settings
-from core.async_task.tasks import send_email_task
+from core.tasks import send_email_task
 from core.utils.pagination import CustomPagination
+import logging
+
+logger = logging.getLogger(__name__)
 
 User = get_user_model()  
 
@@ -206,7 +209,7 @@ class LeaveRequestViewSet(APIView):
                 company_id = company_data.id
 
             data = get_leave_requests(is_company, role_id, emp_id, company_id)
-            print('data ==<<<>>', data)
+            logger.debug("%s %s", 'data ==<<<>>', data)
             if data.get('success') is False:
                 return Response({
                     "is_complete": data.get('is_complete', False),
@@ -294,7 +297,7 @@ class LeaveRequestViewSet(APIView):
                 if company.user.email not in recipients:
                     recipients.append(company.user.email)
 
-                print("Recipients list before sending email:", recipients)
+                logger.debug("%s %s", "Recipients list before sending email:", recipients)
 
                 # Email content
                 employee_name = f"{employee.first_name} {employee.last_name}"
@@ -330,7 +333,7 @@ class LeaveRequestViewSet(APIView):
                     f"🕒 Submitted On: {submitted_on}\n\n"
                     f"📌 Current Status: {current_status}\n\n"
                     f"➡️ Please log in to the system to review and take appropriate action:\n"
-                    f"🔗 http://localhost:5173/login\n\n"
+                    f"🔗 {settings.FRONTEND_LOGIN_URL}\n\n"
                     f"Thank you,\nEmployee Management System"
                 )
 
@@ -343,20 +346,20 @@ class LeaveRequestViewSet(APIView):
                     status=status.HTTP_201_CREATED
                 )
             else:
-                print("Serializer errors:", serializer.errors)
+                logger.debug("%s %s", "Serializer errors:", serializer.errors)
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         except ObjectDoesNotExist:
             return Response({'error': 'Employee or Company not found.'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            print("Leave request error:", str(e))
+            logger.error("%s %s", "Leave request error:", str(e))
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
     def put(self, request, pk, *args, **kwargs):
         try:
             leave_request = LeaveRequest.objects.get(pk=pk)
             data = request.data.copy()
-            print('data ===>>>', data)
+            logger.debug("%s %s", 'data ===>>>', data)
             leave_status = request.data.get('status')
             leave_comments = request.data.get('comment')
 
@@ -451,7 +454,7 @@ class LeaveRequestViewSet(APIView):
                 message += (
                     f"\n📌 **Updated Status**: {leave_status}\n\n"
                     f"You can log in to your account for more details or to take further action:\n"
-                    f"🔗 http://localhost:5173/login\n\n"
+                    f"🔗 {settings.FRONTEND_LOGIN_URL}\n\n"
                     f"Best regards,\n"
                     f"{company_user.company_name} HR Team\n"
                     f"Employee Management System"
@@ -462,14 +465,14 @@ class LeaveRequestViewSet(APIView):
 
                 return Response({'success': 'Leave request updated successfully.'}, status=status.HTTP_200_OK)
             else:
-                print("Serializer errors:", serializer.errors)
+                logger.debug("%s %s", "Serializer errors:", serializer.errors)
                 return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         except LeaveRequest.DoesNotExist:
             return Response({'error': 'Leave request not found'}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
-            print("Error during update:", str(e))
+            logger.error("%s %s", "Error during update:", str(e))
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 

@@ -8,7 +8,10 @@ from django.contrib.auth import get_user_model
 from datetime import date
 from core.utils.filter_utils import apply_common_filters
 from django.db.models import Q
-from core.utils.kafka_producer import send_to_kafka  
+from core.services.kafka import send_to_kafka
+import logging
+
+logger = logging.getLogger(__name__)
 # User Model
 User = get_user_model()
 
@@ -145,7 +148,6 @@ class TaskManagementViews(APIView):
                         "url": f"/task-dashboard/{task.id}/"
                     })
 
-            print('ankit Mishra Task :::::::::::')
 
             return Response(TaskSerializer(task).data, status=status.HTTP_201_CREATED)
         else:
@@ -273,13 +275,13 @@ class TaskManagementViews(APIView):
 
     def delete(self, request, pk):
         user = request.user
-        print('pk =<<<>>', pk)
+        logger.debug("%s %s", 'pk =<<<>>', pk)
         try:
             user_data = User.objects.get(email=user.email)
         except User.DoesNotExist:
             return Response({"detail": "User not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        print('user_data =<<>>', user_data)
+        logger.debug("%s %s", 'user_data =<<>>', user_data)
         if user_data.is_employee:
             try:
                 employee_data = Employee.objects.get(company_email=user.email)
@@ -299,7 +301,6 @@ class TaskManagementViews(APIView):
         except Task.DoesNotExist:
             return Response({"detail": "Task not found"}, status=status.HTTP_404_NOT_FOUND)
 
-        print('ankit mishra')
         task.active = False
         task.updated_by = user_data
         task.save()
@@ -317,49 +318,34 @@ class TaskManagementViews(APIView):
 
 
 class TaskTrackingViews(APIView):
+    """Day-to-day overview of active tasks for the current user's company."""
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        user = request.user
+        if user.is_company:
+            company_id = Company.objects.filter(user=user).values_list("id", flat=True).first()
+        else:
+            company_id = Employee.objects.filter(company_email=user.email).values_list("company_id", flat=True).first()
+        if not company_id:
+            return Response([])
 
-        tasks = Task.objects.filter(
-            active=True,
-        ).select_related('project').order_by('id')
-
-        print(f"[DEBUG] Number of active tasks assigned to employee: {tasks.count()}")
-
-        data = []
-        today = date.today()
-        print(f"[DEBUG] Today's date: {today}")
-
-        for task in tasks:
-            project = task.project
-            print(f"[DEBUG] Processing Task ID: {task.id}, Name: {task.task_name}")
-            if project:
-                print(f"[DEBUG] -> Related Project ID: {project.id}, Name: {project.project_name}")
-            else:
-                print("[DEBUG] -> No related project for this task")
-
-            data.append({
+        tasks = (
+            Task.objects.filter(active=True, company_id=company_id)
+            .select_related("project", "status")
+            .order_by("id")
+        )
+        data = [
+            {
                 "task_id": task.id,
                 "task_name": task.task_name,
-                "status": task.status,
+                "status": task.status.name if task.status else None,
                 "progress": task.progress,
                 "description": task.description,
-                "project_id": project.id if project else None,
-                "project_name": project.project_name if project else None,
-                "project_status": project.status if project else None,
-            })
-
-        print(f"[DEBUG] Total tasks returned: {len(data)}")
+                "project_id": task.project.id if task.project else None,
+                "project_name": task.project.project_name if task.project else None,
+                "project_status": task.project.status if task.project else None,
+            }
+            for task in tasks
+        ]
         return Response(data)
-    
-
-
-
-
-
-
-
-
-
-

@@ -15,6 +15,8 @@ import {
   fetchEmployeeLeaveBalance,
 } from "../utils/api";
 
+import { BACKEND_URL } from "../config";
+
 const LeaveRequest = () => {
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [leaveTypes, setLeaveTypes] = useState([]);
@@ -200,7 +202,7 @@ const LeaveRequest = () => {
     }
 
     try {
-      const res = await fetch("http://localhost:8000/api/leave-requests/", {
+      const res = await fetch(`${BACKEND_URL}/api/leave-requests/`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,
@@ -452,7 +454,7 @@ const LeaveRequest = () => {
                     {currentLeaveRequests.length ? (
                       currentLeaveRequests.map((leave, i) => {
                         const leaveDocumentUrl = leave.leave_document
-                          ? `http://localhost:8000/${leave.leave_document}`
+                          ? `${BACKEND_URL}/${leave.leave_document}`
                           : "";
                         const totalDays = getTotalDaysForLeave(leave);
                         return (

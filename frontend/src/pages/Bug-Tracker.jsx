@@ -23,6 +23,8 @@ import { Eye, Pencil, Trash2 } from "lucide-react";
 import Input from "../components/input/Input";
 import BugAnalytics from "../components/BugAnalytics";
 
+import { BACKEND_URL } from "../config";
+
 const statusColors = {
   Open: "bg-red-500",
   "In Progress": "bg-orange-400",
@@ -191,7 +193,7 @@ const BugTracker = () => {
     }
 
     try {
-      const response = await fetch("http://localhost:8000/api/bugs-reportes/", {
+      const response = await fetch(`${BACKEND_URL}/api/bugs-reportes/`, {
         method: "POST",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -271,7 +273,7 @@ const BugTracker = () => {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/bugs-reportes/${selectedBug.id}/`,
+        `${BACKEND_URL}/api/bugs-reportes/${selectedBug.id}/`,
         {
           method: "PUT",
           headers: {
@@ -340,7 +342,7 @@ const BugTracker = () => {
       if (result.isConfirmed) {
         try {
           const response = await fetch(
-            `http://localhost:8000/api/bugs-reportes/${id}/`,
+            `${BACKEND_URL}/api/bugs-reportes/${id}/`,
             {
               method: "DELETE",
               headers: {

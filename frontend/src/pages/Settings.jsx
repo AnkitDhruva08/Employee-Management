@@ -51,7 +51,7 @@ const Settings = () => {
       <div className="max-w-6xl mx-auto">
         <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
           {/* Header */}
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 p-8">
+          <div className="bg-gradient-to-r from-blue-600 to-cyan-600 p-8">
             <h1 className="text-3xl font-bold text-white mb-2">Settings</h1>
             <p className="text-blue-100">Manage your account and preferences</p>
           </div>
@@ -92,7 +92,7 @@ const Settings = () => {
 
                     {/* Profile Picture */}
                     <div className="flex items-center mb-8">
-                      <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full flex items-center justify-center text-white text-2xl font-bold mr-6">
+                      <div className="w-20 h-20 bg-gradient-to-r from-blue-500 to-cyan-500 rounded-full flex items-center justify-center text-white text-2xl font-bold mr-6">
                         JD
                       </div>
                       <div>

@@ -1,8 +1,9 @@
 // utils/api.js
 
-const API_BASE_URL = "http://localhost:8000/api";
 import { formatDistanceToNowStrict, differenceInHours, differenceInDays, differenceInMonths, differenceInMinutes, } from "date-fns";
 
+
+import { API_BASE_URL, BACKEND_URL } from "../config";
 
 const handleResponse = async (res) => {
   if (res.status === 401) {
@@ -356,7 +357,7 @@ export const loadTaskTags = async (token) => {
 
 // Helper to get the avatar URL
 const getAvatarUrl = async (memberId) => {
-  const url = `http://localhost:8000/api/get_user_avatar/${memberId}/`;
+  const url = `${BACKEND_URL}/api/get_user_avatar/${memberId}/`;
 
   try {
     const response = await fetch(url);
@@ -369,7 +370,7 @@ const getAvatarUrl = async (memberId) => {
     const data = await response.json();
 
     const avatarUrl = data.profile_image
-      ? `http://localhost:8000/${data.profile_image}`
+      ? `${BACKEND_URL}/${data.profile_image}`
       : "";
 
     return avatarUrl;

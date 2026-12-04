@@ -3,6 +3,8 @@ import React, { useState } from "react";
 import { Edit3 } from "lucide-react";
 import Swal from "sweetalert2";
 
+import { BACKEND_URL } from "../../../config";
+
 const TitleEditor = ({
   title,
   setTitle,
@@ -22,7 +24,7 @@ const TitleEditor = ({
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${task.id}/`,
         {
           method: "PUT",
           headers: {

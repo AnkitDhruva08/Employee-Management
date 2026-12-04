@@ -10,6 +10,8 @@ import { Bell, Loader2 } from "lucide-react";
 import Header from "../components/header/Header";
 import Sidebar from "../components/sidebar/Sidebar";
 
+import { BACKEND_URL } from "../config";
+
 const Notification = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -64,7 +66,7 @@ const Notification = () => {
           setNotificationDetail(detail);
 
           await fetch(
-            `http://localhost:8000/api/notifications/${id}/mark-read/`,
+            `${BACKEND_URL}/api/notifications/${id}/mark-read/`,
             {
               method: "POST",
               headers: {
@@ -169,7 +171,7 @@ const Notification = () => {
                     onClick={async () => {
                       try {
                         await fetch(
-                          `http://localhost:8000/api/notifications/${notif.id}/mark-read/`,
+                          `${BACKEND_URL}/api/notifications/${notif.id}/mark-read/`,
                           {
                             method: "POST",
                             headers: {

@@ -8,6 +8,8 @@ import {
 } from "../api";
 import Swal from "sweetalert2";
 
+import { BACKEND_URL } from "../../config";
+
 export const BoardContext = createContext();
 
 export const BoardProvider = ({ children }) => {
@@ -131,7 +133,7 @@ export const BoardProvider = ({ children }) => {
   const addColumn = async (name) => {
     try {
       const response = await fetch(
-        "http://localhost:8000/api/kanban-columns/",
+        `${BACKEND_URL}/api/kanban-columns/`,
         {
           method: "POST",
           headers: {
@@ -201,7 +203,7 @@ export const BoardProvider = ({ children }) => {
   const updateColumn = async (columnId, newName) => {
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-columns/${columnId}/`,
+        `${BACKEND_URL}/api/kanban-columns/${columnId}/`,
         {
           method: "PUT",
           headers: {
@@ -251,7 +253,7 @@ export const BoardProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-columns/${columnId}/`,
+        `${BACKEND_URL}/api/kanban-columns/${columnId}/`,
         {
           method: "DELETE",
           headers: {
@@ -332,7 +334,7 @@ export const BoardProvider = ({ children }) => {
 
     try {
       const response = await fetch(
-        "http://localhost:8000/api/kanban-columns/move/",
+        `${BACKEND_URL}/api/kanban-columns/move/`,
         {
           method: "PATCH",
           headers: {
@@ -373,7 +375,7 @@ export const BoardProvider = ({ children }) => {
     if (!taskData.title?.trim()) return;
   
     try {
-      const response = await fetch(`http://localhost:8000/api/kanban-tasks/`, {
+      const response = await fetch(`${BACKEND_URL}/api/kanban-tasks/`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -432,7 +434,7 @@ export const BoardProvider = ({ children }) => {
   const deleteTask = async (taskId) => {
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`,
         {
           method: "DELETE",
           headers: {
@@ -510,7 +512,7 @@ export const BoardProvider = ({ children }) => {
     try {
       // ✅ Update backend with status + column_id
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${task.id}/`,
         {
           method: "PUT",
           headers: {

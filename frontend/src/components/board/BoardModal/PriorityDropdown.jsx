@@ -4,6 +4,8 @@ import { ChevronDown, Check } from "lucide-react";
 import Swal from "sweetalert2";
 import { priorityOptions } from "../TaskConfig";
 
+import { BACKEND_URL } from "../../../config";
+
 const PriorityDropdown = ({
   priority,
   setPriority,
@@ -23,7 +25,7 @@ const PriorityDropdown = ({
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`,
         {
           method: "PUT",
           headers: {

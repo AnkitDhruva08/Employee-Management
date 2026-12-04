@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import FileUpload from "../File/FileUpload";
 import Swal from "sweetalert2";
 
+import { BACKEND_URL } from "../../config";
+
 export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, uploadFor }) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState(null);
@@ -102,9 +104,9 @@ export default function UploadImageModal({ isOpen, onClose, onUploadSuccess, upl
     let uploadUrl = '';
 
     if (uploadFor === 'employee') {
-      uploadUrl = 'http://localhost:8000/api/upload-profile-picture/';
+      uploadUrl = `${BACKEND_URL}/api/upload-profile-picture/`;
     } else if (uploadFor === 'company') {
-      uploadUrl = 'http://localhost:8000/api/upload-company-logo/';
+      uploadUrl = `${BACKEND_URL}/api/upload-company-logo/`;
     } else {
       setError("Invalid upload target.");
       setUploading(false);

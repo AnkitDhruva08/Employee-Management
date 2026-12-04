@@ -6,6 +6,8 @@ import Header from "../components/header/Header";
 import CompanyLogo from "../components/CompanyLogo";
 import { fetchDashboardLink, fetchDashboard, fetchHolidays } from "../utils/api";
 import Sidebar from "../components/sidebar/Sidebar";
+import { BACKEND_URL } from "../config";
+
 import { toast } from "../components/Toast"; // ✅ replaced Swal import
 
 const HoliDays = () => {
@@ -74,7 +76,7 @@ const HoliDays = () => {
 
   const handleAddHoliday = async () => {
     try {
-      const response = await fetch("http://localhost:8000/api/holidays/", {
+      const response = await fetch(`${BACKEND_URL}/api/holidays/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(newHoliday),
@@ -105,7 +107,7 @@ const HoliDays = () => {
 
   const handleUpdateHoliday = async () => {
     try {
-      const response = await fetch(`http://localhost:8000/api/holidays/${currentHoliday.id}/`, {
+      const response = await fetch(`${BACKEND_URL}/api/holidays/${currentHoliday.id}/`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(currentHoliday),
@@ -135,7 +137,7 @@ const HoliDays = () => {
   };
 
   const logoPath = dashboardData?.company_logo;
-  const logoUrl = logoPath ? `http://localhost:8000/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}` : null;
+  const logoUrl = logoPath ? `${BACKEND_URL}/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}` : null;
 
   const getBase64ImageFromURL = (url) =>
     new Promise((resolve, reject) => {

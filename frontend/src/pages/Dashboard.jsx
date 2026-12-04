@@ -32,6 +32,8 @@ import {
   Legend,
 } from "chart.js";
 
+import { BACKEND_URL } from "../config";
+
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -95,7 +97,7 @@ const Dashboard = () => {
   const roleId = parseInt(localStorage.getItem("role_id"));
   const isCompany = localStorage.getItem("is_company") === "true";
   const isSuperUser = localStorage.getItem("is_superuser") === "true";
-  const baseUrl = "http://localhost:8000";
+  const baseUrl = `${BACKEND_URL}`;
 
   const HeaderTitle = isSuperUser
     ? "Superuser Dashboard"

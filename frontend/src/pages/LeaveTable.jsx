@@ -7,6 +7,8 @@ import FileUpload from "../components/File/FileUpload";
 import { fetchDashboardLink, fetchDashboard, fetchLeaveTypes, fetchLeaveRequests } from "../utils/api";
 import { toast } from "../components/Toast";
 
+import { BACKEND_URL } from "../config";
+
 const LeaveTable = () => {
   const [leaveRequests, setLeaveRequests] = useState([]);
   const [leaveTypes, setLeaveTypes] = useState([]);
@@ -65,8 +67,8 @@ const LeaveTable = () => {
     }
 
     const endpoint = editingLeaveTypeId 
-      ? `http://localhost:8000/api/leave-types/${editingLeaveTypeId}/`
-      : "http://localhost:8000/api/leave-types/";
+      ? `${BACKEND_URL}/api/leave-types/${editingLeaveTypeId}/`
+      : `${BACKEND_URL}/api/leave-types/`;
       
     const method = editingLeaveTypeId ? "PUT" : "POST";
 
@@ -100,7 +102,7 @@ const LeaveTable = () => {
     
     try {
       setActionLoading(true);
-      const res = await fetch(`http://localhost:8000/api/leave-types/${id}/`, {
+      const res = await fetch(`${BACKEND_URL}/api/leave-types/${id}/`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` }
       });
@@ -144,7 +146,7 @@ const LeaveTable = () => {
     const data = { status: type, leave_id: leaveId, comment: commentText, is_half_day: isHalfDay, half_day_period: isHalfDay ? halfDayPeriod : null };
     try {
       setActionLoading(true);
-      const res = await fetch(`http://localhost:8000/api/leave-requests/${leaveId}/`, {
+      const res = await fetch(`${BACKEND_URL}/api/leave-requests/${leaveId}/`, {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(data),
@@ -366,7 +368,7 @@ const LeaveTable = () => {
                           <FileUpload
                             isView={true}
                             isCombine={false}
-                            initialFiles={leave.leave_document ? [`http://localhost:8000/${leave.leave_document}`] : []}
+                            initialFiles={leave.leave_document ? [`${BACKEND_URL}/${leave.leave_document}`] : []}
                             accept=".jpg,.jpeg,.png,.pdf"
                             onFilesSelected={() => {}}
                             onDeletedFiles={() => {}}

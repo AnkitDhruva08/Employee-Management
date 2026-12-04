@@ -7,6 +7,8 @@ import Sidebar from "../components/sidebar/Sidebar";
 import { fetchDashboardLink, fetchDashboard, fecthevents } from "../utils/api";
 import CompanyLogo from "../components/CompanyLogo";
 
+import { BACKEND_URL } from "../config";
+
 const statusStyles = {
   upcoming: "bg-cyan-50 text-cyan-700 border border-cyan-200/60",
   completed: "bg-emerald-50 text-emerald-700 border border-emerald-200/60",
@@ -107,7 +109,7 @@ const Events = () => {
     };
 
     try {
-      const response = await fetch("http://localhost:8000/api/events/", {
+      const response = await fetch(`${BACKEND_URL}/api/events/`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
         body: JSON.stringify(payload),

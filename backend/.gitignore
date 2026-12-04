@@ -1,2 +1,14 @@
-.env
+# Python
+__pycache__/
+*.py[cod]
 venv/
+.venv/
+
+# Env / secrets
+.env
+
+# Django
+staticfiles/
+media/
+*.sqlite3
+celerybeat-schedule

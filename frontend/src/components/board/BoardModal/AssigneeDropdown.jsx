@@ -2,6 +2,8 @@ import React, { useState } from "react";
 import { ChevronDown, Check, UserPlus, X, User } from "lucide-react";
 import { toast } from "../../Toast";
 
+import { BACKEND_URL } from "../../../config";
+
 const AssigneeDropdown = ({
   assignee = [],
   setAssignee,
@@ -48,7 +50,7 @@ const AssigneeDropdown = ({
   const handleUpdateAssignees = async (targetIds) => {
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`,
         {
           method: "PUT",
           headers: {

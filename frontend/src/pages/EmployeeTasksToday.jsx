@@ -90,12 +90,12 @@ const EmployeeTasksToday = () => {
 
   // shared input/select class
   const inputClass =
-    "w-full p-2.5 bg-neutral-800 border border-neutral-700 rounded-xl text-white text-sm placeholder-neutral-600 focus:outline-none focus:ring-2 focus:ring-amber-400 focus:border-transparent transition";
+    "form-input";
 
-  const labelClass = "text-xs font-semibold text-neutral-400 mb-1.5 block uppercase tracking-wider";
+  const labelClass = "form-label";
 
   return (
-    <div className="flex h-screen bg-neutral-950 overflow-hidden">
+    <div className="flex h-screen bg-slate-50 overflow-hidden">
       {/* Sidebar */}
       <Sidebar dashboardData={dashboardData} quickLinks={quickLinks} />
 
@@ -109,15 +109,15 @@ const EmployeeTasksToday = () => {
           }
         />
 
-        <main className="flex-1 overflow-y-auto p-6 bg-neutral-950">
+        <main className="flex-1 overflow-y-auto p-6 md:p-8">
 
           {/* ── Filters ── */}
-          <div className="bg-neutral-900 border border-neutral-800 p-6 rounded-2xl mb-6">
-            <h2 className="text-base font-black text-white mb-5 flex items-center gap-2">
-              <svg className="w-5 h-5 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+          <div className="card p-6 mb-6">
+            <h2 className="text-base font-bold text-slate-900 mb-5 flex items-center gap-2">
+              <svg className="w-5 h-5 text-blue-600" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z" />
               </svg>
-              Filter <span className="text-amber-400">Tasks</span>
+              Filter <span className="text-blue-600">Tasks</span>
             </h2>
 
             <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -129,9 +129,9 @@ const EmployeeTasksToday = () => {
                   onChange={(e) => setFilterTagId(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="" className="bg-neutral-800">All Stages / Tags</option>
+                  <option value="">All Stages / Tags</option>
                   {taskTags.map(({ id, name }) => (
-                    <option key={id} value={id} className="bg-neutral-800">{name}</option>
+                    <option key={id} value={id}>{name}</option>
                   ))}
                 </select>
               </div>
@@ -145,9 +145,9 @@ const EmployeeTasksToday = () => {
                     onChange={(e) => setFilterEmployeeId(e.target.value)}
                     className={inputClass}
                   >
-                    <option value="" className="bg-neutral-800">All Employees</option>
+                    <option value="">All Employees</option>
                     {employees.map(({ id, username }) => (
-                      <option key={id} value={id} className="bg-neutral-800">{username}</option>
+                      <option key={id} value={id}>{username}</option>
                     ))}
                   </select>
                 </div>
@@ -184,7 +184,7 @@ const EmployeeTasksToday = () => {
                   className={inputClass}
                 >
                   {monthOptions.map((month) => (
-                    <option key={month.value} value={month.value} className="bg-neutral-800">
+                    <option key={month.value} value={month.value}>
                       {month.label}
                     </option>
                   ))}
@@ -195,7 +195,7 @@ const EmployeeTasksToday = () => {
               <div className="sm:col-span-2 md:col-span-3 lg:col-span-4 xl:col-span-5 flex justify-center mt-2">
                 <button
                   onClick={clearFilters}
-                  className="px-8 py-2.5 bg-neutral-800 border border-neutral-700 hover:border-red-400 text-neutral-400 hover:text-red-400 font-semibold rounded-xl text-sm transition"
+                  className="btn-secondary px-8"
                 >
                   Clear Filters
                 </button>
@@ -204,10 +204,10 @@ const EmployeeTasksToday = () => {
           </div>
 
           {/* ── Tasks Table ── */}
-          <div className="overflow-x-auto rounded-2xl border border-neutral-800">
+          <div className="card overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead>
-                <tr className="bg-neutral-900 border-b border-neutral-800 text-neutral-400 text-xs uppercase tracking-wider">
+                <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 text-xs uppercase tracking-wider">
                   {["Employee", "Project", "Task", "Project Lead", "Status"].map((col) => (
                     <th key={col} className="py-3 px-6 text-left font-semibold whitespace-nowrap">
                       {col}
@@ -219,7 +219,7 @@ const EmployeeTasksToday = () => {
               <tbody>
                 {taskData.length === 0 && (
                   <tr>
-                    <td colSpan="5" className="text-center py-10 text-neutral-600 text-sm">
+                    <td colSpan="5" className="text-center py-10 text-slate-400 text-sm">
                       No tasks assigned for selected filters.
                     </td>
                   </tr>
@@ -234,26 +234,26 @@ const EmployeeTasksToday = () => {
                   return memberNames.map((member, idx) => (
                     <tr
                       key={`${task.id}-member-${idx}`}
-                      className="border-b border-neutral-800 hover:bg-neutral-900 transition text-neutral-300 even:bg-neutral-950"
+                      className="border-b border-slate-100 last:border-0 hover:bg-blue-50/40 transition text-slate-600"
                     >
                       {/* Employee */}
                       <td className="py-3 px-6">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-8 bg-amber-400 text-neutral-900 rounded-lg flex items-center justify-center text-xs font-black flex-shrink-0">
+                          <div className="w-8 h-8 bg-blue-600 text-white rounded-lg flex items-center justify-center text-xs font-bold flex-shrink-0">
                             {member.split(" ").map((word) => word[0]).join("").toUpperCase()}
                           </div>
-                          <span className="text-white font-medium">{member}</span>
+                          <span className="text-slate-900 font-medium">{member}</span>
                         </div>
                       </td>
 
                       {/* Project */}
-                      <td className="py-3 px-6 text-neutral-400">{task.project_name || "-"}</td>
+                      <td className="py-3 px-6 text-slate-500">{task.project_name || "-"}</td>
 
                       {/* Task */}
-                      <td className="py-3 px-6 text-white font-medium">{task.task_name}</td>
+                      <td className="py-3 px-6 text-slate-900 font-medium">{task.task_name}</td>
 
                       {/* Project Lead */}
-                      <td className="py-3 px-6 text-neutral-400">{task.team_lead_name}</td>
+                      <td className="py-3 px-6 text-slate-500">{task.team_lead_name}</td>
 
                       {/* Status */}
                       <td className="py-3 px-6">
@@ -264,7 +264,7 @@ const EmployeeTasksToday = () => {
                             {tag.name}
                           </span>
                         ) : (
-                          <span className="text-neutral-600 text-xs">Unknown</span>
+                          <span className="text-slate-400 text-xs">Unknown</span>
                         )}
                       </td>
                     </tr>

@@ -17,6 +17,8 @@ import { BoardContext } from "../../utils/context/BoardContext";
 import AssigneeAvatarStack from "./AssigneeAvatarStack";
 import { getPriorityClasses } from "./TaskConfig";
 
+import { BACKEND_URL } from "../../config";
+
 const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
   const { id: projectIdParam } = useParams();
   const { updateTaskStatusAndColumn } = useContext(BoardContext);
@@ -82,7 +84,7 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
     }
     try {
       const response = await fetch(
-        `http://localhost:8000/api/kanban-tasks/task/${task.id}/`,
+        `${BACKEND_URL}/api/kanban-tasks/task/${task.id}/`,
         {
           method: "PUT",
           headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
@@ -124,7 +126,7 @@ const TaskCard = ({ taskId, projectId, onDragStart, onClick, deleteTask }) => {
 
   const handleUpdateAssignees = async (assigneeIds) => {
     const response = await fetch(
-      `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
+      `${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`,
       {
         method: "PUT",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

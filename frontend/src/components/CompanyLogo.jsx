@@ -1,11 +1,13 @@
 // components/CompanyLogo.jsx
 import React from "react";
 
+import { BACKEND_URL } from "../config";
+
 const CompanyLogo = ({ logoPath }) => {
   const logoUrl = logoPath
     ? logoPath.startsWith("http")
       ? logoPath
-      : `http://localhost:8000/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}`
+      : `${BACKEND_URL}/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}`
     : "https://placehold.co/144x144/cccccc/ffffff?text=Logo";
 
   return (

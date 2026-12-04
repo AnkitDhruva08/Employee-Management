@@ -24,7 +24,10 @@ import traceback
 from django.utils.timezone import now
 from datetime import timedelta
 import json
-from core.async_task.tasks import send_email_task
+from core.tasks import send_email_task
+import logging
+
+logger = logging.getLogger(__name__)
 # User Model
 User = get_user_model() 
 
@@ -117,7 +120,7 @@ class CompanyRegisterView(APIView):
                 f"Dear {company_name},\n\n"
                 f"Your company has been successfully registered.\n\n"
                 f"🔐 Login Credentials:\n"
-                f"🌐 Portal: http://localhost:5173/login\n"
+                f"🌐 Portal: {settings.FRONTEND_LOGIN_URL}\n"
                 f"📧 Email: {email}\n"
                 f"🔑 Temporary Password: {default_password}\n"
                 f"🏷 Company ID: {company.company_id}\n\n"
@@ -147,7 +150,7 @@ class CompanyRegisterView(APIView):
             }, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            print("Exception Traceback:\n", traceback.format_exc())
+            logger.error("%s %s", "Exception Traceback:\n", traceback.format_exc())
             return Response(
                 {"error": "Something went wrong while registering. Please try again later."},
                 status=status.HTTP_400_BAD_REQUEST
@@ -305,7 +308,7 @@ class ForgotPasswordView(APIView):
 
     def post(self, request):
         email = request.data.get("email")
-        print('Email coming from frontend:', email)
+        logger.debug("%s %s", 'Email coming from frontend:', email)
 
         if not email:
             return Response({"error": "Email is required"}, status=400)
@@ -317,9 +320,9 @@ class ForgotPasswordView(APIView):
 
         # Generate a random temporary password
         temp_password = generate_random_password()
-        print('temp_password =<<<>>', temp_password)
+        logger.debug("%s %s", 'temp_password =<<<>>', temp_password)
         user.password = make_password(temp_password)
-        print('user.password  ==<<>>', user.password )
+        logger.debug("%s %s", 'user.password  ==<<>>', user.password)
         user.save()
 
         # Prepare email content
@@ -327,7 +330,7 @@ class ForgotPasswordView(APIView):
         message = (
             f"Hello {user.username},\n\n"
             f"Your password has been reset successfully. Here are your temporary credentials:\n\n"
-            f"🌐 Portal: http://localhost:5173/login\n"
+            f"🌐 Portal: {settings.FRONTEND_LOGIN_URL}\n"
             f"📧 Email: {email}\n"
             f"🔑 Temporary Password: {temp_password}\n\n"
             f"👉 Please change your password after logging in.\n\n"
@@ -395,7 +398,7 @@ class ChangePasswordView(APIView):
         message = (
             f"Hello {user.username},\n\n"
             f"Your password has been successfully updated.\n\n"
-            f"🌐 Portal: http://localhost:5173/login\n"
+            f"🌐 Portal: {settings.FRONTEND_LOGIN_URL}\n"
             f"📧 Email: {user.email}\n\n"
             f"🔒 Keep your password safe and secure.\n\n"
             f"Best Regards,\n💼 Support Team"

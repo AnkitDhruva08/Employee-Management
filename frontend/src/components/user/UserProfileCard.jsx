@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import CompanyLogo from "../CompanyLogo";
 
+import { BACKEND_URL } from "../../config";
+
 export default function UserProfilePage() {
   const [userProfile, setUserProfile] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -46,7 +48,7 @@ export default function UserProfilePage() {
     
     // If it's a relative path, construct the full URL
     // Adjust the base URL according to your API server
-    const baseUrl =  'http://localhost:8000';
+    const baseUrl =  `${BACKEND_URL}`;
     return `${baseUrl}${imagePath}`;
   };
 
@@ -150,7 +152,7 @@ export default function UserProfilePage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-indigo-50 to-purple-100">
+      <div className="flex items-center justify-center min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50">
         <div className="animate-spin rounded-full h-20 w-20 border-t-4 border-b-4 border-indigo-600"></div>
         <p className="ml-5 text-2xl font-semibold text-gray-800">
           Loading your profile, just a moment...
@@ -214,7 +216,7 @@ export default function UserProfilePage() {
                   {!isCompany && roleId && (
                     <Link
                       to={`/employee-form/${employee?.id}`}
-                      className="flex items-center justify-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-700 hover:from-purple-700 hover:to-indigo-800 text-white px-6 py-3 rounded-full text-base font-medium shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl"
+                      className="flex items-center justify-center gap-2 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-purple-700 hover:to-indigo-800 text-white px-6 py-3 rounded-full text-base font-medium shadow-lg transition-all duration-300 ease-in-out transform hover:scale-105 hover:shadow-xl"
                     >
                       <Edit size={20} /> Update Profile
                     </Link>

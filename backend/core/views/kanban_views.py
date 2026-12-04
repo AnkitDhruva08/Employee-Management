@@ -16,7 +16,10 @@ from django.db.models import Q, Avg, Max, F, Value, CharField
 from core.utils.pagination import CustomPagination
 from core.utils.filter_utils import apply_common_filters
 from django.db import transaction
-from core.utils.kafka_producer import send_to_kafka  
+from core.services.kafka import send_to_kafka
+import logging
+
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 
@@ -36,7 +39,7 @@ class KanbanColumnViews(APIView):
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            print("Error retrieving kanban columns:", str(e))
+            logger.error("%s %s", "Error retrieving kanban columns:", str(e))
             return Response(
                 {"error": "Unable to fetch Kanban columns"},
                 status=status.HTTP_400_BAD_REQUEST
@@ -105,7 +108,7 @@ class KanbanColumnViews(APIView):
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
         except Exception as e:
-            print("Error creating kanban column:", str(e))
+            logger.error("%s %s", "Error creating kanban column:", str(e))
             return Response(
                 {"error": "Unable to create Kanban column", "details": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR,
@@ -176,7 +179,7 @@ class KanbanColumnViews(APIView):
             return Response(serializer.data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            print("Error updating kanban column:", str(e))
+            logger.error("%s %s", "Error updating kanban column:", str(e))
             return Response({"error": "Unable to update Kanban column", "details": str(e)},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
@@ -237,7 +240,7 @@ class KanbanColumnViews(APIView):
                             status=status.HTTP_200_OK)
 
         except Exception as e:
-            print("Error deleting kanban column:", str(e))
+            logger.error("%s %s", "Error deleting kanban column:", str(e))
             return Response({"error": "Unable to delete Kanban column", "details": str(e)},
                             status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
@@ -259,7 +262,7 @@ class KanbanColumnMoveView(APIView):
         """
         user = request.user
         columns_payload = request.data.get("columns", [])
-        print("columns_payload ==<<<>>", columns_payload)
+        logger.debug("%s %s", "columns_payload ==<<<>>", columns_payload)
 
         if not columns_payload:
             return Response({"detail": "No columns provided"}, status=status.HTTP_400_BAD_REQUEST)
@@ -311,7 +314,7 @@ class KanbanColumnMoveView(APIView):
             }, status=status.HTTP_200_OK)
 
         except Exception as e:
-            print("Error reordering columns:", str(e))
+            logger.error("%s %s", "Error reordering columns:", str(e))
             return Response({"error": str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -347,16 +350,16 @@ class KanbanTasksViews(APIView):
                 if employee_data.role_id in [1, 2]:  # Admin/Manager
                     tasks = tasks.filter(company_id=company_id)
                 elif employee_data.role_id == 3:  # Regular employee
-                    tasks = tasks.filter(company_id=company_id, assignees__in=[employee_data])
+                    tasks = tasks.filter(company_id=company_id, assignee__in=[employee_data])
                 else:
                     return Response({"detail": "Unauthorized role."}, status=status.HTTP_403_FORBIDDEN)
             else:
                 return Response({"detail": "Unauthorized user type."}, status=status.HTTP_403_FORBIDDEN)
 
             # Apply filters
-            print('📊 Query Params:', dict(request.query_params))
+            logger.debug("%s %s", '📊 Query Params:', dict(request.query_params))
             tasks = apply_common_filters(tasks, request)
-            print('✅ Tasks after filter:', tasks.count(), 'tasks')
+            logger.debug("%s %s %s", '✅ Tasks after filter:', tasks.count(), 'tasks')
 
             # Project filter if provided
             if project_id:
@@ -408,17 +411,17 @@ class KanbanTasksViews(APIView):
                 'results': serializer.data
             }
 
-            print('📤 Returning data:', response_data)
+            logger.debug("%s %s", '📤 Returning data:', response_data)
             return Response(response_data, status=status.HTTP_200_OK)
 
         except DatabaseError as db_err:
-            print(f'❌ Database Error: {str(db_err)}')
+            logger.error("%s", f'❌ Database Error: {str(db_err)}')
             return Response({"error": f"Database error: {str(db_err)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
         except Exception as e:
             import traceback
             traceback.print_exc()
-            print(f'❌ Unexpected Error: {str(e)}')
+            logger.error("%s", f'❌ Unexpected Error: {str(e)}')
             return Response({"error": f"Unexpected error: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
@@ -801,7 +804,7 @@ class KanbanTasksViews(APIView):
         if not task_id:
             return Response({"detail": "Task ID is required."}, status=status.HTTP_400_BAD_REQUEST)
         
-        print('task ID for Delete ==<<<>>', task_id)
+        logger.debug("%s %s", 'task ID for Delete ==<<<>>', task_id)
 
         try:
             task = KanbanTask.objects.filter(id=task_id, is_active=True).first()

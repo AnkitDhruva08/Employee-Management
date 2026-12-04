@@ -13,6 +13,20 @@ import {
   Bell,
 } from "lucide-react";
 
+import { BACKEND_URL } from "../../config";
+
+// Extract plain text from a string / React element tree and drop decorative symbols.
+const titleText = (node) => {
+  const walk = (n) => {
+    if (n == null || typeof n === "boolean") return "";
+    if (typeof n === "string" || typeof n === "number") return String(n);
+    if (Array.isArray(n)) return n.map(walk).join("");
+    if (React.isValidElement(n)) return walk(n.props.children ?? n.props.text ?? n.props.title);
+    return "";
+  };
+  return walk(node).replace(/[✦★•]/g, "").replace(/\s+/g, " ").trim();
+};
+
 const Header = ({ title }) => {
   const [userData, setUserData] = useState(null);
   const [error, setError] = useState(null);
@@ -65,8 +79,8 @@ const Header = ({ title }) => {
     }
   };
 
-  if (error) return <div className="text-red-500 text-xs text-center p-3 bg-white border-b border-neutral-200">{error}</div>;
-  if (!userData) return <div className="text-blue-600 text-xs text-center p-3 bg-white border-b border-neutral-200">Syncing workspace...</div>;
+  if (error) return <div className="h-20 shrink-0 flex items-center justify-center text-red-500 text-sm bg-white border-b border-slate-200">{error}</div>;
+  if (!userData) return <div className="h-20 shrink-0 flex items-center px-8 bg-white border-b border-slate-200"><span className="h-5 w-48 rounded-lg bg-slate-100 animate-pulse" /></div>;
 
   const role = userData?.role;
   const isCompany = userData?.is_company;
@@ -99,16 +113,20 @@ const Header = ({ title }) => {
     : userData?.employee_details?.[0]?.profile_image;
 
   const profileImageUrl = profileImagePath
-    ? `http://localhost:8000/media/${profileImagePath}`
+    ? `${BACKEND_URL}/media/${profileImagePath}`
     : null;
 
   return (
-    <div className="w-full h-20 bg-white border-b border-neutral-200/80 px-4 md:px-6 flex justify-between items-center z-20 relative box-border">
+    <header className="w-full h-20 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200/80 px-4 md:px-8 flex justify-between items-center gap-4 z-20 relative">
 
-      {/* Page Title Indicator */}
-      <div className="text-xs md:text-sm font-semibold text-blue-800 tracking-tight flex items-center gap-2 truncate max-w-full">
-        <span className="text-blue-500 font-bold">✦</span>
-        {title}
+      {/* Page title (normalised: pages may pass styled elements, we render plain text) */}
+      <div className="min-w-0 pl-12 md:pl-0">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-600">
+          {isCompany ? userData?.company || "Workspace" : "EmployeeHub"}
+        </p>
+        <h1 className="text-lg md:text-xl font-bold tracking-tight text-slate-900 truncate">
+          {titleText(title)}
+        </h1>
       </div>
 
       <div className="flex items-center gap-3.5">
@@ -117,11 +135,11 @@ const Header = ({ title }) => {
         <div className="relative" ref={notifRef}>
           <button
             onClick={() => setShowNotifications((prev) => !prev)}
-            className="relative p-2 rounded-lg bg-neutral-50 border border-neutral-200 hover:border-blue-200 hover:bg-blue-50/30 transition-colors flex items-center justify-center group"
+            className="relative w-10 h-10 rounded-xl bg-white border border-slate-200 hover:border-blue-200 hover:bg-blue-50 transition-colors flex items-center justify-center group"
           >
-            <Bell className="w-3.5 h-3.5 text-neutral-500 group-hover:text-blue-600 transition-colors" />
+            <Bell className="w-[18px] h-[18px] text-slate-500 group-hover:text-blue-600 transition-colors" />
             {notifications.length > 0 && (
-              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center w-3.5 h-3.5 text-[8px] font-bold text-white bg-blue-600 rounded-full">
+              <span className="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] ring-2 ring-white font-bold text-white bg-blue-600 rounded-full">
                 {notifications.length > 9 ? "9+" : notifications.length}
               </span>
             )}
@@ -135,7 +153,7 @@ const Header = ({ title }) => {
               {notifError ? (
                 <p className="text-xs text-red-500">{notifError}</p>
               ) : notifications.length === 0 ? (
-                <p className="text-xs text-neutral-400 py-1.5">No unread alerts logs.</p>
+                <p className="text-xs text-neutral-400 py-1.5">You're all caught up.</p>
               ) : (
                 <ul className="divide-y divide-neutral-100 max-h-48 overflow-y-auto pr-1">
                   {notifications.map((notif) => (
@@ -169,20 +187,20 @@ const Header = ({ title }) => {
             onClick={() => setShowDropdown((prev) => !prev)}
           >
             <div className="text-right hidden sm:block max-w-[130px]">
-              <h4 className="font-semibold text-neutral-800 text-xs leading-tight truncate group-hover:text-blue-600 transition-colors">
+              <h4 className="font-semibold text-slate-800 text-sm leading-tight truncate group-hover:text-blue-600 transition-colors">
                 {displayName}
               </h4>
-              <p className="text-[10px] text-neutral-400 truncate mt-0.5 font-medium group-hover:text-blue-500 transition-colors">{role}</p>
+              <p className="text-xs text-slate-500 truncate mt-0.5 font-medium group-hover:text-blue-500 transition-colors">{role}</p>
             </div>
 
             {profileImageUrl ? (
               <img
                 src={profileImageUrl}
                 alt="Profile Avatar"
-                className="w-7 h-7 rounded-lg object-cover border border-neutral-200 group-hover:border-blue-500/50 transition-colors"
+                className="w-10 h-10 rounded-xl object-cover border border-neutral-200 group-hover:border-blue-500/50 transition-colors"
               />
             ) : (
-              <div className="w-7 h-7 bg-blue-50 text-blue-700 rounded-lg flex items-center justify-center text-xs font-bold border border-blue-100 group-hover:bg-blue-100 group-hover:text-blue-600 transition-all">
+              <div className="w-10 h-10 bg-blue-600 text-white rounded-xl flex items-center justify-center text-sm font-bold shadow-sm shadow-blue-600/30 border border-blue-100 group-hover:bg-blue-100 group-hover:text-blue-600 transition-all">
                 {firstLetter}
               </div>
             )}
@@ -196,7 +214,7 @@ const Header = ({ title }) => {
                   onClick={handleLogout}
                   className="flex items-center gap-2 w-full px-2.5 py-1.5 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors font-medium"
                 >
-                  <LogOut className="w-3.5 h-3.5" /> Disconnect Session
+                  <LogOut className="w-3.5 h-3.5" /> Sign Out
                 </button>
               ) : (
                 <>
@@ -209,8 +227,8 @@ const Header = ({ title }) => {
 
                   <div className="space-y-0.5 pb-2 border-b border-neutral-100">
                     <DropdownItem icon={<User className="w-3.5 h-3.5" />} label="View Profile" path="/profile-page" />
-                    <DropdownItem icon={<Settings className="w-3.5 h-3.5" />} label="Settings Configuration" path="/reset" />
-                    <DropdownItem icon={<CreditCard className="w-3.5 h-3.5" />} label="Main Workspace" path="/dashboard" />
+                    <DropdownItem icon={<Settings className="w-3.5 h-3.5" />} label="Change Password" path="/reset" />
+                    <DropdownItem icon={<CreditCard className="w-3.5 h-3.5" />} label="Dashboard" path="/dashboard" />
                   </div>
 
                   <div className="pt-2">
@@ -228,7 +246,7 @@ const Header = ({ title }) => {
         </div>
 
       </div>
-    </div>
+    </header>
   );
 };
 

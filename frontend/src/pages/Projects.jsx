@@ -31,6 +31,8 @@ import {
   Legend,
 } from "recharts";
 
+import { BACKEND_URL } from "../config";
+
 // ── react-select light theme styles ──
 const lightSelectStyles = {
   control: (base, state) => ({
@@ -196,8 +198,8 @@ const Projects = () => {
     }
 
     const url = isEditMode
-      ? `http://localhost:8000/api/project-management/${currentProjectData.id}/`
-      : `http://localhost:8000/api/project-management/`;
+      ? `${BACKEND_URL}/api/project-management/${currentProjectData.id}/`
+      : `${BACKEND_URL}/api/project-management/`;
 
     try {
       const response = await fetch(url, {
@@ -251,7 +253,7 @@ const Projects = () => {
     if (confirmed) {
       try {
         const response = await fetch(
-          `http://localhost:8000/api/project-management/${projectId}/`,
+          `${BACKEND_URL}/api/project-management/${projectId}/`,
           {
             method: "DELETE",
             headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },

@@ -94,7 +94,7 @@ const EmployeeDashboard = () => {
       <div className="flex-1 overflow-y-auto bg-gradient-to-br from-gray-50 to-indigo-50 p-6">
         {/* Welcome Section */}
         <div className="mb-8">
-          <div className="bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl p-6 text-white">
+          <div className="bg-gradient-to-r from-blue-600 to-cyan-600 rounded-2xl p-6 text-white">
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold mb-2">Welcome back, {employeeData.name.split(' ')[0]}!</h2>

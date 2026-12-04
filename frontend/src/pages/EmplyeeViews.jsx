@@ -9,6 +9,8 @@ import {
   Download, Eye, Wallet, BarChart3, Target, Layers,
 } from "lucide-react";
 
+import { BACKEND_URL } from "../config";
+
 // ─── Dummy Data ────────────────────────────────────────────────────────────────
 const DUMMY_EMPLOYEE = {
   id: 1,
@@ -217,7 +219,7 @@ const EmployeeView = () => {
   useEffect(() => {
     if (!id) { setEmp(DUMMY_EMPLOYEE); setLoading(false); return; }
     setLoading(true);
-    fetch(`http://localhost:8000/api/employees/${id}/full/`, {
+    fetch(`${BACKEND_URL}/api/employees/${id}/full/`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     })
       .then(r => { if (!r.ok) throw new Error("not_found"); return r.json(); })
@@ -245,7 +247,7 @@ const EmployeeView = () => {
   );
 
   const fullName   = `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim();
-  const profileImg = emp.profile_image ? `http://localhost:8000/media/${emp.profile_image}` : null;
+  const profileImg = emp.profile_image ? `${BACKEND_URL}/media/${emp.profile_image}` : null;
   const initials   = fullName.split(" ").slice(0, 2).map(w => w[0]?.toUpperCase() ?? "").join("");
 
   const TABS = [
@@ -685,7 +687,7 @@ const EmployeeView = () => {
                         ? "bg-white border-slate-200 hover:border-teal-300 hover:bg-teal-50/30 cursor-pointer"
                         : "bg-slate-50 border-slate-100 opacity-40 cursor-not-allowed"
                     } transition`}
-                    onClick={() => emp.documents[key] && window.open(`http://localhost:8000/media/${emp.documents[key]}`, "_blank")}
+                    onClick={() => emp.documents[key] && window.open(`${BACKEND_URL}/media/${emp.documents[key]}`, "_blank")}
                   >
                     <div className={`w-7 h-7 rounded-lg flex items-center justify-center border shrink-0 ${emp.documents[key] ? "bg-teal-50 border-teal-100" : "bg-slate-100 border-slate-200"}`}>
                       <FileText size={12} className={emp.documents[key] ? "text-teal-600" : "text-slate-400"} />

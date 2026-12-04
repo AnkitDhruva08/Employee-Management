@@ -1,6 +1,7 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Mail, Lock } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowRight, Eye, EyeOff, Mail, Lock } from "lucide-react";
+import AuthLayout from "../components/layout/AuthLayout";
 import { toast } from "../components/Toast";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
@@ -65,93 +66,85 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-md bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
-            EH
-          </div>
-          <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
-            Welcome Back
-          </h2>
-          <p className="text-neutral-400 text-xs mt-1">
-            Sign in to your EmployeeHub account
-          </p>
-        </div>
-
-        {/* Form Container Replacement */}
-        <div className="space-y-5">
-          {/* Email Address */}
-          <div>
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Mail className="w-3.5 h-3.5 text-neutral-400" />
-              <span>Email Address <span className="text-red-500">*</span></span>
-            </label>
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Sign in to your EmployeeHub account to continue."
+      footer={
+        <>
+          Don’t have an account?{" "}
+          <Link to="/register" className="font-semibold text-blue-600 hover:text-blue-700">
+            Register your company →
+          </Link>
+        </>
+      }
+    >
+      <form
+        className="space-y-5"
+        onSubmit={(e) => {
+          e.preventDefault();
+          handleLogin();
+        }}
+      >
+        <div>
+          <label htmlFor="email" className="form-label">Email address</label>
+          <div className="relative">
+            <Mail className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
+              id="email"
               type="email"
               name="email"
+              autoComplete="email"
               value={formData.email}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition"
-              placeholder="you@example.com"
+              className="form-input pl-10"
+              placeholder="you@company.com"
             />
           </div>
+        </div>
 
-          {/* Password */}
+        <div>
+          <div className="flex items-center justify-between">
+            <label htmlFor="password" className="form-label">Password</label>
+            <Link to="/forgot-password" className="mb-1.5 text-xs font-semibold text-blue-600 hover:text-blue-700">
+              Forgot password?
+            </Link>
+          </div>
           <div className="relative">
-            <label className="flex items-center gap-2 text-xs font-bold text-neutral-500 uppercase tracking-wide mb-2">
-              <Lock className="w-3.5 h-3.5 text-neutral-400" />
-              <span>Password <span className="text-red-500">*</span></span>
-            </label>
+            <Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
             <input
+              id="password"
               type={showPassword ? "text" : "password"}
               name="password"
+              autoComplete="current-password"
               value={formData.password}
               onChange={handleChange}
               onKeyDown={handleKeyDown}
-              className="w-full px-3.5 py-2.5 bg-white border border-neutral-200 rounded-xl text-neutral-700 text-sm focus:outline-none focus:border-blue-500 transition pr-11"
+              className="form-input pl-10 pr-11"
               placeholder="••••••••"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-9 text-neutral-400 hover:text-neutral-600 transition"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
+              aria-label={showPassword ? "Hide password" : "Show password"}
             >
               {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </button>
           </div>
-
-          {/* Action Button */}
-          <button
-            type="button"
-            onClick={handleLogin}
-            disabled={loading}
-            className="w-full mt-2 bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 transition flex items-center justify-center text-sm disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
-          >
-            {loading ? (
-              <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" />
-            ) : (
-              "Sign In"
-            )}
-          </button>
         </div>
 
-        {/* Footer */}
-        <div className="mt-6 border-t border-neutral-100 pt-6 text-center text-xs text-neutral-400">
-          Don’t have an account?{" "}
-          <span
-            onClick={() => navigate("/register")}
-            className="text-blue-600 font-bold hover:underline cursor-pointer transition"
-          >
-            Create one →
-          </span>
-        </div>
-
-      </div>
-    </div>
+        <button type="submit" disabled={loading} className="btn-primary w-full py-3">
+          {loading ? (
+            <span className="w-5 h-5 rounded-full border-2 border-white/30 border-t-white animate-spin" />
+          ) : (
+            <>
+              Sign in <ArrowRight className="w-4 h-4" />
+            </>
+          )}
+        </button>
+      </form>
+    </AuthLayout>
   );
 };
 

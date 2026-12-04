@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import Sidebar from "../components/sidebar/Sidebar";
 
+import { BACKEND_URL } from "../config";
+
 const CreateTask = () => {
   const [dashboardData, setDashboardData] = useState(null);
   const [tasks, setTasks] = useState([]);
@@ -186,7 +188,7 @@ const CreateTask = () => {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/task-management/${taskId}/`,
+        `${BACKEND_URL}/api/task-management/${taskId}/`,
         {
           method: "PUT",
           headers: {
@@ -291,7 +293,7 @@ const CreateTask = () => {
 
     try {
       const response = await fetch(
-        "http://localhost:8000/api/task-management/",
+        `${BACKEND_URL}/api/task-management/`,
         {
           method: "POST",
           headers: {
@@ -352,7 +354,7 @@ const CreateTask = () => {
 
     try {
       const response = await fetch(
-        `http://localhost:8000/api/task-management/${selectedTask.id}/`,
+        `${BACKEND_URL}/api/task-management/${selectedTask.id}/`,
         {
           method: "PUT",
           headers: {
@@ -402,7 +404,7 @@ const CreateTask = () => {
 
     try {
       const res = await fetch(
-        `http://localhost:8000/api/task-management/${id}/`,
+        `${BACKEND_URL}/api/task-management/${id}/`,
         {
           method: "DELETE",
           headers: {
@@ -440,34 +442,14 @@ const CreateTask = () => {
   }).length;
   const activeTasks = totalTasks - completedTasks;
 
-  let logoUrl = "https://placehold.co/48x48/cccccc/ffffff?text=Logo";
-  if (dashboardData && dashboardData.company_logo) {
-    const rawLogoPath = dashboardData.company_logo;
-    logoUrl = rawLogoPath.startsWith("http")
-      ? rawLogoPath
-      : `http://localhost:8000/${
-          rawLogoPath.startsWith("media/") ? "" : "media/"
-        }${rawLogoPath}`;
-  }
 
   return (
-    <div className="flex min-h-screen bg-neutral-50 text-slate-900">
-      <aside className="bg-slate-950 text-white w-full lg:w-72 p-6 flex flex-col shadow-2xl">
-        {dashboardData && (
-          <div className="flex items-center justify-center mb-8 pt-4">
-            <img
-              src={logoUrl}
-              alt={dashboardData.company || "Company Name"}
-              className="rounded-full object-cover border-4 border-indigo-500 shadow-xl w-32 h-32"
-            />
-          </div>
-        )}
-        <Sidebar quickLinks={quickLinks} />
-      </aside>
+    <div className="flex h-screen bg-slate-50 text-slate-900 overflow-hidden">
+      <Sidebar quickLinks={quickLinks} />
 
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col overflow-hidden">
         <Header title="Task Board" />
-        <main className="flex-1 overflow-hidden p-6 md:p-8">
+        <main className="flex-1 overflow-y-auto p-6 md:p-8">
           <div className="mb-6">
             <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
               <div>

@@ -9,6 +9,8 @@ import Sidebar from "../components/sidebar/Sidebar";
 import Swal from "sweetalert2";
 import CompanyLogo from "../components/CompanyLogo";
 
+import { BACKEND_URL } from "../config";
+
 const Role = () => {
   const [formData, setFormData] = useState({ role_name: "" });
   const [roles, setRoles] = useState([]);
@@ -78,8 +80,8 @@ const Role = () => {
 
     try {
       const url = isEditMode
-        ? `http://localhost:8000/api/roles/${editingRoleId}/`
-        : `http://localhost:8000/api/roles/`;
+        ? `${BACKEND_URL}/api/roles/${editingRoleId}/`
+        : `${BACKEND_URL}/api/roles/`;
       const method = isEditMode ? "PUT" : "POST";
 
       const response = await fetch(url, {
@@ -133,7 +135,7 @@ const Role = () => {
 
     if (result.isConfirmed) {
       try {
-        const res = await fetch(`http://localhost:8000/api/roles/${id}/`, {
+        const res = await fetch(`${BACKEND_URL}/api/roles/${id}/`, {
           method: "DELETE",
           headers: { Authorization: `Bearer ${token}` },
         });

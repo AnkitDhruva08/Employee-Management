@@ -1,161 +1,148 @@
-version: "3.9"
+# Full stack: Postgres, Redis, Zookeeper, Kafka, Django API, Celery worker,
+# Kafka consumers and the Envoy edge proxy.
+#   docker compose up --build
+# Values come from backend/.env; the container-specific hosts are overridden below.
+
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: Dockerfile
+  env_file: .env
+  environment: &backend-env
+    DJANGO_SETTINGS_MODULE: backend.settings
+    PYTHONUNBUFFERED: "1"
+    DB_HOST: db
+    DB_PORT: "5432"
+    DB_USER: ${POSTGRES_USER:-postgres}
+    DB_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CELERY_RESULT_BACKEND: redis://redis:6379/1
+    KAFKA_BROKER_URL: kafka:29092
+  volumes:
+    - .:/app
+  depends_on:
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+  restart: unless-stopped
 
 services:
-  # -----------------------
-  # Zookeeper
-  # -----------------------
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.0
-    container_name: zookeeper
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-    ports:
-      - "2181:2181"
-    volumes:
-      - zookeeper-data:/var/lib/zookeeper/data
-    healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "2181"]
-      interval: 5s
-      retries: 5
-
-  # -----------------------
-  # Kafka
-  # -----------------------
-  kafka:
-    image: confluentinc/cp-kafka:7.5.0
-    container_name: kafka
-    depends_on:
-      zookeeper:
-        condition: service_healthy
-    ports:
-      - "9092:9092"
-    environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
-      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092
-      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
-    healthcheck:
-      test: ["CMD", "nc", "-z", "localhost", "9092"]
-      interval: 10s
-      retries: 10
-
-  # -----------------------
-  # PostgreSQL
-  # -----------------------
+  # ---------------------------------------------------------------- infra --
   db:
     image: postgres:15
-    container_name: postgres
-    env_file:
-      - .env
+    container_name: em_postgres
     environment:
-      POSTGRES_DB: ${DB_NAME}
-      POSTGRES_USER: ${DB_USER}
-      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME:-employee_management}
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
     ports:
-      - "5432:5432"
+      - "5433:5432"   # 5433 on the host so it doesn't clash with a local Postgres
     volumes:
       - pg-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
       interval: 5s
-      retries: 5
+      retries: 10
 
-  # -----------------------
-  # Redis
-  # -----------------------
   redis:
     image: redis:7
-    container_name: redis
+    container_name: em_redis
     ports:
       - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
-      retries: 5
+      retries: 10
 
-  # -----------------------
-  # Django App
-  # -----------------------
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: em_zookeeper
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo ruok | nc localhost 2181 | grep imok || nc -z localhost 2181"]
+      interval: 5s
+      retries: 10
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: em_kafka
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    ports:
+      - "9092:9092"   # for clients running on your machine (localhost:9092)
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      # INTERNAL -> other containers (kafka:29092), EXTERNAL -> host (localhost:9092)
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:29092,EXTERNAL://0.0.0.0:9092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:29092,EXTERNAL://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    volumes:
+      - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+      interval: 10s
+      retries: 15
+
+  # ------------------------------------------------------------- backend --
   django_app:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: django_app
+    <<: *backend
+    container_name: em_django
     command: >
-      sh -c "
-      echo 'Waiting for DB...';
-      while ! nc -z db 5432; do sleep 1; done;
-      python manage.py migrate &&
-      gunicorn backend.wsgi:application --bind 0.0.0.0:8000
-      "
-    working_dir: /app
-    volumes:
-      - .:/app
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py seed_data --if-empty &&
+             gunicorn backend.wsgi:application --bind 0.0.0.0:8181 --workers 3 --reload"
     ports:
-      - "8000:8000"
-    depends_on:
-      kafka:
-        condition: service_healthy
-      db:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-    env_file:
-      - .env
-    environment:
-      DJANGO_SETTINGS_MODULE: backend.settings
-      PYTHONUNBUFFERED: 1
-      PYTHONPATH: /app
-      KAFKA_BROKER_URL: kafka:9092
+      - "8181:8181"
 
-  # -----------------------
-  # Celery Worker
-  # -----------------------
   celery_worker:
-    build:
-      context: .
-      dockerfile: Dockerfile
-    container_name: celery_worker
-    command: celery -A backend.celery worker --loglevel=info
-    depends_on:
-      django_app:
-        condition: service_started
-      kafka:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      db:
-        condition: service_healthy
-    volumes:
-      - .:/app
-    env_file:
-      - .env
-    environment:
-      DJANGO_SETTINGS_MODULE: backend.settings
-      PYTHONUNBUFFERED: 1
-      PYTHONPATH: /app
-      KAFKA_BROKER_URL: kafka:9092
+    <<: *backend
+    container_name: em_celery_worker
+    command: celery -A backend worker --loglevel=info
 
-  # -----------------------
-  # Envoy
-  # -----------------------
+  kafka_consumers:
+    <<: *backend
+    container_name: em_kafka_consumers
+    command: python manage.py run_consumers
+
   envoy:
-    image: envoyproxy/envoy:v1.24.0
-    container_name: envoy
+    image: envoyproxy/envoy:v1.28-latest
+    container_name: em_envoy
     ports:
-      - "9901:9901"
-      - "10000:10000"
+      - "10000:10000"   # proxied API:  http://localhost:10000/api/...
+      - "9901:9901"     # envoy admin
     volumes:
-      - ./envoy.yaml:/etc/envoy/envoy.yaml
+      - ./envoy.yaml:/etc/envoy/envoy.yaml:ro
     depends_on:
       - django_app
 
-# -----------------------
-# Volumes
-# -----------------------
+  # ------------------------------------------------------------ frontend --
+  frontend:
+    image: node:20-alpine
+    container_name: em_frontend
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0 --port 5177"
+    volumes:
+      - ../frontend:/app
+      - frontend-node-modules:/app/node_modules
+    ports:
+      - "5177:5177"
+    depends_on:
+      - django_app
+
 volumes:
+  pg-data:
   zookeeper-data:
   kafka-data:
-  pg-data:
+  frontend-node-modules:

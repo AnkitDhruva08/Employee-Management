@@ -18,7 +18,7 @@ export default function ProfileDropdown() {
   const toggleDropdown = () => setOpen(!open);
 
   return (
-    <div className="relative flex justify-center items-center h-screen bg-gradient-to-r from-blue-500 to-purple-200">
+    <div className="relative flex justify-center items-center h-screen bg-gradient-to-r from-blue-500 to-cyan-400">
       <div className="relative">
         <button
           onClick={toggleDropdown}

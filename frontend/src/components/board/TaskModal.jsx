@@ -26,6 +26,8 @@ import { toast } from "../Toast";
 // Context Central Workspace Management
 import { BoardContext } from "../../utils/context/BoardContext";
 
+import { BACKEND_URL } from "../../config";
+
 const TaskModal = ({ task, modalRef }) => {
   const { id } = useParams();
   const { setTaskModal } = useContext(BoardContext);
@@ -129,7 +131,7 @@ const TaskModal = ({ task, modalRef }) => {
     }
 
     try {
-      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${task.id}/`, {
+      const response = await fetch(`${BACKEND_URL}/api/kanban-tasks/task/${task.id}/`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -159,7 +161,7 @@ const TaskModal = ({ task, modalRef }) => {
     }
 
     try {
-      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${taskId}/`, {
+      const response = await fetch(`${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -184,7 +186,7 @@ const TaskModal = ({ task, modalRef }) => {
 
   const handleReplySubmit = async (commentId, replyText) => {
     try {
-      const res = await fetch(`http://localhost:8000/api/tasks/${taskId}/comments/${commentId}/reply`, {
+      const res = await fetch(`${BACKEND_URL}/api/tasks/${taskId}/comments/${commentId}/reply`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -219,7 +221,7 @@ const TaskModal = ({ task, modalRef }) => {
   const updateTaskStatus = async (targetTaskId, newStatus, columnId) => {
     const activeToken = localStorage.getItem("token");
     try {
-      const response = await fetch(`http://localhost:8000/api/kanban-tasks/task/${targetTaskId}/`, {
+      const response = await fetch(`${BACKEND_URL}/api/kanban-tasks/task/${targetTaskId}/`, {
         method: "PUT",
         headers: {
           "Content-Type": "application/json",
@@ -241,7 +243,7 @@ const TaskModal = ({ task, modalRef }) => {
   // Prompt-free inline inline configuration instead of raw windows
   const deleteTask = async (targetTaskId) => {
     try {
-      const response = await fetch(`http://localhost:8000/api/delete/task/${targetTaskId}`, {
+      const response = await fetch(`${BACKEND_URL}/api/delete/task/${targetTaskId}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${token}` },
       });

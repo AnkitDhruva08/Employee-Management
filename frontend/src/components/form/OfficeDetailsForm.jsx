@@ -3,6 +3,8 @@ import { Calendar, Briefcase, UserCheck, LogOut, Clock } from "lucide-react";
 import { fetchDashboardLink, fetchDashboard } from "../../utils/api";
 import { useNavigate, useParams } from "react-router-dom";
 
+import { BACKEND_URL } from "../../config";
+
 const OfficeDetailsForm = ({ onNext, onPrev }) => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -30,7 +32,7 @@ const OfficeDetailsForm = ({ onNext, onPrev }) => {
   const fetchOfficeDetails = async () => {
     if (id) {
       try {
-        const res = await fetch(`http://localhost:8000/api/employee-office-details/${id}`, {
+        const res = await fetch(`${BACKEND_URL}/api/employee-office-details/${id}`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (res.ok) {
@@ -97,8 +99,8 @@ const OfficeDetailsForm = ({ onNext, onPrev }) => {
     try {
       const response = await fetch(
         isUpdating
-          ? `http://localhost:8000/api/employee-office-details/${id}/`
-          : "http://localhost:8000/api/employee-office-details/",
+          ? `${BACKEND_URL}/api/employee-office-details/${id}/`
+          : `${BACKEND_URL}/api/employee-office-details/`,
         {
           method: isUpdating ? "PUT" : "POST",
           headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },

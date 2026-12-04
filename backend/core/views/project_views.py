@@ -9,7 +9,10 @@ from django.contrib.auth import get_user_model
 from core.utils.pagination import CustomPagination
 from core.utils.filter_utils import apply_common_filters
 from django.db import transaction
-from core.utils.kafka_producer import send_to_kafka  
+from core.services.kafka import send_to_kafka
+import logging
+
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 class ProjectManagement(APIView):
@@ -116,14 +119,14 @@ class ProjectManagement(APIView):
         except User.DoesNotExist:
             return Response({"detail": "User not found"}, status=404)
         except Exception as e:
-            print("Error in ProjectListView GET:", e)
+            logger.error("%s %s", "Error in ProjectListView GET:", e)
             return Response({"detail": "Internal Server Error", "error": str(e)}, status=500)
 
 # function for creating project
     def post(self, request, *args, **kwargs):
         user_details = request.user
         user_data = User.objects.get(email=user_details.email)
-        print('user_details user name ==<<>', user_details.username)
+        logger.debug("%s %s", 'user_details user name ==<<>', user_details.username)
         company_id = None
 
         # 1️⃣ Identify user type and company
@@ -192,7 +195,7 @@ class ProjectManagement(APIView):
                 # 🔔 Notify each employee
                 for emp in employees:
                     if emp.user:
-                        print(f"✅ Sending notification to {emp.company_email} for project '{project.project_name}'")
+                        logger.debug("%s", f"✅ Sending notification to {emp.company_email} for project '{project.project_name}'")
                         send_to_kafka('notifications', {
                             "user_id": emp.user.id,
                             "message": f"You have been assigned to project: '{project.project_name}' by {user_data.username}",
@@ -200,13 +203,13 @@ class ProjectManagement(APIView):
                             "url": f"/projects/{project.id}/"
                         })
                     else:
-                        print(f"⚠️ Skipping {emp.company_email} — No linked User object.")
+                        logger.debug("%s", f"⚠️ Skipping {emp.company_email} — No linked User object.")
 
             serializer = ProjectSerializer(project)
             return Response(serializer.data, status=status.HTTP_201_CREATED)
 
         except Exception as e:
-            print("Error creating project:", e)
+            logger.error("%s %s", "Error creating project:", e)
             return Response(
                 {"detail": "Internal Server Error", "error": str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -218,7 +221,7 @@ class ProjectManagement(APIView):
         is_company = False
         is_employee = False
 
-        print('Ankit Mishra for project update ==<<>>', request.data)
+        logger.debug("%s %s", 'Ankit Mishra for project update ==<<>>', request.data)
 
         try:
             user_data = User.objects.get(email=user.email)
@@ -252,11 +255,10 @@ class ProjectManagement(APIView):
 
         data_to_update = request.data.copy()
 
-        print('data_to_update ==<<>>', data_to_update)
+        logger.debug("%s %s", 'data_to_update ==<<>>', data_to_update)
 
         # Role-based field filtering for role_id 3
         if is_employee and role_id == 3:
-            print('role id 3')
             allowed_fields = ['description', 'resolution_comments', 'endDate', 'status', 'phase']
             data_to_update = {k: v for k, v in data_to_update.items() if k in allowed_fields}
 
@@ -304,7 +306,6 @@ class ProjectManagement(APIView):
 
                 # Notification to company/admin if updated by employee
                 if is_employee:
-                    print('ankit mishra')
                     try:
                         # Notify the company user
                         company_user = Company.objects.get(id=company_id)
@@ -331,12 +332,12 @@ class ProjectManagement(APIView):
                                         "url": f"/projects/{project.id}/"
                                     })
                                 except User.DoesNotExist:
-                                    print(f"⚠️ User not found for admin with email: {admin.company_email}")
+                                    logger.error("%s", f"⚠️ User not found for admin with email: {admin.company_email}")
                    
                     except User.DoesNotExist:
-                        print("⚠️ Company user not found for notification.")
+                        logger.error("%s", "⚠️ Company user not found for notification.")
                     except Exception as e:
-                        print(f"⚠️ Error sending notifications to admins: {e}")
+                        logger.error("%s", f"⚠️ Error sending notifications to admins: {e}")
                 # AssignedTo handling
                 if not (is_employee and role_id == 3):
                     assigned_to_raw = request.data.getlist('assignedTo') or request.data.getlist('assignedTo[]')
@@ -434,7 +435,7 @@ class ProjectManagement(APIView):
                             "url": notif_url,
                         })
                     except User.DoesNotExist:
-                        print(f"⚠️ Admin user not found for {admin.company_email}")
+                        logger.error("%s", f"⚠️ Admin user not found for {admin.company_email}")
 
             # Notify all assigned employees
             assigned_employees = project.assigned_to.all()
@@ -448,7 +449,7 @@ class ProjectManagement(APIView):
                     })
 
         except Exception as e:
-            print(f"⚠️ Error sending notifications: {e}")
+            logger.error("%s", f"⚠️ Error sending notifications: {e}")
 
         return Response({"detail": "Project deleted successfully."}, status=status.HTTP_200_OK)
 
@@ -627,13 +628,13 @@ class BugsReportsA(APIView):
                         "message": f"You have been assigned to bug: '{bug.title}' in project '{bug.project.project_name}'. you're assigned  by {user_data.username}",
                         "type": "bug",
                         "url": f"/bugs-reportes/{bug.id}/" })
-                    print(f"✅ Notification sent to {emp.company_email}")
+                    logger.debug("%s", f"✅ Notification sent to {emp.company_email}")
                 else:
-                    print(f"⚠️ Skipping {emp.company_email} — No linked User object.")
+                    logger.debug("%s", f"⚠️ Skipping {emp.company_email} — No linked User object.")
 
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         else:
-            print('Validation Errors:', serializer.errors)
+            logger.debug("%s %s", 'Validation Errors:', serializer.errors)
             return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
             
     def put(self, request, pk):
@@ -717,7 +718,7 @@ class BugsReportsA(APIView):
                                 "url": notif_url,
                             })
                         except User.DoesNotExist:
-                            print(f"⚠️ Admin user not found for {admin.company_email}")
+                            logger.error("%s", f"⚠️ Admin user not found for {admin.company_email}")
 
                 # Notify all assigned employees
                 assigned_employees = Employee.objects.filter(id__in=assigned_to_ids)
@@ -730,10 +731,10 @@ class BugsReportsA(APIView):
                             "url": notif_url,
                         })
                     else:
-                        print(f"⚠️ Skipped {emp.company_email}: No linked User object.")
+                        logger.debug("%s", f"⚠️ Skipped {emp.company_email}: No linked User object.")
 
             except Exception as e:
-                print(f"❌ Error sending notifications: {e}")
+                logger.error("%s", f"❌ Error sending notifications: {e}")
 
             return Response(serializer.data, status=status.HTTP_200_OK)
         else:
@@ -741,7 +742,7 @@ class BugsReportsA(APIView):
 
     def delete(self, request, pk):
         user = request.user
-        print('pk for delete bugs ==<<<>>', pk)
+        logger.debug("%s %s", 'pk for delete bugs ==<<<>>', pk)
         # Get user data
         try:
             user_data = User.objects.get(email=user.email)
@@ -781,7 +782,7 @@ class BugsReportsA(APIView):
         )
         notif_url = f"/bugs-reportes/{bug.id}/"
 
-        print('notif_msg ==<<>>', notif_msg)
+        logger.debug("%s %s", 'notif_msg ==<<>>', notif_msg)
 
         try:
             # Notify Company User
@@ -807,7 +808,7 @@ class BugsReportsA(APIView):
                             "url": notif_url,
                         })
                     except User.DoesNotExist:
-                        print(f"⚠️ Admin user not found for {admin.company_email}")
+                        logger.error("%s", f"⚠️ Admin user not found for {admin.company_email}")
 
             # Notify assigned employees
             assigned_employees = bug.assigned_to.all()
@@ -821,7 +822,7 @@ class BugsReportsA(APIView):
                     })
 
         except Exception as e:
-            print(f"❌ Notification error: {e}")
+            logger.error("%s", f"❌ Notification error: {e}")
 
         return Response({"detail": "Bug marked as inactive"}, status=status.HTTP_204_NO_CONTENT)
 

@@ -5,6 +5,8 @@ import DeleteIcon from "../icons/DeleteIcon";
 import EyeIcon from "../icons/EyeIcon";
 import PreviewIcon from "../icons/PreviewIcon";
 
+import { BACKEND_URL } from "../../config";
+
 const allowedFileTypes = ["image/png", "image/jpg", "image/jpeg", "application/pdf"];
 
 const FileUpload = ({
@@ -26,7 +28,7 @@ const FileUpload = ({
       if (typeof file === "string") {
         const fullUrl = file.startsWith("http")
           ? file
-          : `http://localhost:8000${file}`;
+          : `${BACKEND_URL}${file}`;
         return {
           id: uuidv4(),
           name: file.split("/").pop(),

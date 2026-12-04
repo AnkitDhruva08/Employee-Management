@@ -13,6 +13,8 @@ import autoTable from "jspdf-autotable";
 import Table from "../components/table/Table";           
 import Pagination from "../components/Pagination";
 
+import { BACKEND_URL } from "../config";
+
 const ITEMS_PER_PAGE = 5;
 
 // ── Column definition ──────────────────────────────────────────────────────────
@@ -82,7 +84,7 @@ const EmployeeTable = () => {
     setLoading(true);
     setError(null);
     try {
-      const res  = await fetch("http://localhost:8000/api/employees/", {
+      const res  = await fetch(`${BACKEND_URL}/api/employees/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       const data = await res.json();
@@ -123,7 +125,7 @@ const EmployeeTable = () => {
     if (!result.isConfirmed) return;
 
     try {
-      const res = await fetch(`http://localhost:8000/api/employees/${id}/`, {
+      const res = await fetch(`${BACKEND_URL}/api/employees/${id}/`, {
         method:  "PATCH",
         headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body:    JSON.stringify({ active: newStatus }),
@@ -209,7 +211,7 @@ const EmployeeTable = () => {
   // ── PDF export ───────────────────────────────────────────────────────────────
   const logoPath = dashboardData?.company_logo;
   const logoUrl  = logoPath
-    ? `http://localhost:8000/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}`
+    ? `${BACKEND_URL}/${logoPath.startsWith("media/") ? "" : "media/"}${logoPath}`
     : null;
 
   const getBase64ImageFromURL = (url) =>

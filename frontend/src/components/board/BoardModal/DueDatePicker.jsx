@@ -8,6 +8,8 @@ import {
 import Swal from "sweetalert2";
 
      
+import { BACKEND_URL } from "../../../config";
+
 const DueDatePicker = ({ dueDate, setDueDate, taskId }) => {
 
   const token = localStorage.getItem("token")
@@ -20,7 +22,7 @@ const DueDatePicker = ({ dueDate, setDueDate, taskId }) => {
       }
       try {
         const response = await fetch(
-          `http://localhost:8000/api/kanban-tasks/task/${taskId}/`,
+          `${BACKEND_URL}/api/kanban-tasks/task/${taskId}/`,
           {
             method: "PUT",
             headers: {

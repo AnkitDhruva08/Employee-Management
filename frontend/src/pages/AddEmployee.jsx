@@ -13,6 +13,8 @@ import {
 } from "../utils/api";
 import CompanyLogo from "../components/CompanyLogo";
 
+import { BACKEND_URL } from "../config";
+
 const AddEmployee = () => {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -66,7 +68,7 @@ const AddEmployee = () => {
     setLoading(true);
     try {
       if (!token) throw new Error("No auth token found");
-      const response = await fetch(`http://localhost:8000/api/employees/${id}/`, {
+      const response = await fetch(`${BACKEND_URL}/api/employees/${id}/`, {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!response.ok) {
@@ -180,7 +182,7 @@ const AddEmployee = () => {
     setLoading(true);
 
     const method = id ? "PUT" : "POST";
-    const url = id ? `http://localhost:8000/api/employees/${id}/` : "http://localhost:8000/api/employees/";
+    const url = id ? `${BACKEND_URL}/api/employees/${id}/` : `${BACKEND_URL}/api/employees/`;
 
     try {
       const response = await fetch(url, {

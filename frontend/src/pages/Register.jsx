@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import AuthLayout from "../components/layout/AuthLayout";
 import FileUpload from "../components/File/FileUpload";
 import PhoneInput from "react-phone-input-2";
 import { toast } from "../components/Toast";
@@ -157,22 +158,19 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 p-4 sm:p-6 lg:p-8">
-      <div className="w-full max-w-2xl bg-white border border-neutral-200 rounded-2xl shadow-sm p-8 sm:p-10">
-        
-        {/* Header */}
-        <div className="text-center mb-8">
-          <div className="w-12 h-12 bg-blue-600 rounded-xl flex items-center justify-center text-white font-bold text-lg mx-auto mb-3">
-            EH
-          </div>
-          <h2 className="text-2xl font-bold text-neutral-800 tracking-tight">
-            Register Your Company
-          </h2>
-          <p className="text-neutral-400 text-xs mt-1">
-            Join us and streamline your company's operations!
-          </p>
-        </div>
-
+    <AuthLayout
+      wide
+      title="Register your company"
+      subtitle="Create your EmployeeHub workspace — it takes less than two minutes."
+      footer={
+        <>
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-blue-600 hover:text-blue-700">
+            Sign in →
+          </Link>
+        </>
+      }
+    >
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Company Name */}
           <div>
@@ -427,7 +425,7 @@ const Register = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 bg-blue-600 text-white font-bold py-3 px-4 rounded-xl hover:bg-blue-700 transition flex items-center justify-center text-sm disabled:opacity-60 disabled:cursor-not-allowed shadow-sm"
+            className="btn-primary w-full mt-2 py-3"
           >
             {loading ? (
               <div className="w-5 h-5 rounded-full border-2 border-white/20 border-t-white animate-spin" />
@@ -436,16 +434,7 @@ const Register = () => {
             )}
           </button>
         </form>
-
-        {/* Footer */}
-        <div className="mt-6 border-t border-neutral-100 pt-6 text-center text-xs text-neutral-400">
-          Already have an account?{" "}
-          <a href="/login" className="text-blue-600 font-bold hover:underline transition">
-            Login here
-          </a>
-        </div>
-      </div>
-    </div>
+    </AuthLayout>
   );
 };
 
