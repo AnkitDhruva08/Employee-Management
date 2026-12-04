@@ -107,6 +107,7 @@ class Command(BaseCommand):
         self.seed_reference_data()
         if options["no_demo"]:
             return
+        self.seed_work_for_existing_demo()
         if options["if_empty"] and m.Company.objects.exists():
             self.stdout.write("Companies already exist - demo data skipped.")
             return
@@ -139,6 +140,15 @@ class Command(BaseCommand):
             for sql in connection.ops.sequence_reset_sql(no_style(), seq_models):
                 cursor.execute(sql)
         self.stdout.write(self.style.SUCCESS("Reference data seeded (roles + sidebar links)."))
+
+    def seed_work_for_existing_demo(self):
+        """Add the work-management demo to a demo company created before the module existed."""
+        from work.demo import seed_work_demo
+
+        owner = User.objects.filter(email="hr@acme-demo.com").first()
+        company = m.Company.objects.filter(user=owner).first() if owner else None
+        if company and seed_work_demo(company, owner):
+            self.stdout.write(self.style.SUCCESS("Work-management demo data added to Acme Technologies."))
 
     # ----------------------------------------------------------------- demo --
     def seed_demo_company(self):
@@ -273,7 +283,10 @@ class Command(BaseCommand):
                                       created_by=owner, updated_by=owner)
             t.members.set(staff[:2])
 
-        self.stdout.write(self.style.SUCCESS("Demo company created."))
+        from work.demo import seed_work_demo
+
+        seed_work_demo(company, owner)
+        self.stdout.write(self.style.SUCCESS("Demo company created (with Jira-style project EPR)."))
         self.stdout.write(f"  Company login : hr@acme-demo.com / {DEMO_PASSWORD}")
         self.stdout.write(f"  Admin login   : priya.admin@acme-demo.com / {DEMO_PASSWORD}")
         self.stdout.write(f"  HR login      : rahul.hr@acme-demo.com / {DEMO_PASSWORD}")
