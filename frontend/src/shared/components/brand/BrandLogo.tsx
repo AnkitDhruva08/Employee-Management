@@ -1,32 +1,41 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import BrandMark from "./BrandMark";
+import BrandWordmark from "./BrandWordmark";
 
 /**
- * EmployeeHub brand mark - used on the landing page, auth pages and sidebar.
- * variant: "light" (dark text, for white backgrounds) | "dark" (white text)
+ * EmployeeHub logo lockup: hub-E symbol + custom wordmark.
+ * variant: "light" (for white backgrounds) | "dark" (for ink/dark backgrounds)
  */
-const sizes = {
-  sm: { px: 32, text: "text-lg" },
-  md: { px: 40, text: "text-2xl" },
-  lg: { px: 48, text: "text-3xl" },
-};
+const SIZES = {
+  sm: { mark: 32, word: 26 },
+  md: { mark: 40, word: 32 },
+  lg: { mark: 48, word: 38 },
+} as const;
 
-const BrandLogo = ({ variant = "light", size = "md", to = "/", showText = true, className = "" }: any) => {
-  const s = sizes[size] || sizes.md;
+interface BrandLogoProps {
+  variant?: "light" | "dark";
+  size?: keyof typeof SIZES;
+  to?: string | null;
+  showText?: boolean;
+  className?: string;
+}
+
+const BrandLogo: React.FC<BrandLogoProps> = ({ variant = "light", size = "md", to = "/", showText = true, className = "" }) => {
+  const s = SIZES[size] ?? SIZES.md;
   const content = (
-    <span className={`inline-flex items-center gap-3 ${className}`}>
-      <BrandMark size={s.px} className="shrink-0 drop-shadow-md" />
-      {showText && (
-        <span
-          className={`${s.text} font-bold tracking-tight ${variant === "dark" ? "text-white" : "text-ink-900"}`}
-        >
-          Employee<span className={variant === "dark" ? "bg-gradient-to-r from-brand-300 to-aqua-300 bg-clip-text text-transparent" : "text-gradient"}>Hub</span>
-        </span>
-      )}
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <BrandMark size={s.mark} className="shrink-0 drop-shadow-sm" />
+      {showText && <BrandWordmark height={s.word} variant={variant} className="translate-y-[1px]" />}
     </span>
   );
-  return to ? <Link to={to}>{content}</Link> : content;
+  return to ? (
+    <Link to={to} aria-label="EmployeeHub home">
+      {content}
+    </Link>
+  ) : (
+    content
+  );
 };
 
 export default BrandLogo;
