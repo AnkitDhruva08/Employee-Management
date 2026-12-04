@@ -2,10 +2,10 @@
 import defaultTheme from "tailwindcss/defaultTheme";
 
 /**
- * EmployeeHub design system: "Cobalt & Aqua"
+ * EmployeeHub design system: "Ember & Aqua"
  * ------------------------------------------
  * Our own palette, derived from the EmployeeHub mark. Use ONLY these for UI chrome:
- *   brand: Cobalt, primary actions, links, focus, selection
+ *   brand: Ember (orange), primary actions, links, focus, selection
  *   aqua:  Aqua, the secondary accent (highlights, gradients, active indicators)
  *   ink:   cool neutrals, all text, borders and surfaces
  * Status colours (emerald / amber / red / violet) are kept for meaning only:
@@ -15,17 +15,17 @@ import defaultTheme from "tailwindcss/defaultTheme";
  * so third-party snippets automatically stay on-brand.
  */
 const brand = {
-  50: "#eef2ff",
-  100: "#dfe6ff",
-  200: "#c3d0ff",
-  300: "#98adff",
-  400: "#6a82ff",
-  500: "#4560ff",
-  600: "#2f44f2",
-  700: "#2534d6",
-  800: "#232ead",
-  900: "#232d88",
-  950: "#151a50",
+  50: "#fff5ed",
+  100: "#ffe8d4",
+  200: "#ffcca8",
+  300: "#ffa970",
+  400: "#ff8236",
+  500: "#f06010",
+  600: "#cc4309",
+  700: "#a8360b",
+  800: "#872d10",
+  900: "#6e2711",
+  950: "#3c1106",
 };
 
 const aqua = {
@@ -85,13 +85,13 @@ export default {
       },
       boxShadow: {
         card: "0 1px 2px 0 rgb(12 15 28 / 0.04), 0 1px 3px 0 rgb(12 15 28 / 0.05)",
-        "card-hover": "0 14px 34px -12px rgb(37 52 214 / 0.22)",
-        glow: "0 8px 24px -6px rgb(47 68 242 / 0.45)",
+        "card-hover": "0 14px 34px -12px rgb(168 54 11 / 0.22)",
+        glow: "0 8px 24px -6px rgb(204 67 9 / 0.45)",
         "inner-hl": "inset 0 1px 0 0 rgb(255 255 255 / 0.18)",
       },
       backgroundImage: {
-        "brand-gradient": "linear-gradient(135deg, #2f44f2 0%, #4560ff 45%, #0eaeb3 100%)",
-        "brand-gradient-soft": "linear-gradient(135deg, #eef2ff 0%, #ebfdfc 100%)",
+        "brand-gradient": "linear-gradient(135deg, #cc4309 0%, #f06010 50%, #ff9a3c 100%)",
+        "brand-gradient-soft": "linear-gradient(135deg, #fff5ed 0%, #ebfdfc 100%)",
       },
       keyframes: {
         "fade-in-up": {

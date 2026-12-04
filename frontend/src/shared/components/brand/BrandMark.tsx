@@ -11,8 +11,8 @@ const BrandMark: React.FC<{ size?: number; className?: string; mono?: boolean }>
     <svg width={size} height={size} viewBox="0 0 64 64" className={className} role="img" aria-label="EmployeeHub logo">
       <defs>
         <linearGradient id={`eh-bg-${id}`} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-          <stop offset="0" stopColor="#2F44F2" />
-          <stop offset="1" stopColor="#0EAEB3" />
+          <stop offset="0" stopColor="#CC4309" />
+          <stop offset="1" stopColor="#FF8A3D" />
         </linearGradient>
       </defs>
       <rect width="64" height="64" rx="16" fill={mono ? "currentColor" : `url(#eh-bg-${id})`} />

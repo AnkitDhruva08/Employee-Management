@@ -128,7 +128,7 @@ const EmployeeReport = ({ employees, attendanceRecords, selectedMonth, selectedY
       ],
       theme: 'grid',
       styles: { fontSize: 10, cellPadding: 3 },
-      headStyles: { fillColor: [47, 68, 242], textColor: [255, 255, 255], fontStyle: 'bold' },
+      headStyles: { fillColor: [204, 67, 9], textColor: [255, 255, 255], fontStyle: 'bold' },
       bodyStyles: { textColor: [50, 50, 50] },
     });
 

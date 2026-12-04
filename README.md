@@ -4,7 +4,7 @@ EmployeeHub combines HR and work management in one workspace. HR teams handle em
 
 | Layer | Stack |
 |-------|-------|
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS (our own "Cobalt & Aqua" design system, see [frontend/DESIGN.md](frontend/DESIGN.md)) |
+| Frontend | React 18, TypeScript, Vite, Tailwind CSS (our own "Ember & Aqua" design system, see [frontend/DESIGN.md](frontend/DESIGN.md)) |
 | API | Django 5 and Django REST Framework, JWT auth (SimpleJWT) |
 | Database | PostgreSQL |
 | Background jobs | Celery with Redis (e-mails and other async tasks) |

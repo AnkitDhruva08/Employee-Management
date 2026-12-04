@@ -94,7 +94,7 @@ interface NavItemProps {
   trailing?: React.ReactNode;
 }
 
-/** One nav row. Signature: an aqua indicator bar + soft cobalt wash when active. */
+/** One nav row. Signature: an aqua indicator bar + soft ember wash when active. */
 const NavItem: React.FC<NavItemProps> = ({ to, icon: Icon, label, active, onClick, trailing }) => (
   <Link
     to={to}

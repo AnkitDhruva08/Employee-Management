@@ -9,14 +9,14 @@ import CreateIssueModal from "./CreateIssueModal";
 import IssueDetailPanel from "./IssueDetailPanel";
 import { useSelectedIssue } from "../ProjectContext";
 
-// On-brand avatar gradients (cobalt / aqua family + violet), picked deterministically from the key.
+// On-brand avatar gradients (ember / aqua family + violet), picked deterministically from the key.
 const AVATAR_GRADIENTS = [
-  "linear-gradient(135deg, #2f44f2, #0eaeb3)",
-  "linear-gradient(135deg, #2534d6, #6a82ff)",
+  "linear-gradient(135deg, #cc4309, #ff8a3d)",
+  "linear-gradient(135deg, #a8360b, #ff8236)",
   "linear-gradient(135deg, #0b8b92, #27cacd)",
-  "linear-gradient(135deg, #171b2b, #2f44f2)",
-  "linear-gradient(135deg, #6d28d9, #2f44f2)",
-  "linear-gradient(135deg, #0eaeb3, #4560ff)",
+  "linear-gradient(135deg, #171b2b, #cc4309)",
+  "linear-gradient(135deg, #6d28d9, #a855f7)",
+  "linear-gradient(135deg, #106f76, #0eaeb3)",
 ];
 
 export const ProjectAvatar: React.FC<{ project: Pick<Project, "key" | "name">; size?: number }> = ({ project, size = 40 }) => {

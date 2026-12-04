@@ -182,7 +182,7 @@ const FileUpload = ({
       {!isView ? (
         <div className="flex items-center gap-3">
           <label className="group flex w-full cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed border-ink-300 bg-white px-4 py-3 transition hover:border-brand-500 hover:bg-brand-50/50">
-            <PreviewIcon width={24} height={24} fill="#2F44F2" />
+            <PreviewIcon width={24} height={24} fill="#CC4309" />
             <span className="text-sm font-semibold text-ink-600 transition group-hover:text-brand-700">Click to upload</span>
             <input
               type="file"
@@ -209,7 +209,7 @@ const FileUpload = ({
             onClick={previewFileList}
             className="btn-secondary self-start"
           >
-            <EyeIcon width={20} height={20} fill="#2F44F2" />
+            <EyeIcon width={20} height={20} fill="#CC4309" />
             View Files
           </button>
         )

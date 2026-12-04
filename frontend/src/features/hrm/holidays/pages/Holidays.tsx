@@ -181,7 +181,7 @@ const HoliDays = () => {
       body: rows,
       startY: 40,
       styles: { fontSize: 10, cellPadding: 5, valign: "middle" },
-      headStyles: { fillColor: [47, 68, 242], textColor: 255, fontStyle: "bold", halign: "center" },
+      headStyles: { fillColor: [204, 67, 9], textColor: 255, fontStyle: "bold", halign: "center" },
       alternateRowStyles: { fillColor: [238, 242, 255] },
       columnStyles: { 0: { halign: "center", cellWidth: 15 }, 2: { cellWidth: 40, halign: "center" }, 3: { cellWidth: 30, halign: "center" } },
       didDrawPage: (data) => {

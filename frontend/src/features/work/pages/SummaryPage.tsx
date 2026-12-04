@@ -7,7 +7,7 @@ import { useProject, useSelectedIssue } from "../ProjectContext";
 import type { ProjectSummary } from "../types";
 import { Avatar, ISSUE_TYPES, IssueTypeIcon, PRIORITIES, PriorityIcon, timeAgo } from "../components/icons";
 
-const CATEGORY_COLOR = { todo: "#94a3b8", in_progress: "#2f44f2", done: "#10b981" } as const;
+const CATEGORY_COLOR = { todo: "#94a3b8", in_progress: "#cc4309", done: "#10b981" } as const;
 
 const Bar: React.FC<{ value: number; total: number; color?: string }> = ({ value, total, color = "bg-brand-600" }) => (
   <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink-100">

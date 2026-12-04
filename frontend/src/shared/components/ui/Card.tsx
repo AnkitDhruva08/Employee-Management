@@ -7,7 +7,7 @@ interface CardProps {
   children: React.ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** cobalt→aqua line across the top */
+  /** ember-orange line across the top */
   accent?: boolean;
 }
 

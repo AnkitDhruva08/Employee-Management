@@ -1,6 +1,6 @@
 import React from 'react';
 
-const PreviewIcon = ({ fill = "#2F44F2", width = 24, height = 24 }: any) => (
+const PreviewIcon = ({ fill = "#CC4309", width = 24, height = 24 }: any) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
     viewBox="0 0 24 24"

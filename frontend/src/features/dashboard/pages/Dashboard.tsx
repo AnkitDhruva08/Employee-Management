@@ -27,7 +27,7 @@ import { fetchDashboardLink, fetchDashboard, fetchDashboardDetails } from "@/sha
 import { BACKEND_URL } from "@/config";
 
 // Chart palette from DESIGN.md, in order.
-const CHART_COLORS = ["#2F44F2", "#0EAEB3", "#8B5CF6", "#F59E0B", "#10B981", "#EF4444"];
+const CHART_COLORS = ["#CC4309", "#0EAEB3", "#8B5CF6", "#F59E0B", "#10B981", "#EF4444"];
 const TONES = ["brand", "aqua", "violet", "amber", "green", "red"];
 
 const getTeamBadge = (teamSize) => {
