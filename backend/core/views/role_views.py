@@ -3,6 +3,9 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from core.serializers import RoleSerializer
 from rest_framework import status
+import logging
+
+logger = logging.getLogger(__name__)
 
 #  Role Views
 
@@ -73,7 +76,7 @@ class RoleViews(APIView):
 
             # Check for duplicate name
             is_company = Company.objects.filter(email=request.user.email).exists()
-            print('is_company ===<<<>>', is_company)
+            logger.debug("%s %s", 'is_company ===<<<>>', is_company)
             company_id = None
             if not is_company:
                 try:

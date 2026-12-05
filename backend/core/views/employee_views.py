@@ -14,9 +14,12 @@ from django.shortcuts import get_object_or_404
 from django.core.mail import send_mail
 from django.conf import settings
 from core.utils.utils import get_user_by_email, get_employee_by_email, get_company_by_email, generate_password
-from core.utils.kafka_producer import send_to_kafka  
+from core.services.kafka import send_to_kafka
 from datetime import datetime
-from core.async_task.tasks import send_email_task
+from core.tasks import send_email_task
+import logging
+
+logger = logging.getLogger(__name__)
 User = get_user_model()
 
 def to_bool(value):
@@ -163,7 +166,7 @@ class EmployeeViewSet(APIView):
                 f"Dear {employee.first_name} {employee.last_name},\n\n"
                 f"We are delighted to welcome you to {company.company_name}!\n\n"
                 f"Here are your account and job details:\n\n"
-                f"🔗 Login: http://localhost:5173/login\n"
+                f"🔗 Login: {settings.FRONTEND_LOGIN_URL}\n"
                 f"📧 Company Email: {employee.company_email}\n"
                 f"📧 Personal Email: {employee.personal_email or 'N/A'}\n"
                 f"🔐 Temporary Password: {default_password}\n\n"
@@ -185,7 +188,7 @@ class EmployeeViewSet(APIView):
 
     def put(self, request, pk=None):
         try:
-            print('Data comming from frontned', request.data)
+            logger.debug("%s %s", 'Data comming from frontned', request.data)
             employee = get_object_or_404(Employee, id=pk)
             updatable_fields = [
                 'first_name', 'middle_name', 'last_name', 'contact_number',
@@ -281,7 +284,7 @@ class EmployeeViewSet(APIView):
                 message = (
                     f"Hi {employee.first_name} {employee.last_name},\n\n"
                     f"Your account has been {status_text}.\n"
-                    f"🔗 Login: http://localhost:5173/login\n"
+                    f"🔗 Login: {settings.FRONTEND_LOGIN_URL}\n"
                     f"📧 Email: {employee.company_email}\n"
                     f"🔐 Password: {default_password}\n\n"
                     f"Please change your password after logging in.\n\n"
@@ -341,7 +344,7 @@ class EmployeeBankDetailsView(APIView):
             data = request.data.copy()
             data['employee'] = employee.id
             data['active'] = True
-            print('data comming for add new bank details :::::', data)
+            logger.debug("%s %s", 'data comming for add new bank details :::::', data)
 
             serializer = BankDetailsSerializer(data=data)
             if serializer.is_valid():
@@ -502,7 +505,7 @@ class EmployeeDocumentUploadView(APIView):
             data = request.data.copy()
             data['employee'] = employee.id
             data['active'] = True
-            print('data comming for add new documentent details :::::', data)
+            logger.debug("%s %s", 'data comming for add new documentent details :::::', data)
             combined_data = data.copy()
             combined_data.update(request.FILES)
 
@@ -526,7 +529,7 @@ class EmployeeDocumentUploadView(APIView):
                 first_error = serializer.errors[first_field][0]
 
                 # Log (optional)
-                print("Validation Error:", first_error)
+                logger.debug("%s %s", "Validation Error:", first_error)
 
                 return Response({'error' : first_error}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -622,7 +625,7 @@ class EmployeeEmergencyContactView(APIView):
                 return Response({'error': 'Employee not found'}, status=status.HTTP_404_NOT_FOUND)
 
             data = request.data.copy()
-            print('data ==<<>>', data)
+            logger.debug("%s %s", 'data ==<<>>', data)
             data['employee'] = employee.id
             data['active'] = True
 
@@ -642,14 +645,14 @@ class EmployeeEmergencyContactView(APIView):
         """
         try:
             try:
-                print('pk for upadted file :::', pk)
+                logger.debug("%s %s", 'pk for upadted file :::', pk)
                 emergency_contact = EmergencyContact.objects.get(employee_id=pk)
-                print('emergency_contact ==<<<>', emergency_contact)
+                logger.debug("%s %s", 'emergency_contact ==<<<>', emergency_contact)
             except EmergencyContact.DoesNotExist:
                 return Response({'error': 'Emergency contact not found for the given employee ID'}, status=status.HTTP_404_NOT_FOUND)
 
             data = request.data.copy()
-            print('data ==<<>>', data)
+            logger.debug("%s %s", 'data ==<<>>', data)
             data['active'] = True
 
             # Remove non-updatable fields
@@ -695,11 +698,11 @@ class ProfileImageUploadView(APIView):
             return Response({"message": "Profile image uploaded successfully."}, status=status.HTTP_200_OK)
 
         except Employee.DoesNotExist:
-            print("Employee not found for the user.")
+            logger.error("%s", "Employee not found for the user.")
             return Response({"error": "Employee not found."}, status=status.HTTP_404_NOT_FOUND)
 
         except Exception as e:
-            print(f"Unexpected error: {str(e)}")
+            logger.error("%s", f"Unexpected error: {str(e)}")
             return Response({"error": "Something went wrong."}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
 # Employee Form Views for detailed employee information
@@ -748,7 +751,7 @@ class EmployeeFormViews(APIView):
             return Response(response_data, status=status.HTTP_200_OK)
 
         except Exception as e:
-            print('[EmployeeFormViews Error]:', str(e))
+            logger.error("%s %s", '[EmployeeFormViews Error]:', str(e))
             return Response({'error': 'Something went wrong', 'details': str(e)}, status=status.HTTP_400_BAD_REQUEST)
         
 # Current Employee View
@@ -780,7 +783,7 @@ class CurrentEmployeeView(APIView):
                 return Response({'error': 'Unauthorized user type'}, status=status.HTTP_403_FORBIDDEN)
 
         except Exception as e:
-            print(f"[CurrentEmployeeView Error]: {str(e)}")
+            logger.error("%s", f"[CurrentEmployeeView Error]: {str(e)}")
             return Response({'error': 'Something went wrong', 'details': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 # Employee Profile ViewSet
@@ -789,7 +792,6 @@ class EmployeeProfileViewSet(APIView):
 
     def get(self, request):
         try:
-            print('Ankit Mishra ::::::')
             user_data = User.objects.filter(email=request.user.email).first()
 
             if user_data.is_company:
@@ -816,13 +818,13 @@ class EmployeeProfileViewSet(APIView):
                 'emergency_contacts': emergency_contacts_serializer.data,
             }
 
-            print('profile_data :::', profile_data)
+            logger.debug("%s %s", 'profile_data :::', profile_data)
             return Response(profile_data, status=status.HTTP_200_OK)
 
         except Employee.DoesNotExist:
             return Response({'error': 'Employee not found'}, status=status.HTTP_404_NOT_FOUND)
         except Exception as e:
-            print("❌ Error in EmployeeProfileViewSet:", str(e))  # ✅ log
+            logger.error("%s %s", "❌ Error in EmployeeProfileViewSet:", str(e))  # ✅ log
             return Response({'error': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
 

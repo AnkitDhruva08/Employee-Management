@@ -555,8 +555,15 @@ class Attendance(models.Model):
 
 # Project models 
 class Project(models.Model):
+    TYPE_CHOICES = [("scrum", "Scrum"), ("kanban", "Kanban")]
+
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name='projects')
     project_name = models.CharField(max_length=255)
+    # Jira-style short key used to build issue keys (e.g. "EPR" -> EPR-12)
+    key = models.CharField(max_length=10, blank=True, null=True)
+    project_type = models.CharField(max_length=10, choices=TYPE_CHOICES, default="scrum")
+    lead = models.ForeignKey(Employee, on_delete=models.SET_NULL, null=True, blank=True, related_name='led_projects')
+    issue_counter = models.PositiveIntegerField(default=0)
     description = models.TextField(blank=True)
     start_date = models.DateField()
     end_date = models.DateField()

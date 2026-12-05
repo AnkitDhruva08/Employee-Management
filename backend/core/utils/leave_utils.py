@@ -2,6 +2,9 @@ from django.db.models import F, Value, CharField
 from django.db.models.functions import Concat
 from core.models import LeaveRequest, Employee
 from core.utils.utils import is_profile_complete
+import logging
+
+logger = logging.getLogger(__name__)
 
 def get_leave_requests(is_company, role_id, emp_id, company_id):
     """
@@ -106,7 +109,7 @@ def get_leave_requests(is_company, role_id, emp_id, company_id):
         }
 
     except Exception as e:
-        print("Error fetching leave requests:", str(e))
+        logger.error("%s %s", "Error fetching leave requests:", str(e))
         return {
             "success": False,
             "message": str(e),

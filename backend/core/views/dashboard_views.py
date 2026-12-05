@@ -9,6 +9,9 @@ from rest_framework import status
 from datetime import date
 from core.utils.dashboard_link import dashboard_links
 from django.db.models import Count, Q
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 # User Modek
@@ -20,7 +23,6 @@ class DashboardView(APIView):
 
     def get(self, request, *args, **kwargs):
         user = request.user
-        print('user')
         email = user.email
 
         if user.is_superuser:
@@ -42,7 +44,7 @@ class DashboardView(APIView):
                 try:
                     company_obj = getattr(company, 'company', None)
                     if not company_obj:
-                        print(f" No related Company object found for user: {company.email}")
+                        logger.debug("%s", f" No related Company object found for user: {company.email}")
                         continue
 
                     profile_image = getattr(company_obj, 'profile_image', None)
@@ -73,7 +75,7 @@ class DashboardView(APIView):
                     })
 
                 except Exception as inner_e:
-                    print(f" Error processing company {company.email}: {inner_e}")
+                    logger.error("%s", f" Error processing company {company.email}: {inner_e}")
 
             return Response({
                 "is_superuser": True,
@@ -190,7 +192,7 @@ class DashboardLinkViewSet(APIView):
     def get(self, request, *args, **kwargs):
         try:
             user_data = User.objects.get(email=request.user.email)
-            print('user_data :::::', user_data)
+            logger.debug("%s %s", 'user_data :::::', user_data)
             email = request.user.email
             is_company = False
             role_id = None

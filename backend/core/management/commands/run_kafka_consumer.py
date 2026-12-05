@@ -1,11 +1,11 @@
-
-# Employee-Management/backend/core/management/commands/run_kafka_consumer.py
+"""python manage.py run_kafka_consumer  -> stores in-app notifications."""
 from django.core.management.base import BaseCommand
-from core.consumers.notification_consumer import run_notification_consumer
+
+from core.services.kafka.consumers import NotificationConsumer
+
 
 class Command(BaseCommand):
-    help = "Runs the Kafka consumer for notifications"
+    help = "Run the Kafka consumer for the 'notifications' topic"
 
     def handle(self, *args, **options):
-        self.stdout.write("📡 Running Kafka notification consumer...")
-        run_notification_consumer()
+        NotificationConsumer().run()

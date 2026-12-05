@@ -1,6 +1,9 @@
 # utils/pagination.py
 from rest_framework.pagination import PageNumberPagination
 from rest_framework.response import Response
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class CustomPagination(PageNumberPagination):
@@ -17,7 +20,7 @@ class CustomPagination(PageNumberPagination):
         return min(page_size, self.max_page_size)
 
     def get_paginated_response(self, data, total_count = None):
-        print('total_count is', total_count)
+        logger.debug("%s %s", 'total_count is', total_count)
         return Response({
             'count': total_count,
             'page': self.page.number,

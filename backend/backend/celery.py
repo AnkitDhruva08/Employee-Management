@@ -1,32 +1,19 @@
-# import os
-# from celery import Celery
+"""Celery application (background worker).
 
-# os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
-
-# app = Celery('backend')
-
-# app.config_from_object('django.conf:settings', namespace='CELERY')
-
-# app.autodiscover_tasks()
-
-# @app.task(bind=True, ignore_result=True)
-# def debug_task(self):
-#     print(f'Request: {self.request!r}')
-
-
+Start a worker with:  celery -A backend worker --loglevel=info
+"""
 import os
+
 from celery import Celery
-from django.conf import settings    
-from dotenv import load_dotenv
-from decouple import config
-load_dotenv()
-os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'backend.settings')
-app = Celery('backend')
-app.config_from_object('django.conf:settings', namespace='CELERY')
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "backend.settings")
+
+app = Celery("backend")
+app.config_from_object("django.conf:settings", namespace="CELERY")
+# Discovers `<app>/tasks.py` in every installed Django app (e.g. core/tasks.py).
 app.autodiscover_tasks()
+
+
 @app.task(bind=True, ignore_result=True)
 def debug_task(self):
-    print(f'Request: {self.request!r}')
-# This will make sure the app is always imported when
-# Django starts so that shared tasks use this app.  
-# __all__ = ('celery_app',)
+    print(f"Request: {self.request!r}")

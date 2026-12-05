@@ -1,3 +1,8 @@
+# Envoy edge proxy: http://localhost:10000  ->  django_app:8181
+admin:
+  address:
+    socket_address: { address: 0.0.0.0, port_value: 9901 }
+
 static_resources:
   listeners:
     - name: listener_0
@@ -12,10 +17,25 @@ static_resources:
                 route_config:
                   name: local_route
                   virtual_hosts:
-                    - name: local_service
+                    - name: backend
                       domains: ["*"]
                       routes:
                         - match: { prefix: "/" }
-                          route: { cluster: some_service }
+                          route: { cluster: django_app, timeout: 60s }
                 http_filters:
                   - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: django_app
+      type: STRICT_DNS
+      connect_timeout: 5s
+      lb_policy: ROUND_ROBIN
+      load_assignment:
+        cluster_name: django_app
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: django_app, port_value: 8181 }

@@ -12,6 +12,9 @@ import traceback
 
 
 from core.models import Project, Task
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 def get_common_dashboard_data(company_id):
@@ -189,5 +192,5 @@ def dashboard_links(role_id, is_company, email, is_superuser):
         return Response({"error": "Invalid role_id or access"}, status=status.HTTP_400_BAD_REQUEST)
 
     except Exception as e:
-        print("Exception in dashboard_links:", traceback.format_exc())
+        logger.error("%s %s", "Exception in dashboard_links:", traceback.format_exc())
         return Response({'error': str(e)}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)

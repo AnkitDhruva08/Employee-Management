@@ -1,6 +1,4 @@
-from __future__ import absolute_import, unicode_literals
+# Load the Celery app whenever Django starts so @shared_task binds to it.
 from .celery import app as celery_app
 
-__all__ = ('celery_app',)
-# This will make sure the app is always imported when
-# Django starts so that shared tasks use this app.
+__all__ = ("celery_app",)
